@@ -32,6 +32,12 @@ interface Effect {
   reset(): void;
 }
 
+/** Číselný token z tokens.css (čte se jen při startu a změně velikosti). */
+function token(name: string, fallback: number) {
+  const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
+  return Number.isFinite(v) ? v : fallback;
+}
+
 /** Poloha prvku v dokumentu bez vlivu transformace. */
 function docTop(el: HTMLElement) {
   let y = 0;
@@ -43,15 +49,15 @@ function docTop(el: HTMLElement) {
 function reelEffect(el: HTMLElement): Effect {
   const RANGE = 0.75;
   let top = 0;
-  let s0 = 0.84;
+  let s0 = 0.816;
   let last = -1;
   return {
     el,
     near: false,
     measure() {
       top = docTop(el);
-      // telefon (karta na plnou šířku): na začátku ~7 % okraj z každé strany
-      s0 = narrow.matches ? 0.86 : 0.84;
+      // telefon (karta na plnou šířku): na začátku ~8 % okraj z každé strany
+      s0 = narrow.matches ? token('--reel-scale-start-narrow', 0.839) : token('--reel-scale-start', 0.816);
       last = -1;
     },
     apply(y, vh) {
@@ -70,7 +76,7 @@ function reelEffect(el: HTMLElement): Effect {
 
 /** Běžící pás: posun o část ujeté dráhy, dokola po šířce jedné skupiny. */
 function marqueeEffect(el: HTMLElement): Effect {
-  const SPEED = 0.35;
+  let speed = 0.4025;
   let width = 0;
   let last = NaN;
   return {
@@ -78,11 +84,12 @@ function marqueeEffect(el: HTMLElement): Effect {
     near: false,
     measure() {
       width = (el.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0;
+      speed = token('--marquee-speed', 0.4025);
       last = NaN;
     },
     apply(y) {
       if (!width) return;
-      const x = -((y * SPEED) % width);
+      const x = -((y * speed) % width);
       if (Math.abs(x - last) < 0.25) return;
       last = x;
       el.style.translate = `${x.toFixed(1)}px 0`;

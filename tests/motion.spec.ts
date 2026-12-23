@@ -127,6 +127,7 @@ async function tokens(page: Page) {
       durations: ['--motion-small', '--motion-enter', '--motion-enter-lg'].map(ms),
       easeStandard: v('--ease-standard'),
       stagger: ms('--stagger'),
+      revealScale: parseFloat(v('--reveal-scale')),
     };
   });
 }
@@ -216,9 +217,18 @@ test.describe('simulace nabíhání prvků (průchod stránkou, 4× pomalejší 
     const cdp = await open(page, info, false);
     const tok = await tokens(page);
     expect(tok.durations.every((d) => d > 0) && tok.stagger > 0 && tok.easeStandard, 'chybí tokeny pohybu').toBeTruthy();
+    // síla efektů: o 15 % výraznější než v PR #5 (odstup 60 → 69 ms, usazení náhledu 1,06 → 1,069)
+    expect(tok.stagger).toBeCloseTo(69, 0);
+    expect(tok.revealScale).toBeCloseTo(1.069, 3);
 
     await page.evaluate(() => ((window as unknown as { __sim: Sim }).__sim.on = true));
-    await travel(page, cdp, mobile);
+    // nic nesmí přetéct do stran (větší dráhy/měřítka nesmí vyrobit vodorovný posuvník)
+    let overflowX = 0;
+    await travel(page, cdp, mobile, async () => {
+      const o = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      overflowX = Math.max(overflowX, o);
+    });
+    expect(overflowX, 'stránka přetéká do stran (vodorovný posuvník)').toBeLessThanOrEqual(0);
     await page.evaluate(() => ((window as unknown as { __sim: Sim }).__sim.on = false));
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     await page.waitForTimeout(1500);

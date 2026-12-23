@@ -821,6 +821,8 @@ test.describe('karta videa se při posunu zvětší', () => {
     const mid = await reelScaleAt(page, top - vh + vh * 0.35);
     const end = await reelScaleAt(page, top - vh * 0.1);
     expect(start, 'na začátku průchodu je karta zmenšená').toBeLessThan(0.9);
+    // počáteční měřítko podle tokenu (o 15 % výraznější než v PR #5: telefon 0,839, desktop 0,816)
+    expect(start, 'počáteční měřítko karty neodpovídá tokenu').toBeCloseTo(isMobile(info.project.name) ? 0.839 : 0.816, 2);
     expect(mid - start, 'uprostřed průchodu je karta větší než na začátku').toBeGreaterThan(0.03);
     expect(mid, 'uprostřed ještě není v plné velikosti').toBeLessThan(0.999);
     expect(end, 'na konci průchodu je karta v plné velikosti').toBeGreaterThanOrEqual(0.999);

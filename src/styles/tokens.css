@@ -54,11 +54,20 @@
   --motion-enter-lg: 700ms;
   /* nejdelší dráha: jméno v úvodu vyjíždí zpoza masky (M3 extra-long3) */
   --motion-hero: 900ms;
-  /* odstup mezi sousedními prvky, které nabíhají spolu (nejvýš 4 kroky) */
-  --stagger: 60ms;
-  /* dráha nabíhání: text, velké prvky */
-  --reveal-y: clamp(0.75rem, 1.4vw, 1.125rem);
-  --reveal-y-lg: clamp(1.25rem, 2.6vw, 2rem);
+  /* ---------- síla (amplituda) efektů – PR #6: vše × 1,15 oproti PR #5 ---------- */
+  /* odstup mezi sousedními prvky, které nabíhají spolu (nejvýš 4 kroky); 60 ms × 1,15 */
+  --stagger: 69ms;
+  /* dráha nabíhání: text, velké prvky (× 1,15) */
+  --reveal-y: clamp(0.8625rem, 1.61vw, 1.2938rem);
+  --reveal-y-lg: clamp(1.4375rem, 2.99vw, 2.3rem);
+  /* náhled ve velké kartě se usadí z tohoto měřítka na 1 (1 + 0,06 × 1,15) */
+  --reveal-scale: 1.069;
+  /* karta videa: počáteční měřítko při posunu (1 − rozdíl × 1,15), desktop / telefon
+     (čte src/scripts/scroll-fx.ts při startu a změně velikosti) */
+  --reel-scale-start: 0.816;
+  --reel-scale-start-narrow: 0.839;
+  /* běžící pás: posun v px na 1 px posunu stránky (0,35 × 1,15) */
+  --marquee-speed: 0.4025;
 
   --focus-ring: 3px solid var(--color-primary);
 
