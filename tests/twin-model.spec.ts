@@ -116,7 +116,7 @@ test.describe('scripts/check-twin.mjs', () => {
   });
 
   test('pozná chybějící kloub, tvar, příliš trojúhelníků, velkou texturu i soubor', () => {
-    const errors = (change: (json: Gltf, bin: number) => void, extra?: Buffer) => checkTwin(edit(good(), change, extra)).errors.join('\n');
+    const errors = (change: (json: Gltf, bin: number) => void, extra?: Buffer<ArrayBuffer>) => checkTwin(edit(good(), change, extra)).errors.join('\n');
     const node = (j: Gltf, name: string) => j.nodes.find((n) => n.name === name)!;
     expect(errors(() => {})).toBe('');
     expect(errors((j) => (node(j, 'eye_L').name = 'oko'))).toContain('Chybí levé oko');
@@ -231,12 +231,13 @@ test.describe('úvod s modelem (testovací build)', () => {
     const box = await page.evaluate(() => {
       const c = document.querySelector('.twin-canvas')!.getBoundingClientRect();
       const i = document.querySelector('[data-twin] img')!.getBoundingClientRect();
-      return { dx: c.left + c.width / 2 - i.left - i.width / 2, dy: c.top - i.top, h: c.height - i.height, aspect: c.width / c.height };
+      return { dx: c.left + c.width / 2 - i.left - i.width / 2, dy: c.top - i.top, h: c.height - i.height, aspect: c.width / c.height, overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth };
     });
     expect(Math.abs(box.dx)).toBeLessThan(1);
     expect(Math.abs(box.dy)).toBeLessThan(1);
     expect(Math.abs(box.h)).toBeLessThan(1);
     expect(box.aspect).toBeCloseTo(1.4, 2);
+    expect(box.overflowX, 'vodorovný posuvník').toBeLessThanOrEqual(0);
 
     await live(page);
     await still(page);
