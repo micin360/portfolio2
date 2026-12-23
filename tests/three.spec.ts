@@ -110,7 +110,8 @@ async function luminanceRange(page: Page, name: Slot): Promise<number> {
 }
 
 test.describe('3D vrstva – zkušební stránka', () => {
-  test.describe.configure({ timeout: 120_000 });
+  // softwarové WebGL v CI je pomalé (tři kontexty, transmise) – testy nestojí na rychlosti
+  test.describe.configure({ timeout: 240_000 });
 
   test('všechna místa dojdou do stavu placeholder bez chyb, s jedním canvasem a bez posunu rozvržení', async ({
     page,
@@ -233,26 +234,42 @@ test.describe('3D vrstva – zkušební stránka', () => {
   });
 
   test('svislé posouvání dotykem nad canvasem funguje', async ({ page, browserName }, testInfo) => {
-    test.skip(browserName !== 'chromium', 'dotykové gesto přes CDP je jen v Chromiu');
+    test.skip(browserName !== 'chromium', 'dotyk přes CDP je jen v Chromiu');
     test.skip(!testInfo.project.use.hasTouch, 'projekt bez dotyku');
     const problems = watchConsole(page);
     await page.goto(LAB);
     await waitForStates(page, 'placeholder');
+    const cdp = await page.context().newCDPSession(page);
+
+    /** Táhne prstem svisle nahoru (obsah jede nahoru = posun dolů) a vrátí změnu scrollY. */
+    const swipe = async (x: number, y: number, distance: number): Promise<number> => {
+      const before = await page.evaluate(() => window.scrollY);
+      const point = (py: number) => [{ x: Math.round(x), y: Math.round(py), id: 1 }];
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(y) });
+      const steps = 12;
+      for (let i = 1; i <= steps; i++) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(y - (distance * i) / steps) });
+        await page.waitForTimeout(16);
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForTimeout(400);
+      return (await page.evaluate(() => window.scrollY)) - before;
+    };
+
+    // kontrola, že gesto v tomhle prohlížeči vůbec posouvá (nad textem bez canvasu)
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const vh = page.viewportSize()?.height ?? 800;
+    const intro = await page.locator('.lab-intro').boundingBox();
+    if (!intro) throw new Error('chybí úvod zkušebny');
+    expect(await swipe(intro.x + 20, Math.min(vh - 40, intro.y + intro.height - 10), 200)).toBeGreaterThan(50);
+
+    // totéž nad canvasem hero
     const hero = slot(page, 'hero');
     await hero.scrollIntoViewIfNeeded();
     const box = await hero.boundingBox();
     if (!box) throw new Error('hero nemá rozměry');
-    const startY = await page.evaluate(() => window.scrollY);
-
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Input.synthesizeScrollGesture', {
-      x: Math.round(box.x + box.width / 2),
-      y: Math.round(box.y + box.height * 0.6),
-      yDistance: -320,
-      speed: 900,
-      gestureSourceType: 'touch',
-    });
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(startY + 100);
+    const startY = Math.min(vh - 40, box.y + box.height * 0.75);
+    expect(await swipe(box.x + box.width / 2, startY, 260)).toBeGreaterThan(80);
     expect(problems).toEqual([]);
   });
 });

@@ -421,10 +421,14 @@ export async function createSlot(container: HTMLElement, options: MountOptions):
     // --- předkompilace shaderů mimo hlavní vlákno, kde to jde ---
     applySize();
     if (width === 0) activeSlot.resize(300, 150);
-    try {
-      await renderer.compileAsync(scene, camera);
-    } catch {
-      /* není podstatné – zkompiluje se při prvním snímku */
+    // bez KHR_parallel_shader_compile (např. softwarové WebGL) by compileAsync jen varoval
+    // v konzoli a stejně kompiloval synchronně – pak se shadery zkompilují při prvním snímku
+    if (renderer.extensions.has('KHR_parallel_shader_compile')) {
+      try {
+        await renderer.compileAsync(scene, camera);
+      } catch {
+        /* není podstatné – zkompiluje se při prvním snímku */
+      }
     }
     if (disposed) return null;
 
