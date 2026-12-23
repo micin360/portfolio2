@@ -15,6 +15,8 @@ Experimentální verze portfolia; obsah je zkopírovaný z `micin360/portfolio`
   - doby, křivky, dráhy a odstupy jen z tokenů v `src/styles/tokens.css` (`--motion-*`, `--ease-*`,
     `--stagger`, `--reveal-y*`), žádné vlastní ms ani cubic-bezier;
   - animuje se jen `opacity` a `transform` (ne rozměry, `filter`, stíny, `background-size`, velký `clip-path`);
+    jediná výjimka je křivka při posunu (`src/scripts/spline.ts`): `stroke-dashoffset` jen na krátkých
+    SVG úsecích u hrotu, za podmínek v `docs/animace.md` (odstavec „Výjimka: čára…“ v části Výkon);
   - nabíhání s plynulým rozjezdem i dojezdem; větší prvek / delší dráha = delší trvání; průhlednost
     doběhne dřív než pohyb; sousední prvky po sobě (`--stagger`, nejvýš 4 kroky);
   - spouštění přes IntersectionObserver s předstihem; při posunu nečíst rozvržení (jeden pasivní

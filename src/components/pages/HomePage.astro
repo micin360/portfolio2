@@ -61,6 +61,9 @@ const chunks = (text: string, max = 7) => {
 ---
 
 <BaseLayout page="home">
+  <!-- křivka vykreslovaná s posunem (src/scripts/spline.ts přes scroll-fx.ts); čistě ozdobná,
+       bez JS a s omezeným pohybem skrytá -->
+  <div class="spline" data-spline data-probe-skip aria-hidden="true" hidden></div>
   <!-- ============ 1. Úvod: 3D scéna v zaobleném rámu ============ -->
   <section id="uvod" class="hero" aria-labelledby="hero-name">
     <div class="hero-frame">
@@ -250,6 +253,36 @@ const chunks = (text: string, max = 7) => {
 </script>
 
 <style>
+  /* ---------- křivka při posunu ----------
+     Vrstva přes celou výšku <main> za sekcemi (z-index 0, sekce 1): karty ji zakrývají,
+     text je nad ní (pod textem je ztlumená maskou). Nic nepřeteče do stran (overflow: clip). */
+  :global(main) {
+    position: relative;
+  }
+
+  :global(main > section) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .spline {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: clip;
+    pointer-events: none;
+    contain: strict;
+  }
+
+  .spline[hidden] {
+    display: none;
+  }
+
+  .spline :global(svg) {
+    position: absolute;
+    overflow: visible;
+  }
+
   /* ---------- 1. úvod ---------- */
   .hero {
     height: 100svh;

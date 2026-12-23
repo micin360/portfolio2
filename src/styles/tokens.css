@@ -68,6 +68,8 @@
   --reel-scale-start-narrow: 0.839;
   /* běžící pás: posun v px na 1 px posunu stránky (0,35 × 1,15) */
   --marquee-speed: 0.4025;
+  /* křivka při posunu: krytí ztlumené části pod textem (kontrast textu, check:contrast) */
+  --spline-dim: 0.22;
 
   --focus-ring: 3px solid var(--color-primary);
 
