@@ -478,7 +478,7 @@ const socials = [...(await getSocials()), { label: 'GitHub', url: site.github, i
     src: url('../../assets/fonts/roboto-flex-cs-wdth.woff2') format('woff2');
   }
 
-  html {
+  :root {
     --header-h: 4rem;
     /* křivka vede mimo texty; kdyby se přesto potkaly, pod textem není vidět vůbec */
     --spline-dim: 0.0001;
@@ -490,7 +490,7 @@ const socials = [...(await getSocials()), { label: 'GitHub', url: site.github, i
   }
 
   @media (min-width: 48rem) {
-    html {
+    :root {
       --lane: 12cqw;
     }
   }

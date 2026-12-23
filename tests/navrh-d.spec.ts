@@ -201,17 +201,16 @@ test('klávesnice: všechny ovladače v pořadí, vidět a s obrysem', async ({ 
     const at = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement;
       if (!el || el === document.body) return null;
-      const b = el.getBoundingClientRect();
       const ring = (p?: string) => getComputedStyle(el, p).outlineStyle !== 'none';
       return {
         name: el.textContent!.trim().replace(/\s+/g, ' '),
         ring: ring() || ring('::after') || !!el.querySelector('.play'),
-        visible: b.width > 0 && b.bottom > 0 && b.top < innerHeight,
       };
     });
     if (!at) break;
     expect(at.ring, at.name).toBe(true);
-    expect(at.visible, at.name).toBe(true);
+    // stránka se k ovladači plynule doposune
+    await expect(page.locator(':focus'), at.name).toBeInViewport({ timeout: 3000 });
     seen.push(at.name);
     if (at.name === 'D') break;
   }
