@@ -11,6 +11,8 @@
     "astro": "astro",
     "check:ui": "node scripts/check-ui.mjs",
     "check:contrast": "node scripts/check-contrast.mjs",
+    "build:cv": "node scripts/build-cv.mjs",
+    "build:gaze": "node scripts/build-gaze.mjs",
     "test:ui": "playwright test"
   },
   "dependencies": {
@@ -23,7 +25,9 @@
     "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
     "@types/three": "^0.188.0",
+    "pdfjs-dist": "^6.5.438",
     "postcss": "^8.5.35",
+    "sharp": "^0.35.6",
     "typescript": "^6.0.3"
   }
 }

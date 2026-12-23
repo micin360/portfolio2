@@ -23,7 +23,8 @@ Sekce úvodní stránky v pořadí (`src/lib/nav.ts`, komponenta `src/components
 1. **`#uvod`** – celoobrazovkový zaoblený rám s interaktivní 3D scénou (místo `hero`), jméno, titul,
    dostupnost a odkaz na práce.
 2. **`#profil`** – velký typografický odstavec (profil), po úsecích se rozsvítí při posunu,
-   a příběh. Když existuje `src/components/GazePortrait.astro`, ukáže se vedle příběhu.
+   a příběh s portrétem, který se dívá za kurzorem (`src/components/GazePortrait.astro`; dokud chybí
+   `public/gaze/`, je tu statický render – návod [docs/metahuman-pohled.md](docs/metahuman-pohled.md)).
 3. **`#ukazka`** – velká zaoblená karta s videem (Bota z bublin), při posunu se zvětší;
    YouTube se načte až po kliknutí.
 4. **`#prace`** – prvních 6 hlavních prací jako velké karty + odkaz na všechny projekty
@@ -61,8 +62,9 @@ Slovník rozhraní: `src/i18n/ui.ts`.
   obrázky v `public/images/projects/`
 - profil, příběh, zkušenosti, dovednosti: `src/content/about/{cs,en}.md`
 - sítě: `src/content/site/contact.yml`; e-mail, GitHub, video v ukázce a výběr prací: `src/site.config.ts`
-- tlačítko „Stáhnout CV“: v `src/site.config.ts` přepnout `cv` na `true`, až budou na webu soubory
-  `/cv/martin-luskac-cv.pdf` a `/cv/martin-luskac-cv-en.pdf`
+- CV: stránky `/cv/` a `/en/cv/` (`src/pages/cv/_Cv.astro`, `noindex`) berou většinu textů z obsahu webu;
+  PDF `/cv/martin-luskac-cv.pdf` a `-en.pdf` z nich vytiskne `npm run build:cv` v CI i při nasazení
+  (do gitu se neukládají). Tlačítko „Stáhnout CV“ se vypíná v `src/site.config.ts` (`cv`)
 
 ### Pole projektu
 

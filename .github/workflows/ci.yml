@@ -65,4 +65,8 @@ jobs:
         if: steps.pw-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
       - run: npm run build
+      - name: CV do PDF (dist/cv/)
+        run: npm run build:cv
+      - name: Testovací build portrétu s malým atlasem (nenasazuje se)
+        run: node scripts/gaze-test-build.mjs
       - run: npx playwright test
