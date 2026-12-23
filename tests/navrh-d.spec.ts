@@ -94,12 +94,14 @@ test('úvod: text ani jméno nezakrývají oči, vejde se na první obrazovku', 
         loop: box('.hero-focus'),
         nameRight: box('.hero-name .ln:last-child').right,
         hero: box('.hero').bottom,
+        videoGap: document.querySelector<HTMLElement>('#video')!.offsetTop - box('.hero').bottom,
       };
     });
     expect(got.name.top).toBeGreaterThan(got.eyes);
     // „Dělám …“ je buď vedle obličeje, nebo pod očima
     expect(got.loop.right <= got.face[0] + 60 || got.loop.top > got.eyes).toBe(true);
     expect(got.nameRight).toBeGreaterThan(size.width * 0.88);
+    expect(Math.abs(got.videoGap)).toBeLessThanOrEqual(1);
     expect(got.hero).toBeLessThanOrEqual(size.height + 1);
   }
 });
@@ -145,7 +147,7 @@ test('křivka se kreslí s posunem a nikde nekříží text', async ({ page }, i
         .flatMap((el) => {
           const range = document.createRange();
           range.selectNodeContents(el);
-          return [...range.getClientRects()].map((r) => ({ name: el.textContent!.trim().slice(0, 30), r }));
+          return [...range.getClientRects()].map((r) => ({ name: el.innerText.trim().slice(0, 30), r }));
         });
       const out = new Set<string>();
       for (const path of document.querySelectorAll('[data-d-spline] mask ~ path, [data-d-spline] svg > path')) {
@@ -203,7 +205,7 @@ test('klávesnice: všechny ovladače v pořadí, vidět a s obrysem', async ({ 
       if (!el || el === document.body) return null;
       const ring = (p?: string) => getComputedStyle(el, p).outlineStyle !== 'none';
       return {
-        name: el.textContent!.trim().replace(/\s+/g, ' '),
+        name: el.innerText.trim().replace(/\s+/g, ' '),
         ring: ring() || ring('::after') || !!el.querySelector('.play'),
       };
     });

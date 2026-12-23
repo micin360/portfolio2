@@ -519,7 +519,8 @@ const socials = [...(await getSocials()), { label: 'GitHub', url: site.github, i
     margin-top: var(--sec);
   }
 
-  main > .video-section {
+  /* video navazuje hned na úvod */
+  main > section + section.video-section {
     margin-top: 0;
   }
 
