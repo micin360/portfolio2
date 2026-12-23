@@ -1,6 +1,7 @@
 ---
 /**
- * Velká zaoblená karta projektu: náhled, štítky, název. Celá karta je klikací
+ * Zaoblená karta projektu: náhled, název, popis, štítky. Projekt bez náhledu je textová
+ * karta (žádný zástupný obrázek). Celá karta je klikací
  * (odkaz v názvu je roztažený přes kartu), fokus z klávesnice dostane odkaz.
  * Nese obě jazykové verze (data-l).
  */
@@ -15,23 +16,25 @@ interface Props {
   lang: Lang;
   /** pořadí na stránce – první karty se načítají hned */
   index?: number;
-  /** velikost: velká (úvodní stránka) nebo menší (výpis) */
+  /** velikost: velká (úvodní stránka, projekty) nebo malá (hustá mřížka na /lab/) */
   size?: 'large' | 'small';
 }
 const { pair, lang, index = 99, size = 'large' } = Astro.props;
 const slug = projectSlug(pair[lang]);
 const shared = pair[lang].data;
-const img = withBase(shared.thumbnail);
+const img = shared.thumbnail ? withBase(shared.thumbnail) : null;
 const imgSmall = shared.thumbnailSmall ? withBase(shared.thumbnailSmall) : null;
-const isSvg = img.endsWith('.svg');
+const position = shared.thumbnailPosition ? `object-position: ${shared.thumbnailPosition}` : undefined;
 ---
 
-<article class:list={['project-card', `project-card--${size}`]} data-reveal="lg">
+<article class:list={['project-card', `project-card--${size}`, { 'project-card--text': !img }]} data-reveal="lg">
+  {img && (
   <div class="media">
     <img
       src={img}
-      srcset={imgSmall && !isSvg ? `${imgSmall} 800w, ${img} 1600w` : undefined}
-      sizes={size === 'large' ? '(min-width: 56rem) 50vw, 100vw' : '(min-width: 56rem) 33vw, (min-width: 36rem) 50vw, 100vw'}
+      srcset={imgSmall ? `${imgSmall} 800w, ${img} 1600w` : undefined}
+      sizes={size === 'large' ? '(min-width: 56rem) 50vw, 100vw' : '(min-width: 64rem) 25vw, (min-width: 48rem) 33vw, 50vw'}
+      style={position}
       width="1600"
       height="1000"
       loading={index < 2 ? 'eager' : 'lazy'}
@@ -41,6 +44,7 @@ const isSvg = img.endsWith('.svg');
     />
     <span class="go" aria-hidden="true"><Icon name="arrowForward" /></span>
   </div>
+  )}
   {
     LANGS.map((l) => {
       const d = pair[l].data;
@@ -50,13 +54,19 @@ const isSvg = img.endsWith('.svg');
           <h3 class="title">
             <a href={localizePath(l, `/projects/${slug}/`)}>{d.title}</a>
           </h3>
+          {(size === 'large' || !img) && <p class="desc">{d.description}</p>}
           <ul class="tags" aria-label={t('project.type')}>
             {d.types.map((x) => (
               <li class="tag tag--accent">{t(`type.${x}`)}</li>
             ))}
-            {d.disciplines.map((x) => (
-              <li class="tag">{t(`discipline.${x}`)}</li>
-            ))}
+            {size === 'large' && (
+              <Fragment>
+                {d.disciplines.map((x) => (
+                  <li class="tag">{t(`discipline.${x}`)}</li>
+                ))}
+                <li class="tag">{d.client ? `${t('project.client')}: ${d.client}` : t('project.own')}</li>
+              </Fragment>
+            )}
           </ul>
         </div>
       );
@@ -151,11 +161,15 @@ const isSvg = img.endsWith('.svg');
 
   .body {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem 1rem;
+    flex-direction: column;
+    gap: 0.625rem;
     padding-inline: 0.25rem;
+  }
+
+  .desc {
+    max-width: 52ch;
+    color: var(--color-text-2);
+    line-height: 1.5;
   }
 
   .title {
@@ -175,6 +189,53 @@ const isSvg = img.endsWith('.svg');
     inset: 0;
     z-index: 3;
     border-radius: var(--radius-l);
+  }
+
+  /* ---------- malá karta (Lab) ---------- */
+  .project-card--small {
+    gap: 0.75rem;
+  }
+
+  .project-card--small .title {
+    font-size: clamp(1rem, 1.3vw, 1.1875rem);
+  }
+
+  .project-card--small .title a::before {
+    border-radius: var(--radius-m);
+  }
+
+  .project-card--small .go {
+    right: 0.75rem;
+    bottom: 0.75rem;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  /* ---------- textová karta (projekt bez obrázku) ---------- */
+  .project-card--text {
+    height: 100%;
+    padding: 1.25rem;
+    border-radius: var(--radius-m);
+    background: var(--color-surface);
+  }
+
+  .project-card--text::after {
+    bottom: 0;
+    aspect-ratio: auto;
+    border-radius: inherit;
+  }
+
+  .project-card--text .body {
+    flex: 1;
+  }
+
+  .project-card--text .desc {
+    font-size: var(--fs-small);
+  }
+
+  .project-card--text .tags {
+    margin-top: auto;
+    padding-top: 0.5rem;
   }
 
   .title a:focus-visible {

@@ -1,47 +1,51 @@
 ---
 title: O mně
-lead: "Multidisciplinární kreativec s rozsáhlými zkušenostmi ve 2D a 3D grafice, video postprodukci a motion designu. Spojuji kreativní myšlení s technickým přístupem a mimořádně rychlou adaptací na nový software."
-photo: /images/about-photo.webp
-photoAlt: "Digitální podoba Martina Luskače vytvořená v MetaHuman – render, ne fotografie"
+lead: "Dělám vizuály pro značky: produktové rendery, animace a grafiku. V Blenderu a Unrealu si postavím celou scénu sám, od modelu a etikety po světlo a finální obraz."
+storyTitle: "Řídím vlaky. A stavím světy."
 experience:
+  - period: "2020 – 2021"
+    role: "Volná noha"
+    org: "Grafika, video a 3D pro koncové klienty"
   - period: "2021 – dosud"
     role: "Výpravčí"
-    org: "Správa železnic, státní organizace"
-    text: "Odpovědná pozice v oblasti řízení a organizace železniční dopravy vyžadující absolutní přesnost a dodržování předpisů. Každodenní přímé vedení, koordinace a motivace týmu zaměstnanců. Zodpovědnost za bezpečnost provozu, operativní řešení krizových situací pod tlakem. Plánování, organizace úkolů a precizní zpracování provozní dokumentace."
-  - period: "2020 – 2021"
-    role: "Freelance designér / samostatná tvorba"
-    org: "2D & 3D grafika, motion design"
-    text: "Kompletní realizace vizuálních a multimediálních zakázek pro koncové klienty. Postprodukce videa, střih, barevné korekce a pokročilé animace (motion design). Návrh tiskových formátů, online reklamních materiálů a správa vizuálního obsahu. Tvorba prostorových vizualizací v programu Blender a interaktivních assetů."
+    org: "Správa železnic"
+    text: "Řídím provoz, vedu tým a řeším nečekané situace pod tlakem."
   - period: "2016 – 2020"
-    role: "Odborný poradce / prodavač"
-    org: "DATART ELEKTRO s.r.o."
-    text: "Klíčová role v přímém kontaktu se zákazníkem zaměřená na prodej spotřební elektroniky, technické poradenství a zákaznický servis. Aktivní komunikace se zákazníky, zjišťování jejich potřeb a prezentace produktů. Plnění prodejních plánů a cílů prodejny, asistence při marketingových akcích a uspořádání zboží. Získání hlubokého vhledu do nákupního chování zákazníků v maloobchodním prostředí."
+    role: "Prodavač a poradce"
+    org: "DATART"
+    text: "Zákazníkům jsem pomáhal vybrat elektroniku a poznal jsem, podle čeho se rozhodují."
 skillGroups:
-  - name: "2D grafika & sazba"
-    items: "Adobe Photoshop, Adobe Illustrator, Canva (pokročilý)"
-  - name: "Publikace a tiskoviny"
-    items: "Adobe InDesign (základní znalost)"
-  - name: "Video & motion design"
-    items: "Adobe After Effects, Premiere Pro, DaVinci Resolve (pokročilý)"
-  - name: "3D tvorba & vývoj"
-    items: "Blender (pokročilý), Unreal Engine 5 (pokročilá orientace)"
-  - name: "Obchodní a měkké dovednosti"
-    items: "znalost nákupního chování, přímý prodej, vedení lidí (leadership), zvládání krizových situací, týmová spolupráce"
-  - name: "Klíčové vlastnosti"
-    items: "extrémně rychlé učení nového softwaru a procesů (univerzální workflow), vysoká spolehlivost a preciznost"
+  - name: "3D a produktové vizualizace"
+    items: "Blender, Substance Painter, Marvelous Designer"
+    work:
+      - project: cosmetic-bottles
+      - project: metahuman-marvelous-substance
+  - name: "Motion a simulace"
+    items: "Geometry Nodes, After Effects, Premiere Pro, DaVinci Resolve"
+    work:
+      - project: custom-cloth-solver
+      - project: cloth
+  - name: "Real-time a postavy"
+    items: "Unreal Engine 5, MetaHuman, Niagara"
+    work:
+      - project: metahuman-niagara-set-dressing
+      - project: metahuman-likeness
+  - name: "Grafika"
+    items: "Photoshop, Illustrator, InDesign"
+    work:
+      - project: cosmetic-bottles
+        label: "Etikety lahviček"
+      - project: geo-nodes-booleans
 education:
-  - period: "2007 – 2016"
-    title: "Gymnázium, Střední odborná škola a Střední odborné učiliště Mikulov"
-    text: "Všeobecné osmileté gymnázium, zakončeno maturitní zkouškou"
   - period: "2021"
-    title: "Odborná zkouška pro výkon funkce Výpravčí"
+    title: "Odborná zkouška pro výkon funkce výpravčí"
     text: "Správa železnic"
 languages:
   - "angličtina B2 (maturita)"
-interests: "Technologie, 3D design, herní vývoj (UE5), neustálé sebevzdělávání v oblasti digitálních trendů a softwaru."
-skills: []
 ---
 
-Moje profesní dráha kombinuje cenné zkušenosti z přímého prodeje a zákaznického servisu v oblasti spotřební elektroniky, samostatné podnikání (freelancing) i vysoce odpovědnou práci v řízení provozu a vedení týmu.
+Od roku 2021 pracuju jako výpravčí u Správy železnic. Učí mě to přesnosti, klidu pod tlakem a vedení lidí.
 
-Tato všestrannost mi umožňuje přistupovat k marketingu strategicky, analyticky a s plným pochopením pedagogických i komerčních potřeb zákazníka.
+Předtím jsem dělal grafiku a video na volné noze a čtyři roky prodával elektroniku, takže vím, jak lidé vybírají a co je přesvědčí.
+
+Teď chci tvorbu na plný plyn.

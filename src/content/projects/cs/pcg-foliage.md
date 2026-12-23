@@ -1,11 +1,16 @@
 ---
-title: "PCG Foliage"
-description: "Procedurálně umístěná vegetace, landscape brushes, scattering okolo křivek a wind system v shaderu."
+title: "Les v ranní mlze"
+description: "Lesní krajina v Unreal Enginu, jaká se hodí jako prostředí pro film, hru nebo reklamu."
+did:
+  - "Pravidla pro rozmístění vegetace"
+  - "Tvar terénu"
+  - "Vítr a déšť"
+  - "Color grading"
+how: "Vegetaci nerozmisťuju ručně, ale podle pravidel. Kameny si drží volné místo a houby rostou jen u určitých rostlin. Listy a větve hýbe vítr a v části záběrů prší. Barvy jsem doladil v DaVinci Resolve."
 order: 1
 types: [unreal]
 disciplines: [environments, procedural]
 tools: ["Unreal Engine 5", "PCG", "Niagara", "DaVinci Resolve"]
-tags: []
 thumbnail: /images/projects/pcg-foliage-1.webp
 thumbnailSmall: /images/projects/pcg-foliage-1-thumb.webp
 thumbnailAlt: "Jehličnatý les v ranní mlze se slunečními paprsky"
@@ -21,8 +26,6 @@ gallery:
     alt: "Vegetace v dešti, v mlze v pozadí dřevěná stavba"
 videos:
   - url: https://youtube.com/shorts/kmoKoBlQDMs
-links: []
-featured: true
 ---
 
 Landscape brushes – projectování heightmaps na landscape pro nedestruktivní workflow; scattering – okolo křivek, zároveň samplování normál povrchu, scatterované kameny zároveň blokují foliage. Houby spawnují pouze v blízkosti určitých jiných typů foliage.

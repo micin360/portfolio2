@@ -1,18 +1,17 @@
 ---
-title: "Anorganic"
-description: "An abstract composition of rings, a sphere and a translucent prism. Modelling, shading, compositing."
+title: "Rings and a Prism"
+description: "An abstract composition of rings, a sphere and a translucent prism that works as a background or a music visual."
+did:
+  - "Modelling"
+  - "Materials"
+  - "Compositing"
+how: "The scene uses only simple shapes. They differ mainly in material: a dark ring, purple circles, an iridescent sphere and a translucent prism."
 order: 18
 types: [blender]
 disciplines: [modelling, shading]
 tools: ["Blender"]
-tags: []
 thumbnail: /images/projects/anorganic-1.webp
 thumbnailSmall: /images/projects/anorganic-1-thumb.webp
 thumbnailAlt: "Abstract composition: a dark torus, purple rings, an iridescent sphere and a vertical translucent prism"
-gallery: []
-videos: []
-links: []
-featured: false
+portrait: true
 ---
-
-Modelling, shading, compositing.

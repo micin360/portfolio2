@@ -14,13 +14,23 @@ export const site = {
     poster: '/images/projects/custom-cloth-solver-1.webp',
     project: 'custom-cloth-solver',
   },
-  /** Vybrané práce na úvodní stránce (slugy projektů, v tomto pořadí). */
-  featured: [
-    'pcg-foliage',
-    'metahuman-niagara-set-dressing',
+  /**
+   * Hlavní práce (slugy projektů) v tomto pořadí: na úvodní stránce prvních `homeCount`,
+   * na /projects/ všechny. Ostatní projekty jsou automaticky na /lab/.
+   */
+  work: [
+    'cosmetic-bottles',
     'custom-cloth-solver',
-    'snow-master-material',
+    'button-device',
+    'metahuman-niagara-set-dressing',
+    'cloth',
+    'pcg-foliage',
+    'car-body-detail',
     'metahuman-likeness',
-    'pyrofx',
+    'geo-nodes-booleans',
+    'uv-manipulation',
   ],
+  homeCount: 6,
+  /** Tlačítko „Stáhnout CV“ (src/components/CvLink.astro). Zapnout, až budou PDF v /cv/. */
+  cv: false as boolean,
 };

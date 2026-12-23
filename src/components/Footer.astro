@@ -28,6 +28,7 @@ const year = new Date().getFullYear();
       <div class="col col--mail">
         <h2 class="label"><T k="footer.email" /></h2>
         <a class="mail" href={`mailto:${site.email}`}>{site.email}</a>
+        <p class="muted" data-footer-title><T k="hero.title" /></p>
       </div>
 
       <nav class="col" id="paticka-nav" {...biAttrs(lang, { 'aria-label': tt('footer.nav') })} tabindex="-1">
@@ -44,6 +45,9 @@ const year = new Date().getFullYear();
           }
           <li>
             <a {...biAttrs(lang, { href: biPath('/projects/') })}><T k="nav.projects" /></a>
+          </li>
+          <li>
+            <a {...biAttrs(lang, { href: biPath('/lab/') })}><T k="nav.lab" /></a>
           </li>
         </ul>
       </nav>

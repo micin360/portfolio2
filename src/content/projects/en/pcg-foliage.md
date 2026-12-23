@@ -1,11 +1,16 @@
 ---
-title: "PCG Foliage"
-description: "Procedurally placed vegetation, landscape brushes, scattering along curves and a wind system in the shader."
+title: "Forest in Morning Mist"
+description: "A forest landscape in Unreal Engine, the kind that works as an environment for a film, a game or a commercial."
+did:
+  - "Rules for placing vegetation"
+  - "Terrain shape"
+  - "Wind and rain"
+  - "Colour grading"
+how: "I do not place the vegetation by hand, it follows rules. Rocks keep their space clear and mushrooms grow only near certain plants. Wind moves the leaves and branches, and it rains in some of the shots. I finished the colours in DaVinci Resolve."
 order: 1
 types: [unreal]
 disciplines: [environments, procedural]
 tools: ["Unreal Engine 5", "PCG", "Niagara", "DaVinci Resolve"]
-tags: []
 thumbnail: /images/projects/pcg-foliage-1.webp
 thumbnailSmall: /images/projects/pcg-foliage-1-thumb.webp
 thumbnailAlt: "Conifer forest in morning mist with sun rays"
@@ -21,8 +26,6 @@ gallery:
     alt: "Vegetation in the rain with a wooden structure in the mist behind"
 videos:
   - url: https://youtube.com/shorts/kmoKoBlQDMs
-links: []
-featured: true
 ---
 
 Landscape brushes – projecting heightmaps onto the landscape for a non-destructive workflow; scattering – along curves while sampling the surface normals; the scattered rocks also block foliage. Mushrooms spawn only near certain other foliage types.

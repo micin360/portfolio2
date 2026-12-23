@@ -11,14 +11,15 @@ export type Lang = keyof typeof languages;
 export const defaultLang: Lang = 'cs';
 
 const cs = {
-  'site.title': 'Martin Luskač — portfolio',
+  'site.title': 'Martin Luskač – 3D, motion a grafika pro značky',
   'site.description':
-    'Martin Luskač – designér & marketingový specialista. 2D a 3D grafika, video postprodukce a motion design.',
+    'Martin Luskač – 3D, motion a grafika pro značky. Produktové rendery, animace a grafika. Volný pro studia i agentury, Jižní Morava / Brno, nejraději na dálku.',
   'nav.label': 'Hlavní navigace',
   'nav.home': 'Úvod',
   'nav.profile': 'Profil',
   'nav.work': 'Práce',
   'nav.projects': 'Všechny projekty',
+  'nav.lab': 'Lab',
   'nav.skills': 'Dovednosti',
   'nav.contact': 'Kontakt',
   'nav.skip': 'Přeskočit na obsah',
@@ -31,7 +32,9 @@ const cs = {
 
   'hero.kicker': 'Portfolio',
   'hero.name': 'Martin Luskač',
-  'hero.title': 'Designér & marketingový specialista',
+  'hero.title': '3D, motion a grafika pro značky',
+  'hero.availability': 'Volný pro studia i agentury · Jižní Morava / Brno · nejraději na dálku',
+  'hero.work': 'Prohlédnout práce',
   'hero.scroll': 'Posuňte dolů',
   'hero.sceneLabel': 'Dekorativní 3D scéna s plovoucími tvary, které reagují na kurzor',
 
@@ -39,28 +42,38 @@ const cs = {
   'profile.more': 'Dovednosti a zkušenosti',
 
   'reel.label': 'Ukázka',
-  'reel.title': 'Custom Cloth solver',
+  'reel.title': 'Bota z bublin',
   'reel.play': 'Přehrát video',
-  'reel.caption': 'Simulace v Blenderu: vlastní cloth solver v Simulation zone.',
-  'reel.frameTitle': 'Video: Custom Cloth solver – animace',
+  'reel.caption': 'Bota z bublin: animace v Blenderu s vlastní simulací, ve které se barva šíří dotykem.',
+  'reel.frameTitle': 'Video: Bota z bublin – animace',
   'reel.consent': 'Video se načte z YouTube až po kliknutí.',
 
   'work.label': 'Vybrané práce',
-  'work.title': 'Unreal Engine, Blender a vlastní nástroje',
+  'work.title': 'Produkty, motion a celé světy',
   'work.all': 'Všechny projekty',
   'work.open': 'Otevřít projekt',
 
   'feature.label': 'Dovednosti',
-  'feature.title': 'Od skici po finální render',
-  'feature.text':
-    'Spojuji kreativní myšlení s technickým přístupem a mimořádně rychle se učím nový software.',
+  'feature.title': 'Co pro vás udělám',
+  'feature.text': 'U každé oblasti je práce, na které to uvidíte.',
+  'feature.proof': 'Ukázky',
   'feature.sceneLabel': 'Dekorativní 3D objekt',
   'feature.experience': 'Zkušenosti',
 
   'contact.label': 'Kontakt',
-  'contact.title': 'Máte projekt? Pojďme ho udělat spolu.',
+  'contact.title': 'Hledáte někoho na 3D, motion nebo grafiku?',
   'contact.cta': 'Napsat e-mail',
   'contact.marquee': 'Napište mi',
+  'contact.cv': 'Stáhnout CV',
+
+  'coop.label': 'Spolupráce',
+  'coop.title': 'Úvazek i zakázky',
+  'coop.form': 'Forma',
+  'coop.formText': 'Plný i částečný úvazek, zakázky na IČO.',
+  'coop.place': 'Místo',
+  'coop.placeText': 'Nejraději na dálku, případně Brno a okolí.',
+  'coop.start': 'Nástup',
+  'coop.startText': 'Do zaměstnání po dvouměsíční výpovědní lhůtě, zakázky na domluvě.',
   'contact.sceneLabel': 'Dekorativní 3D objekt u výzvy ke kontaktu',
 
   'footer.email': 'E-mail',
@@ -72,8 +85,16 @@ const cs = {
   'footer.newTab': '(otevře se v nové kartě)',
 
   'projects.title': 'Projekty',
-  'projects.intro': 'Projekty v Unreal Engine a Blenderu a vlastní nástroje.',
+  'projects.intro': 'Produktové rendery, simulace, postavy, prostředí a typografie.',
   'projects.count': 'Počet projektů',
+  'projects.labTitle': 'Cvičení, techniky a nástroje',
+  'projects.labText': 'Menší věci, na kterých zkouším nové postupy, a nástroje, které jsem naprogramoval.',
+  'projects.labLink': 'Otevřít Lab',
+
+  'lab.title': 'Lab',
+  'lab.intro': 'Cvičení, techniky a nástroje. Všechno jsou vlastní projekty.',
+  'lab.studies': 'Cvičení a techniky',
+  'lab.tools': 'Nástroje',
 
   'type.unreal': 'Unreal Engine',
   'type.blender': 'Blender',
@@ -87,13 +108,19 @@ const cs = {
   'discipline.product': 'Produktová vizualizace',
   'discipline.modelling': 'Modelování',
   'discipline.sculpting': 'Sculpting',
+  'discipline.typography': 'Typografie',
 
   'project.back': 'Zpět na práce',
+  'project.backLab': 'Zpět do Labu',
+  'project.own': 'Vlastní projekt',
+  'project.client': 'Zakázka',
+  'project.did': 'Co jsem dělal',
+  'project.how': 'Jak',
+  'project.tech': 'Technický postup',
   'project.gallery': 'Galerie',
   'project.video': 'Video',
   'project.videos': 'Videa',
   'project.videoTitle': 'Video k projektu',
-  'project.about': 'O projektu',
   'project.tools': 'Nástroje',
   'project.links': 'Odkazy',
   'project.date': 'Datum',
@@ -111,14 +138,15 @@ const cs = {
 export type UiKey = keyof typeof cs;
 
 const en: Record<UiKey, string> = {
-  'site.title': 'Martin Luskač — portfolio',
+  'site.title': 'Martin Luskač – 3D, motion and graphics for brands',
   'site.description':
-    'Martin Luskač – designer & marketing specialist. 2D and 3D graphics, video post-production and motion design.',
+    'Martin Luskač – 3D, motion and graphics for brands. Product renders, animation and graphics. Available to studios and agencies, South Moravia / Brno, preferably remote.',
   'nav.label': 'Main navigation',
   'nav.home': 'Home',
   'nav.profile': 'Profile',
   'nav.work': 'Work',
   'nav.projects': 'All projects',
+  'nav.lab': 'Lab',
   'nav.skills': 'Skills',
   'nav.contact': 'Contact',
   'nav.skip': 'Skip to content',
@@ -131,7 +159,9 @@ const en: Record<UiKey, string> = {
 
   'hero.kicker': 'Portfolio',
   'hero.name': 'Martin Luskač',
-  'hero.title': 'Designer & Marketing Specialist',
+  'hero.title': '3D, motion and graphics for brands',
+  'hero.availability': 'Available to studios and agencies · South Moravia / Brno · preferably remote',
+  'hero.work': 'See the work',
   'hero.scroll': 'Scroll down',
   'hero.sceneLabel': 'Decorative 3D scene with floating shapes that react to the cursor',
 
@@ -139,28 +169,38 @@ const en: Record<UiKey, string> = {
   'profile.more': 'Skills and experience',
 
   'reel.label': 'Showcase',
-  'reel.title': 'Custom Cloth solver',
+  'reel.title': 'Bubble Shoe',
   'reel.play': 'Play video',
-  'reel.caption': 'A Blender simulation: a custom cloth solver in a Simulation Zone.',
-  'reel.frameTitle': 'Video: Custom Cloth solver – animation',
+  'reel.caption': 'Bubble Shoe: a Blender animation with my own simulation, where colour spreads by touch.',
+  'reel.frameTitle': 'Video: Bubble Shoe – animation',
   'reel.consent': 'The video loads from YouTube only after you click.',
 
   'work.label': 'Selected work',
-  'work.title': 'Unreal Engine, Blender and my own tools',
+  'work.title': 'Products, motion and whole worlds',
   'work.all': 'All projects',
   'work.open': 'Open project',
 
   'feature.label': 'Skills',
-  'feature.title': 'From sketch to final render',
-  'feature.text':
-    'I combine creative thinking with a technical approach and pick up new software exceptionally fast.',
+  'feature.title': 'What I can do for you',
+  'feature.text': 'Each area comes with work that shows it.',
+  'feature.proof': 'See it in',
   'feature.sceneLabel': 'Decorative 3D object',
   'feature.experience': 'Experience',
 
   'contact.label': 'Contact',
-  'contact.title': 'Got a project? Let’s make it together.',
+  'contact.title': 'Looking for someone for 3D, motion or graphics?',
   'contact.cta': 'Send an e-mail',
   'contact.marquee': 'Get in touch',
+  'contact.cv': 'Download CV',
+
+  'coop.label': 'Working together',
+  'coop.title': 'Employment or freelance',
+  'coop.form': 'Form',
+  'coop.formText': 'Full-time, part-time or freelance projects (Czech business ID).',
+  'coop.place': 'Place',
+  'coop.placeText': 'Preferably remote, or Brno and the surrounding area.',
+  'coop.start': 'Start',
+  'coop.startText': 'Employment after a two-month notice period, freelance projects by agreement.',
   'contact.sceneLabel': 'Decorative 3D object next to the contact call to action',
 
   'footer.email': 'E-mail',
@@ -172,8 +212,16 @@ const en: Record<UiKey, string> = {
   'footer.newTab': '(opens in a new tab)',
 
   'projects.title': 'Projects',
-  'projects.intro': 'Projects in Unreal Engine and Blender, plus my own tools.',
+  'projects.intro': 'Product renders, simulations, characters, environments and typography.',
   'projects.count': 'Number of projects',
+  'projects.labTitle': 'Exercises, techniques and tools',
+  'projects.labText': 'Smaller pieces where I try out new techniques, and tools I have programmed.',
+  'projects.labLink': 'Open the Lab',
+
+  'lab.title': 'Lab',
+  'lab.intro': 'Exercises, techniques and tools. All of them are my own projects.',
+  'lab.studies': 'Exercises and techniques',
+  'lab.tools': 'Tools',
 
   'type.unreal': 'Unreal Engine',
   'type.blender': 'Blender',
@@ -187,13 +235,19 @@ const en: Record<UiKey, string> = {
   'discipline.product': 'Product visualization',
   'discipline.modelling': 'Modelling',
   'discipline.sculpting': 'Sculpting',
+  'discipline.typography': 'Typography',
 
   'project.back': 'Back to work',
+  'project.backLab': 'Back to the Lab',
+  'project.own': 'Personal project',
+  'project.client': 'Client project',
+  'project.did': 'What I did',
+  'project.how': 'How',
+  'project.tech': 'Technical breakdown',
   'project.gallery': 'Gallery',
   'project.video': 'Video',
   'project.videos': 'Videos',
   'project.videoTitle': 'Project video',
-  'project.about': 'About the project',
   'project.tools': 'Tools',
   'project.links': 'Links',
   'project.date': 'Date',
@@ -224,5 +278,6 @@ export const projectDisciplines = [
   'product',
   'modelling',
   'sculpting',
+  'typography',
 ] as const;
 export type ProjectDiscipline = (typeof projectDisciplines)[number];

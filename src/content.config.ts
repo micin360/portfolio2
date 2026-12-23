@@ -22,26 +22,42 @@ const list = <T extends z.ZodType>(item: T) =>
  * Projekty: src/content/projects/<jazyk>/<slug>.md
  * Česká a anglická verze téhož projektu mají STEJNÝ název souboru (slug).
  * Cesty k obrázkům/modelům jsou relativní ke složce `public/`
- * (např. `/images/projects/ezdraft.svg`) – base `/portfolio` se doplní sama.
+ * (např. `/images/projects/cloth-1.webp`) – base `/portfolio2` se doplní sama.
  */
 const projects = defineCollection({
   loader: glob({ pattern: '{cs,en}/*.md', base: './src/content/projects' }),
   schema: z.object({
+    /** Název pro lidi, ne název techniky. */
     title: z.string(),
+    /** Jedna věta: co to je a k čemu by se to hodilo (karta, meta description). */
     description: z.string(),
-    /** Pořadí ve výpisu (menší = dřív). Projekty bez pořadí jsou na konci. */
+    /** Delší znění pro úvod detailu (volitelné, jinak `description`). */
+    lead: optText,
+    /** Pro koho zakázka vznikla. Prázdné = „Vlastní projekt“. */
+    client: optText,
+    /** „Co jsem dělal“ – moje role v odrážkách. */
+    did: list(z.string()),
+    /** „Jak“ – 2–4 srozumitelné věty. Technické detaily patří do těla souboru („Technický postup“). */
+    how: optText,
+    /** Upřesnění, které musí být vidět (neoficiální koncept, bez spojení se značkou…). */
+    note: optText,
+    /** Pořadí v Labu (menší = dřív). Pořadí hlavních prací je v `src/site.config.ts` → `work`. */
     order: z.number().nullish().transform((v) => v ?? null),
     /** Volitelné – bez data se datum na webu nezobrazí. */
     date: z.coerce.date().nullish().transform((v) => v ?? null),
     types: z.array(z.enum(projectTypes)).min(1),
     /** Disciplína (Procedurální, Simulace, Postavy…) – 1–2 na projekt, nepovinné. */
     disciplines: list(z.enum(projectDisciplines)),
-    tags: list(z.string()),
     tools: list(z.string()),
-    thumbnail: z.string(),
+    /** Hlavní obrázek; bez něj se projekt zobrazí jako textová karta. */
+    thumbnail: optPath,
     /** Menší verze náhledu pro karty (volitelné, jinak se použije `thumbnail`). */
     thumbnailSmall: optPath,
     thumbnailAlt: optText,
+    /** Výřez v kartě 16 : 10 (CSS object-position, např. "50% 66%"). */
+    thumbnailPosition: optText,
+    /** Obrázek na výšku: na detailu se ukáže celý, bez ořezu. */
+    portrait: z.boolean().nullish().transform((v) => v ?? false),
     gallery: list(z.object({ src: z.string(), thumb: optPath, alt: optText })),
     model: optPath,
     modelAlt: optText,
@@ -56,22 +72,27 @@ const projects = defineCollection({
       }),
     ),
     links: list(z.object({ label: z.string(), url: z.url() })),
-    featured: z.boolean().nullish().transform((v) => v ?? false),
+    /** Koncept: projekt se nikde nesestaví ani neodkáže (stačí v jednom jazyce). */
     draft: z.boolean().nullish().transform((v) => v ?? false),
   }),
 });
 
-/** Stránka „O mně“: src/content/about/cs.md a en.md */
+/** Profil, příběh, dovednosti a zkušenosti na úvodní stránce: src/content/about/cs.md a en.md (tělo souboru = příběh) */
 const about = defineCollection({
   loader: glob({ pattern: '*.md', base: './src/content/about' }),
   schema: z.object({
     title: z.string(),
     lead: z.string(),
-    photo: optPath,
-    photoAlt: optText,
-    /** Volné štítky dovedností (zobrazí se, jen když nejsou vyplněné skupiny). */
-    skills: list(z.string()),
-    skillGroups: list(z.object({ name: z.string(), items: z.string() })),
+    /** Nadpis příběhu (text příběhu je tělo souboru). */
+    storyTitle: z.string(),
+    /** Dovednosti podle toho, co klient dostane; `work` = slugy prací, které je dokládají. */
+    skillGroups: list(
+      z.object({
+        name: z.string(),
+        items: z.string(),
+        work: list(z.object({ project: z.string(), label: optText })),
+      }),
+    ),
     experience: list(
       z.object({
         period: z.string(),
@@ -82,7 +103,6 @@ const about = defineCollection({
     ),
     education: list(z.object({ period: z.string(), title: z.string(), text: optText })),
     languages: list(z.string()),
-    interests: optText,
   }),
 });
 

@@ -1,11 +1,15 @@
 ---
-title: "UV Manipulace"
-description: "Manipulace mappingu pomocí Vector math nodes a chromatická aberace."
+title: "LIQUIFY"
+description: "Nápis LIQUIFY, který se rozpíjí jako kouř, hodí se pro titulky, plakát nebo přechod ve videu."
+did:
+  - "Typografie"
+  - "Deformace nápisu v Shader Editoru"
+  - "Barevné okraje"
+how: "Začínám obyčejným nápisem jako obrázkem. V Shader Editoru ho pak deformuju, až se písmena protáhnou a rozpijí. Nakonec jsem přidal jemné barevné okraje. V galerii je původní nápis i jeho protažená verze."
 order: 10
 types: [blender]
-disciplines: [shading]
+disciplines: [shading, typography]
 tools: ["Blender", "Shader Editor"]
-tags: []
 thumbnail: /images/projects/uv-manipulation-1.webp
 thumbnailSmall: /images/projects/uv-manipulation-1-thumb.webp
 thumbnailAlt: "Nápis LIQUIFY rozpitý do kouřových tvarů s barevnými okraji"
@@ -16,9 +20,6 @@ gallery:
   - src: /images/projects/uv-manipulation-3.webp
     thumb: /images/projects/uv-manipulation-3-thumb.webp
     alt: "Původní nápis LIQUIFY na černém pozadí"
-videos: []
-links: []
-featured: false
 ---
 
 Začínám Image texture; Vector math nodes poté manipulují mapping; Separate XYZ pro chromatickou aberaci.

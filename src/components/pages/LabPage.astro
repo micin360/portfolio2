@@ -1,0 +1,107 @@
+---
+/**
+ * Lab (/lab/, /en/lab/): cvičení, techniky a nástroje – všechno, co není mezi hlavními
+ * pracemi (site.work). Malá hustá mřížka; projekty bez obrázku jsou textové karty.
+ * Zkušebna 3D (/lab/3d/) je samostatná stránka a nikde se na ni neodkazuje.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectCard from '../ProjectCard.astro';
+import T from '../T.astro';
+import type { Lang } from '../../i18n/ui';
+import { tt } from '../../i18n/bi';
+import { getWork } from '../../lib/projects';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const { lab } = await getWork();
+const groups = [
+  { id: 'studies', key: 'lab.studies', items: lab.filter((p) => p.cs.data.thumbnail) },
+  { id: 'tools', key: 'lab.tools', items: lab.filter((p) => !p.cs.data.thumbnail) },
+] as const;
+---
+
+<BaseLayout title={tt('lab.title')} description={tt('lab.intro')} page="projects">
+  <header class="head wrap">
+    <h1><T k="lab.title" /></h1>
+    <p class="muted intro"><T k="lab.intro" /></p>
+  </header>
+
+  {
+    groups
+      .filter((g) => g.items.length > 0)
+      .map((g) => (
+        <section class="wrap group" aria-labelledby={`lab-${g.id}`}>
+          <h2 class="label" id={`lab-${g.id}`}><T k={g.key} /></h2>
+          <ul class:list={['grid', `grid--${g.id}`]} role="list" data-lab-list={g.id}>
+            {g.items.map((pair, i) => (
+              <li>
+                <ProjectCard pair={pair} lang={lang} index={i} size="small" />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+  }
+</BaseLayout>
+
+<style>
+  .head {
+    padding-top: calc(var(--header-h) + clamp(3rem, 8vw, 7rem));
+    padding-bottom: clamp(2rem, 4vw, 3.5rem);
+  }
+
+  h1 {
+    font-size: var(--fs-h1);
+    font-weight: 600;
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+  }
+
+  .intro {
+    margin-top: 1.25rem;
+    max-width: 44ch;
+    font-size: clamp(1.125rem, 1.5vw, 1.375rem);
+  }
+
+  .group {
+    padding-bottom: clamp(3rem, 6vw, 5rem);
+  }
+
+  .group:last-child {
+    padding-bottom: clamp(4rem, 10vw, 9rem);
+  }
+
+  .group > .label {
+    margin-bottom: 1.25rem;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(1.5rem, 2.5vw, 2.25rem) clamp(0.75rem, 1.5vw, 1.25rem);
+  }
+
+  @media (max-width: 64rem) {
+    .grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .grid--tools {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 48rem) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 36rem) {
+    .grid--tools {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

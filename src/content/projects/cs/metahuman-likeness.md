@@ -1,18 +1,19 @@
 ---
-title: "Metahuman Likeness"
-description: "Naskenování pomocí Reality scan, cleanup v Blender a vytvoření Metahuman v Metahuman editoru."
+title: "Digitální dvojník"
+description: "Moje digitální podoba vytvořená ze skenu, stejný postup se hodí pro digitální mluvčí nebo postavy do videa a her."
+did:
+  - "Sken tváře"
+  - "Vyčištění skenu"
+  - "Postava v MetaHuman"
+  - "Napojení vlasů"
+how: "Naskenoval jsem se v RealityScan a sken vyčistil v Blenderu. V editoru MetaHuman jsem z něj vytvořil postavu a přidal vlastní napojení vlasů. Výsledek je render, ne fotografie."
 order: 4
 types: [unreal]
 disciplines: [characters]
 tools: ["RealityScan", "Blender", "MetaHuman", "Unreal Engine"]
-tags: []
 thumbnail: /images/projects/metahuman-likeness-1.webp
 thumbnailSmall: /images/projects/metahuman-likeness-1-thumb.webp
-thumbnailAlt: "Realistická digitální tvář muže v tlumeném světle"
-gallery: []
-videos: []
-links: []
-featured: true
+thumbnailAlt: "Digitální podoba Martina Luskače v tlumeném světle – render, ne fotografie"
 ---
 
-Naskenování pomocí Reality scan; cleanup v Blender; vytvoření Metahuman v Metahuman editoru. Přidán vlastní hair binding.
+Naskenování pomocí RealityScan; cleanup v Blenderu; vytvoření MetaHuman v MetaHuman editoru. Přidán vlastní hair binding.
