@@ -109,6 +109,8 @@ const modelUrl = hasModel ? withBase(`/models/${slot}.glb`) : undefined;
     isolation: isolate;
     border-radius: inherit;
     contain: layout paint;
+    /* barva, se kterou canvas splyne (= základ statického fallbacku) */
+    --slot-bg: var(--color-surface);
   }
 
   /* canvas vkládá 3D modul; nabíhá, až je scéna vykreslená */

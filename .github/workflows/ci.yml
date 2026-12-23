@@ -3,10 +3,6 @@ name: CI
 
 on:
   pull_request:
-  # dočasně i push do pracovní větve, dokud není otevřený PR (workflow_dispatch
-  # jde spustit jen z výchozí větve) – před otevřením PR odstranit
-  push:
-    branches: ['micin360/lusion-rozvrzeni']
   workflow_dispatch:
 
 permissions:

@@ -40,6 +40,10 @@ objekt; bez WebGL nebo bez JS zůstane statický obrázek z CSS.
 
 **Jak model vyměnit: [docs/3d-modely.md](docs/3d-modely.md).**
 
+Zkušebna všech tří scén: `/portfolio2/lab/3d/` (`src/pages/lab/3d.astro`, `noindex`,
+není v navigaci). Bez GPU (softwarové WebGL) zůstává na webu statický obrázek; na zkušebně
+jde kreslení vynutit adresou `?3d=software`.
+
 ## Jazyky
 
 Čeština (výchozí, bez prefixu) a angličtina (`/en/`). Každá stránka nese oba texty
