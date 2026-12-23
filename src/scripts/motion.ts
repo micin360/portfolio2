@@ -40,7 +40,10 @@ function init() {
   const visible = els.map((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().top < vh);
   const later: HTMLElement[] = [];
   els.forEach((el, i) => (visible[i] ? el.classList.add('is-in') : later.push(el)));
-  root.classList.add('motion');
+  // skrýt okamžitě, bez přechodu (jinak by se spustil „skrývací“ přechod a při brzkém
+  // odhalení by ho prohlížeč obrátil se zkrácenou dobou); motion-init po 2 snímcích pryč
+  root.classList.add('motion', 'motion-init');
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('motion-init')));
 
   /** Po doběhnutí přechodu pryč s will-change a zpožděním. */
   const finish = (el: HTMLElement) => {

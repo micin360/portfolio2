@@ -337,6 +337,11 @@ html.motion [data-reveal]:not(.is-in) {
   transform: translate3d(0, var(--_y), 0);
 }
 
+/* první snímky po spuštění skriptu: skrýt bez přechodu */
+html.motion-init :is([data-reveal], .words, .words .w) {
+  transition: none !important;
+}
+
 html.motion :is([data-reveal], .words).is-near {
   will-change: opacity, transform;
 }
