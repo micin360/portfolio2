@@ -1,0 +1,50 @@
+/**
+ * check:contrast – kontrast WCAG AA barev v src/styles/tokens.css.
+ * Spouští se v `npm run check`, tedy v CI u každého PR.
+ *
+ *   npm run check:contrast
+ *
+ * Běžný text 4.5:1, velký text (≥ 24 px) a obrysy ovládacích prvků 3:1.
+ * Dvojice odpovídají tomu, jak barvy používají komponenty.
+ */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { contrast } from './contrast.mjs';
+
+const css = readFileSync(fileURLToPath(new URL('../src/styles/tokens.css', import.meta.url)), 'utf8');
+const colors = Object.fromEntries(
+  [...css.matchAll(/--color-([a-z0-9-]+):\s*(#[0-9a-f]{6})\b/gi)].map((m) => [m[1], m[2]]),
+);
+
+const TEXT = 4.5;
+const LARGE = 3;
+const UI = 3;
+const SURFACES = ['bg', 'surface', 'surface-high'];
+const pairs = [
+  ...['text', 'text-2'].flatMap((fg) => SURFACES.map((bg) => [fg, bg, TEXT])),
+  // barevný malý text jen na pozadí a kartách (na surface-high ne)
+  ...['primary', 'accent-text'].flatMap((fg) => ['bg', 'surface'].map((bg) => [fg, bg, TEXT])),
+  ...SURFACES.map((bg) => ['accent', bg, LARGE]),
+  ...['bg', 'surface'].map((bg) => ['muted', bg, UI]),
+  ['on-primary', 'primary', TEXT],
+  ['on-accent', 'accent', LARGE],
+];
+
+let failed = 0;
+for (const [fg, bg, min] of pairs) {
+  if (!colors[fg] || !colors[bg]) {
+    console.error(`✗ chybí barva --color-${colors[fg] ? bg : fg}`);
+    failed++;
+    continue;
+  }
+  const c = contrast(colors[fg], colors[bg]);
+  if (c < min) {
+    console.error(`✗ ${fg} ${colors[fg]} na ${bg} ${colors[bg]} = ${c.toFixed(2)}:1 (potřeba ${min}:1)`);
+    failed++;
+  }
+}
+if (failed) {
+  console.error(`\ncheck:contrast: ${failed} problémů`);
+  process.exit(1);
+}
+console.log(`check:contrast: OK (${pairs.length} dvojic)`);

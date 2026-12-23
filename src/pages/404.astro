@@ -1,0 +1,57 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { localizePath, useTranslations } from '../i18n/utils';
+import { tt } from '../i18n/bi';
+
+// GitHub Pages servíruje jeden 404.html pro celý web – texty v obou jazycích
+const cs = useTranslations('cs');
+const en = useTranslations('en');
+---
+
+<BaseLayout title={tt('notFound.title')} noindex urls={{ cs: localizePath('cs', '/'), en: localizePath('en', '/') }}>
+  <section class="wrap nf">
+    <p class="code" aria-hidden="true">404</p>
+    <h1>{cs('notFound.title')}</h1>
+    <p class="muted">{cs('notFound.text')}</p>
+    <p><a class="btn btn--primary" href={localizePath('cs', '/')}>{cs('notFound.home')}</a></p>
+    <div lang="en" class="en">
+      <h2>{en('notFound.title')}</h2>
+      <p class="muted">{en('notFound.text')}</p>
+      <p><a class="btn btn--ghost" href={localizePath('en', '/')}>{en('notFound.home')}</a></p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .nf {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    text-align: center;
+    padding-top: calc(var(--header-h) + 4rem);
+    padding-bottom: 6rem;
+  }
+
+  .code {
+    font-size: var(--fs-display);
+    font-weight: 600;
+    line-height: 0.9;
+    letter-spacing: -0.06em;
+    color: var(--color-accent);
+  }
+
+  h1 {
+    font-size: var(--fs-h2);
+  }
+
+  .en {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 2rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--color-line);
+  }
+</style>

@@ -1,0 +1,32 @@
+---
+title: "PCG Foliage"
+description: "Procedurálně umístěná vegetace, landscape brushes, scattering okolo křivek a wind system v shaderu."
+order: 1
+types: [unreal]
+disciplines: [environments, procedural]
+tools: ["Unreal Engine 5", "PCG", "Niagara", "DaVinci Resolve"]
+tags: []
+thumbnail: /images/projects/pcg-foliage-1.webp
+thumbnailSmall: /images/projects/pcg-foliage-1-thumb.webp
+thumbnailAlt: "Jehličnatý les v ranní mlze se slunečními paprsky"
+gallery:
+  - src: /images/projects/pcg-foliage-2.webp
+    thumb: /images/projects/pcg-foliage-2-thumb.webp
+    alt: "Kamenitá lesní cesta mezi keři a stromy pod modrou oblohou"
+  - src: /images/projects/pcg-foliage-3.webp
+    thumb: /images/projects/pcg-foliage-3-thumb.webp
+    alt: "Temný les s vysokými stromy, záběr na výšku"
+  - src: /images/projects/pcg-foliage-4.webp
+    thumb: /images/projects/pcg-foliage-4-thumb.webp
+    alt: "Vegetace v dešti, v mlze v pozadí dřevěná stavba"
+videos:
+  - url: https://youtube.com/shorts/kmoKoBlQDMs
+links: []
+featured: true
+---
+
+Landscape brushes – projectování heightmaps na landscape pro nedestruktivní workflow; scattering – okolo křivek, zároveň samplování normál povrchu, scatterované kameny zároveň blokují foliage. Houby spawnují pouze v blízkosti určitých jiných typů foliage.
+
+Veškerá vegetace umístěna procedurálně; wind system v shaderu – 2x WPO, kombinuji pro větší pohyby a zároveň twitching listů.
+
+Přidán Niagara system pro déšť, exportováno jako EXR, nastaven OCIO profil, použit ACEScg workflow, gradováno v DaVinci.

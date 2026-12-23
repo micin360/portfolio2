@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="Blender → Unreal · 2">
+<defs><radialGradient id="g" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#009aff" stop-opacity="0.18"/><stop offset="1" stop-color="#009aff" stop-opacity="0"/></radialGradient>
+<pattern id="d" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#212837"/></pattern></defs>
+<rect width="800" height="500" fill="#191d28"/><rect width="800" height="500" fill="url(#d)"/><rect width="800" height="500" fill="url(#g)"/>
+<polygon points="400.0,150.0 486.0,200.0 400.0,250.0 314.0,200.0" fill="#009aff" fill-opacity="0.35" stroke="#009aff" stroke-width="2" stroke-linejoin="round"/><polygon points="486.0,300.0 486.0,200.0 400.0,250.0 400.0,350.0" fill="#009aff" fill-opacity="0.15" stroke="#009aff" stroke-width="2" stroke-linejoin="round"/><polygon points="314.0,300.0 400.0,350.0 400.0,250.0 314.0,200.0" fill="#009aff" fill-opacity="0.05" stroke="#009aff" stroke-width="2" stroke-linejoin="round"/><path d="M150 400 C 260 330, 330 330, 400 300" fill="none" stroke="#009aff" stroke-dasharray="6 8" stroke-opacity="0.6"/><path d="M560 150 l60 0 l-15 -12 m15 12 l-15 12" fill="none" stroke="#009aff" stroke-width="2"/>
+<text x="40" y="460" fill="#ffffff" font-family="Segoe UI, system-ui, sans-serif" font-size="28" font-weight="700">Blender → Unreal · 2</text>
+<text x="760" y="460" text-anchor="end" fill="#8796ab" font-family="ui-monospace, Consolas, monospace" font-size="16">PLACEHOLDER</text>
+</svg>

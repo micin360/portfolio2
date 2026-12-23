@@ -1,0 +1,17 @@
+---
+/**
+ * Text v obou jazycích: `<T k="nav.home" />` nebo `<T v={{ cs, en }} />`.
+ * Neaktivní jazyk skryje CSS podle html[lang] (viz src/i18n/bi.ts).
+ */
+import type { UiKey } from '../i18n/ui';
+import { tt, type Bi } from '../i18n/bi';
+
+interface Props {
+  k?: UiKey;
+  v?: Bi;
+}
+const { k, v } = Astro.props;
+const val = v ?? tt(k!);
+---
+
+{val.cs === val.en ? val.cs : <Fragment><span data-l="cs">{val.cs}</span><span data-l="en">{val.en}</span></Fragment>}

@@ -1,0 +1,72 @@
+# Kontrola pull requestů: web se musí sestavit bez chyb a projít testy chování (e2e). Nic nenasazuje.
+name: CI
+
+on:
+  pull_request:
+  # dočasně i push do pracovní větve, dokud není otevřený PR (workflow_dispatch
+  # jde spustit jen z výchozí větve) – před otevřením PR odstranit
+  push:
+    branches: ['micin360/lusion-rozvrzeni']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - name: Velikost úvodní stránky a JS
+        run: |
+          for f in dist/index.html dist/en/index.html dist/projects/index.html dist/projects/pcg-foliage/index.html; do
+            echo "$f: $(wc -c < "$f") B, gzip $(gzip -9c "$f" | wc -c) B" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          echo "JS (gzip):" | tee -a "$GITHUB_STEP_SUMMARY"
+          for f in dist/_astro/*.js; do
+            echo "- $(basename "$f"): $(wc -c < "$f") B, gzip $(gzip -9c "$f" | wc -c) B" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          echo "CSS (gzip):" | tee -a "$GITHUB_STEP_SUMMARY"
+          for f in dist/_astro/*.css; do
+            echo "- $(basename "$f"): $(wc -c < "$f") B, gzip $(gzip -9c "$f" | wc -c) B" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+
+  # Chování v prohlížeči (Playwright, jen Chromium, telefon + desktop): pořadí sekcí,
+  # konzole bez chyb (i bez WebGL a s omezeným pohybem), posun rozvržení, safe-area,
+  # zvýraznění po klepnutí, jazyk, detail projektu, odkazy. Viz tests/*.spec.ts.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Verze Playwrightu
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache prohlížeče
+        id: pw-cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium
+      - name: Instalace Chromia
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Systémové knihovny pro Chromium
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - run: npm run build
+      - run: npx playwright test

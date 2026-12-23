@@ -1,0 +1,461 @@
+---
+/**
+ * Detail projektu (/projects/<slug>/, /en/projects/<slug>/).
+ * Úvod se štítky a velkým názvem, velký zaoblený náhled, text, videa
+ * („až po kliknutí“), galerie, nástroje a odkazy, na konci další projekt.
+ * Nese obě jazykové verze (data-l), média jen jednou.
+ */
+import { getEntry, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../Icon.astro';
+import T from '../T.astro';
+import VideoPoster from '../VideoPoster.astro';
+import type { Lang } from '../../i18n/ui';
+import { formatDate, localizePath, useTranslations, withBase } from '../../i18n/utils';
+import { LANGS, biAttrs, type Bi } from '../../i18n/bi';
+import { getProjectPairs, projectSlug, type Project } from '../../lib/projects';
+
+interface Props {
+  project: Project;
+  lang: Lang;
+}
+const { project, lang } = Astro.props;
+const slug = projectSlug(project);
+
+// obě verze; když druhá chybí (nebo je koncept), použije se tato
+const entries = {} as Record<Lang, Project>;
+const urls = {} as Record<Lang, string>;
+for (const l of LANGS) {
+  const other = l === lang ? project : await getEntry('projects', `${l}/${slug}`);
+  const ok = other && !other.data.draft;
+  entries[l] = ok ? other : project;
+  urls[l] = ok ? localizePath(l, `/projects/${slug}/`) : `${localizePath(l, '/')}#prace`;
+}
+
+const versions = await Promise.all(
+  LANGS.map(async (l) => {
+    const entry = entries[l];
+    const { Content } = await render(entry);
+    return { l, t: useTranslations(l), Content, d: entry.data, hasBody: Boolean(entry.body?.trim()) };
+  }),
+);
+
+const both = <K extends 'title' | 'description' | 'thumbnailAlt'>(key: K): Bi => ({
+  cs: entries.cs.data[key] ?? '',
+  en: entries.en.data[key] ?? '',
+});
+const shared = project.data;
+const title = both('title');
+
+// další projekt v pořadí výpisu (za posledním první)
+const pairs = await getProjectPairs();
+const idx = pairs.findIndex((p) => projectSlug(p.cs) === slug);
+const next = pairs[(idx + 1) % pairs.length];
+const nextSlug = projectSlug(next.cs);
+---
+
+<BaseLayout title={title} description={both('description')} urls={urls} image={shared.thumbnail} page="detail">
+  <article class="detail">
+    <header class="wrap head">
+      {
+        versions.map(({ l, t, d }) => (
+          <div data-l={l} class="head-inner">
+            <p class="back">
+              <a class="btn btn--ghost" href={`${localizePath(l, '/')}#prace`}>
+                <Icon name="arrowBack" />
+                {t('project.back')}
+              </a>
+            </p>
+            <ul class="tags" aria-label={t('project.type')}>
+              {d.types.map((x) => (
+                <li class="tag tag--accent">{t(`type.${x}`)}</li>
+              ))}
+              {d.disciplines.map((x) => (
+                <li class="tag">{t(`discipline.${x}`)}</li>
+              ))}
+            </ul>
+            <h1>{d.title}</h1>
+            <p class="lead">{d.description}</p>
+            {d.date && (
+              <p class="date muted">
+                <span class="visually-hidden">{t('project.date')}: </span>
+                <time datetime={d.date.toISOString().slice(0, 10)}>{formatDate(d.date, l)}</time>
+              </p>
+            )}
+          </div>
+        ))
+      }
+    </header>
+
+    <div class="wrap">
+      <figure class="cover">
+        <img
+          src={withBase(shared.thumbnail)}
+          {...biAttrs(lang, { alt: both('thumbnailAlt') })}
+          width="1600"
+          height="1000"
+          fetchpriority="high"
+          decoding="async"
+        />
+      </figure>
+    </div>
+
+    {
+      versions.map(({ l, t, Content, d, hasBody }) => (
+        <div class="wrap layout" data-l={l}>
+          <div class="main">
+            {hasBody && (
+              <section aria-labelledby={`about-title-${l}`}>
+                <h2 class="label" id={`about-title-${l}`}>{t('project.about')}</h2>
+                <div class="prose">
+                  <Content />
+                </div>
+              </section>
+            )}
+          </div>
+
+          <aside class="side">
+            {d.tools.length > 0 && (
+              <section aria-labelledby={`tools-title-${l}`}>
+                <h2 class="label" id={`tools-title-${l}`}>{t('project.tools')}</h2>
+                <ul class="tags" role="list">
+                  {d.tools.map((tool) => (
+                    <li class="tag">{tool}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {d.links.length > 0 && (
+              <section aria-labelledby={`links-title-${l}`}>
+                <h2 class="label" id={`links-title-${l}`}>{t('project.links')}</h2>
+                <ul class="links" role="list">
+                  {d.links.map((link) => (
+                    <li>
+                      <a href={link.url} rel="noopener">
+                        {link.label}
+                        <Icon name="openInNew" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </aside>
+
+          {d.videos.length > 0 && (
+            <section class="full" aria-labelledby={`video-title-${l}`}>
+              <h2 class="label" id={`video-title-${l}`}>{t(d.videos.length > 1 ? 'project.videos' : 'project.video')}</h2>
+              <div class="videos">
+                {d.videos.map((v) => (
+                  <figure class="video-fig">
+                    <VideoPoster
+                      lang={l}
+                      url={v.url}
+                      poster={shared.thumbnail}
+                      posterAlt={{ cs: d.thumbnailAlt, en: d.thumbnailAlt }}
+                      title={{
+                        cs: `${t('project.videoTitle')}: ${d.title}${v.label ? ` – ${v.label}` : ''}`,
+                        en: `${t('project.videoTitle')}: ${d.title}${v.label ? ` – ${v.label}` : ''}`,
+                      }}
+                      vertical={v.vertical}
+                    />
+                    {v.label && <figcaption class="muted">{v.label}</figcaption>}
+                  </figure>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {d.gallery.length > 0 && (
+            <section class="full" aria-labelledby={`gallery-title-${l}`}>
+              <h2 class="label" id={`gallery-title-${l}`}>{t('project.gallery')}</h2>
+              <ul class="gallery" role="list">
+                {d.gallery.map((img) => (
+                  <li>
+                    <a class="shot" href={withBase(img.src)}>
+                      <img
+                        src={withBase(img.thumb ?? img.src)}
+                        alt={img.alt}
+                        loading="lazy"
+                        decoding="async"
+                        width="1200"
+                        height="750"
+                      />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      ))
+    }
+
+    <nav class="wrap next" aria-labelledby="next-label">
+      <a class="next-card" {...biAttrs(lang, { href: { cs: localizePath('cs', `/projects/${nextSlug}/`), en: localizePath('en', `/projects/${nextSlug}/`) } })}>
+        <span class="next-text">
+          <span class="label" id="next-label"><T k="project.next" /></span>
+          <span class="next-title"><T v={{ cs: next.cs.data.title, en: next.en.data.title }} /></span>
+        </span>
+        <span class="next-media">
+          <img
+            src={withBase(next.cs.data.thumbnailSmall ?? next.cs.data.thumbnail)}
+            alt=""
+            width="800"
+            height="500"
+            loading="lazy"
+            decoding="async"
+          />
+        </span>
+        <span class="next-go" aria-hidden="true"><Icon name="arrowForward" /></span>
+      </a>
+    </nav>
+  </article>
+</BaseLayout>
+
+<style>
+  .head {
+    padding-top: calc(var(--header-h) + clamp(2rem, 6vw, 5rem));
+    padding-bottom: clamp(2rem, 4vw, 3.5rem);
+  }
+
+  .head-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .back {
+    margin-bottom: clamp(1rem, 3vw, 2.5rem);
+  }
+
+  h1 {
+    font-size: var(--fs-h1);
+    font-weight: 600;
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+    max-width: 16ch;
+  }
+
+  .lead {
+    max-width: 44ch;
+    color: var(--color-text-2);
+    font-size: clamp(1.125rem, 1.6vw, 1.5rem);
+    line-height: 1.4;
+  }
+
+  .cover {
+    aspect-ratio: 16 / 10;
+    border-radius: var(--radius-l);
+    overflow: hidden;
+    background: var(--color-surface);
+  }
+
+  .cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: clamp(2.5rem, 5vw, 4rem) clamp(2rem, 6vw, 6rem);
+    padding-block: clamp(3rem, 7vw, 6rem);
+  }
+
+  @media (max-width: 52rem) {
+    .layout {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .layout section {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .full {
+    grid-column: 1 / -1;
+  }
+
+  .prose {
+    display: grid;
+    gap: 1em;
+    max-width: 62ch;
+    font-size: clamp(1.0625rem, 1.2vw, 1.25rem);
+    line-height: 1.6;
+  }
+
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .links {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    color: var(--color-primary);
+    text-decoration: none;
+  }
+
+  @media (hover: hover) {
+    .links a:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .videos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap);
+  }
+
+  .video-fig {
+    flex: 1 1 28rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    border-radius: var(--radius-l);
+  }
+
+  .video-fig :global(.video) {
+    border-radius: var(--radius-l);
+  }
+
+  .video-fig :global(.video--tall) {
+    width: min(100%, 24rem);
+  }
+
+  .video-fig figcaption {
+    font-size: var(--fs-small);
+  }
+
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: var(--gap);
+  }
+
+  .shot {
+    display: block;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--radius-m);
+    overflow: hidden;
+    background: var(--color-surface);
+  }
+
+  .shot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: scale var(--dur-l) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .shot:hover img {
+      scale: 1.04;
+    }
+  }
+
+  /* ---------- další projekt ---------- */
+  .next {
+    padding-bottom: clamp(3rem, 7vw, 6rem);
+  }
+
+  .next-card {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+    align-items: center;
+    gap: 1.5rem;
+    padding: clamp(1.25rem, 3vw, 2rem);
+    border-radius: var(--radius-l);
+    background: var(--color-surface);
+    text-decoration: none;
+    overflow: hidden;
+  }
+
+  .next-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--color-text);
+    opacity: 0;
+    transition: opacity var(--dur-s) linear;
+  }
+
+  @media (hover: hover) {
+    .next-card:hover::before {
+      opacity: 0.06;
+    }
+
+    .next-card:hover .next-media img {
+      scale: 1.05;
+    }
+  }
+
+  .next-card:active::before {
+    opacity: 0.1;
+  }
+
+  .next-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .next-title {
+    font-size: var(--fs-h2);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+
+  .next-media {
+    aspect-ratio: 16 / 10;
+    border-radius: var(--radius-m);
+    overflow: hidden;
+  }
+
+  .next-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: scale var(--dur-l) var(--ease-out);
+  }
+
+  .next-go {
+    position: absolute;
+    right: clamp(1.25rem, 3vw, 2rem);
+    top: clamp(1.25rem, 3vw, 2rem);
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+
+  @media (max-width: 40rem) {
+    .next-card {
+      grid-template-columns: 1fr;
+    }
+
+    .next-media {
+      order: -1;
+    }
+  }
+</style>

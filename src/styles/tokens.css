@@ -1,0 +1,53 @@
+/*
+ * Barvy, písmo, rozměry. Barvy jsou majitelovy: #191D28, #212837, #69788C,
+ * #FFFFFF, #009AFF, #FF005B; odvozené odstíny jen tam, kde je potřeba kontrast
+ * textu WCAG AA (hlídá `npm run check:contrast`, dvojice ve scripts/check-contrast.mjs).
+ */
+:root {
+  color-scheme: dark;
+
+  --color-bg: #191d28;
+  --color-surface: #212837;
+  --color-surface-high: #2a3345;
+  /* obrysy a dekorace (3:1), ne běžný text */
+  --color-muted: #69788c;
+  --color-text: #ffffff;
+  /* sekundární text */
+  --color-text-2: #a7b3c2;
+  --color-primary: #009aff;
+  --color-on-primary: #191d28;
+  /* akcent: velký text (≥ 24 px) a dekorace */
+  --color-accent: #ff005b;
+  --color-on-accent: #191d28;
+  /* akcent pro malý text */
+  --color-accent-text: #ff4d85;
+  --color-line: rgb(255 255 255 / 0.12);
+
+  --font-sans: 'Roboto Flex', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --pad: clamp(1rem, 3vw, 2.5rem);
+  --gap: clamp(1rem, 2vw, 1.75rem);
+  --radius-s: 0.75rem;
+  --radius-m: clamp(1rem, 1.6vw, 1.5rem);
+  --radius-l: clamp(1.25rem, 2.6vw, 2.5rem);
+  --radius-full: 999px;
+  --header-h: 4.5rem;
+  --max-w: 100rem;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-s: 180ms;
+  --dur-m: 420ms;
+  --dur-l: 900ms;
+
+  --focus-ring: 3px solid var(--color-primary);
+
+  --fs-display: clamp(3rem, 10.5vw, 11rem);
+  --fs-h1: clamp(2.5rem, 7vw, 7rem);
+  --fs-h2: clamp(2rem, 4.6vw, 4.5rem);
+  --fs-statement: clamp(1.75rem, 4vw, 4rem);
+  --fs-h3: clamp(1.25rem, 1.8vw, 1.75rem);
+  --fs-body: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
+  --fs-small: 0.875rem;
+  --fs-label: 0.8125rem;
+}
