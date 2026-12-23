@@ -1,0 +1,137 @@
+---
+/**
+ * Portrét digitálního dvojníka, který se dívá za kurzorem (telefon: za prstem a podle polohy
+ * na obrazovce). Bez povinných props; šířku určuje rodič, poměr stran je pevný 4 : 5 (CLS 0).
+ *
+ * - Podklady: `public/gaze/` (manifest.json, atlasy, gaze-poster.webp) vyrobí
+ *   `npm run build:gaze -- <složka s PNG>`; návod docs/metahuman-pohled.md.
+ * - Dokud manifest neexistuje (zjišťuje se při buildu, žádný dotaz ani 404), je tu statický
+ *   render z projektu metahuman-likeness a žádný skript.
+ * - Bez JS, s prefers-reduced-motion a při úspoře dat zůstane statický obrázek.
+ * Chování a pravidla pohybu: src/scripts/gaze.ts.
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Lang } from '../i18n/ui';
+import { getLangFromUrl, withBase } from '../i18n/utils';
+import { biAttrs } from '../i18n/bi';
+import T from './T.astro';
+
+interface Props {
+  lang?: Lang;
+  /** složka v public/ (jiná jen v testech) */
+  folder?: string;
+  class?: string;
+}
+const { lang = getLangFromUrl(Astro.url), folder = 'gaze', class: className } = Astro.props;
+
+interface Manifest {
+  hash: string;
+  cols: number;
+  rows: number;
+  sheetCols: number;
+  blink: number[];
+  poster: { src: string; width: number; height: number };
+  atlases: { src: string; width: number; height: number }[];
+}
+
+// GAZE_PUBLIC_DIR: jen testovací build (scripts/gaze-test-build.mjs)
+const dir = join(process.env.GAZE_PUBLIC_DIR ?? join(process.cwd(), 'public'), folder);
+const file = join(dir, 'manifest.json');
+const manifest: Manifest | null = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+if (manifest) {
+  for (const { src } of [manifest.poster, ...manifest.atlases]) {
+    if (!existsSync(join(dir, src))) throw new Error(`${folder}/manifest.json odkazuje na chybějící soubor ${src}`);
+  }
+}
+const url = (src: string) => withBase(`/${folder}/${src}?v=${manifest!.hash}`);
+const gaze = manifest && {
+  cols: manifest.cols,
+  rows: manifest.rows,
+  sheetCols: manifest.sheetCols,
+  blink: manifest.blink,
+  atlases: manifest.atlases.map((a) => ({ ...a, src: url(a.src) })),
+};
+const poster = manifest
+  ? { ...manifest.poster, src: url(manifest.poster.src) }
+  : { src: withBase('/images/projects/metahuman-likeness-1.webp'), width: 1385, height: 779 };
+---
+
+<figure class:list={['gaze', className]}>
+  <div class="gaze-frame" data-gaze={gaze ? JSON.stringify(gaze) : undefined}>
+    <img
+      src={poster.src}
+      width={poster.width}
+      height={poster.height}
+      loading="lazy"
+      decoding="async"
+      data-img
+      {...biAttrs(lang, {
+        alt: {
+          cs: 'Tvář Martina Luskače jako MetaHuman, render z Unreal Engine',
+          en: 'The face of Martin Luskač as a MetaHuman, rendered in Unreal Engine',
+        },
+      })}
+    />
+    {gaze && <canvas aria-hidden="true" data-probe-skip />}
+  </div>
+  <figcaption>
+    <T
+      v={{
+        cs: 'Můj digitální dvojník. MetaHuman, ne fotografie.',
+        en: 'My digital double. A MetaHuman, not a photograph.',
+      }}
+    />
+  </figcaption>
+</figure>
+
+{
+  gaze && (
+    <script>
+      import '../scripts/gaze';
+    </script>
+  )
+}
+
+<style>
+  .gaze {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 100%;
+  }
+
+  .gaze-frame {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: var(--radius-l);
+    background: var(--color-surface);
+    isolation: isolate;
+  }
+
+  .gaze-frame img,
+  .gaze-frame canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* pohyblivý portrét naběhne přes statický, až je atlas dekódovaný */
+  .gaze-frame canvas {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-enter-lg) var(--ease-standard);
+  }
+
+  .gaze-frame[data-gaze-state='ready'] canvas {
+    opacity: 1;
+  }
+
+  figcaption {
+    color: var(--color-text-2);
+    font-size: var(--fs-small);
+  }
+</style>

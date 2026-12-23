@@ -1,0 +1,21 @@
+---
+/** Zkušební stránka portrétu – jen v testovacím buildu (scripts/gaze-test-build.mjs), nenasazuje se. */
+import BaseLayout from '../../src/layouts/BaseLayout.astro';
+import GazePortrait from '../../src/components/GazePortrait.astro';
+import { same } from '../../src/i18n/bi';
+
+export function getStaticPaths() {
+  return [
+    { params: { variant: 'atlas' }, props: { folder: 'gaze' } },
+    // složka bez manifestu = dnešní stav webu
+    { params: { variant: 'static' }, props: { folder: 'gaze-chybi' } },
+  ];
+}
+const { folder } = Astro.props;
+---
+
+<BaseLayout title={same('Zkouška portrétu')} noindex>
+  <div style="height: 300vh"></div>
+  <div style="width: min(320px, 80vw); margin-inline: auto"><GazePortrait folder={folder} /></div>
+  <div style="height: 200vh"></div>
+</BaseLayout>

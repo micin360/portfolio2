@@ -1,0 +1,297 @@
+---
+/**
+ * CV na jednu stranu A4 (/cv/ a /en/cv/, noindex). Z těchto stránek tiskne
+ * scripts/build-cv.mjs PDF do dist/cv/.
+ *
+ * Profil, zkušenosti, dovednosti a spolupráce jsou tytéž texty jako na webu
+ * (src/content/about/, src/i18n/ui.ts).
+ * Kvůli ATS a kopírování: jeden sloupec, skutečný text v pořadí čtení, bez ligatur.
+ * Samostatná světlá stránka bez rozvržení webu. Písmo je statický řez Roboto
+ * (proměnné Roboto Flex by Chromium do PDF vložil jako kresby, ne jako písmo).
+ */
+import { getEntry } from 'astro:content';
+import type { Lang } from '../../i18n/ui';
+import { localizePath, useTranslations, withBase } from '../../i18n/utils';
+import { getProjects, projectSlug } from '../../lib/projects';
+import { getSocials } from '../../lib/socials';
+import { site } from '../../site.config';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const other: Lang = lang === 'cs' ? 'en' : 'cs';
+
+const absolute = (path: string) => new URL(localizePath(lang, path), Astro.site).href;
+const plain = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');
+const youtube = (await getSocials()).find((s) => s.icon === 'youtube');
+const web = absolute('/');
+const pdf = { cs: '/cv/martin-luskac-cv.pdf', en: '/cv/martin-luskac-cv-en.pdf' };
+
+const ui = useTranslations(lang);
+const about = (await getEntry('about', lang))!.data;
+const slugs = new Set((await getProjects(lang)).map(projectSlug));
+
+/** Jen to, co na webu v této podobě není; zbytek se bere z obsahu webu. */
+const texts = {
+  cs: {
+    role: '3D, motion a grafika pro značky a hry',
+    region: 'Region',
+    // slug, název, co na práci je
+    work: [
+      ['cosmetic-bottles', 'Kosmetické lahvičky', 'produktové rendery v Blenderu; modely, návrh etiket, materiály, světlo'],
+      ['metahuman-marvelous-substance', 'Muž s kuší', 'postava z MetaHuman; oblečení v Marvelous Designeru, detaily v Blenderu, textury v Substance Painteru'],
+      ['cat', 'Kočka z paprsků', 'Blender, Geometry Nodes; paprsky z plochy uprostřed modelu se přizpůsobují jeho tvaru'],
+      ['custom-cloth-solver', 'Bota z bublin', 'animace v Blenderu; vlastní simulace v Geometry Nodes'],
+      ['button-device', 'OP-1 – produktový render', 'Blender; modelování podle předlohy, materiály, světlo, kompozice'],
+      ['metahuman-niagara-set-dressing', 'Muž s pochodní', 'noční scéna v Unreal Engine; postava v MetaHuman, oheň a kouř v Niagara'],
+    ],
+    education: { title: 'Vzdělání', text: 'Osmileté gymnázium s maturitou, 2007–2016' },
+    languages: { title: 'Jazyky', text: 'Angličtina B2' },
+    nav: { label: 'Možnosti', back: 'Portfolio', other: 'English', pdf: 'Stáhnout PDF' },
+  },
+  en: {
+    role: '3D, motion and graphics for brands and games',
+    region: 'Region',
+    work: [
+      ['cosmetic-bottles', 'Cosmetic bottles', 'product renders in Blender; models, label design, materials, lighting'],
+      ['metahuman-marvelous-substance', 'Man with a crossbow', 'MetaHuman character; outfit in Marvelous Designer, details in Blender, textures in Substance Painter'],
+      ['cat', 'Cat made of rays', 'Blender, Geometry Nodes; rays cast from a plane inside the model adapt to its shape'],
+      ['custom-cloth-solver', 'Bubble shoe', 'animation in Blender; a custom simulation in Geometry Nodes'],
+      ['button-device', 'OP-1 – product render', 'Blender; modelling from a reference, materials, lighting, composition'],
+      ['metahuman-niagara-set-dressing', 'Man with a torch', 'night scene in Unreal Engine; MetaHuman character, fire and smoke in Niagara'],
+    ],
+    education: { title: 'Education', text: 'Eight-year grammar school completed with the maturita (school-leaving exam), 2007–2016' },
+    languages: { title: 'Languages', text: 'English B2' },
+    nav: { label: 'Options', back: 'Portfolio', other: 'Čeština', pdf: 'Download PDF' },
+  },
+} satisfies Record<Lang, unknown>;
+const t = texts[lang];
+const work = t.work.map(([slug, title, text]) => {
+  if (!slugs.has(slug)) throw new Error(`CV: projekt ${slug} neexistuje`);
+  return { href: absolute(`/projects/${slug}/`), title, text };
+});
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{`${site.name} – CV`}</title>
+    <meta name="description" content={`${site.name} – ${t.role}`} />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href={withBase('/favicon.ico')} sizes="16x16 32x32 48x48" />
+  </head>
+  <body>
+    <nav class="tools" aria-label={t.nav.label}>
+      <a href={localizePath(lang, '/')}>{t.nav.back}</a>
+      <a href={localizePath(other, '/cv/')} lang={other} hreflang={other}>{t.nav.other}</a>
+      <a href={withBase(pdf[lang])} download>{t.nav.pdf}</a>
+    </nav>
+
+    <main class="sheet">
+      <header>
+        <h1>{site.name}</h1>
+        <p class="role">{t.role}</p>
+        <p>
+          E-mail: <a href={`mailto:${site.email}`}>{site.email}</a><br />
+          Web: <a href={web}>{plain(web)}</a><br />
+          GitHub: <a href={site.github}>{plain(site.github)}</a><br />
+          {youtube && <Fragment>YouTube: <a href={youtube.url}>{plain(youtube.url)}</a><br /></Fragment>}
+          {t.region}: Jižní Morava / Brno
+        </p>
+      </header>
+
+      <section>
+        <h2>{ui('profile.label')}</h2>
+        <p>{about.lead}</p>
+      </section>
+
+      <section>
+        <h2>{ui('work.label')}</h2>
+        <ul>
+          {work.map((w) => (
+            <li><a href={w.href}>{w.title}</a>: {w.text}</li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h2>{ui('feature.label')}</h2>
+        <ul>
+          {about.skillGroups.map((g) => (
+            <li><strong>{g.name}</strong>: {g.items}</li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h2>{ui('feature.experience')}</h2>
+        {about.experience.map((x) => (
+          <p class="job"><strong>{x.role}</strong>, {x.period}<br />{x.org}{x.text && `: ${x.text}`}</p>
+        ))}
+      </section>
+
+      <section>
+        <h2>{t.education.title}</h2>
+        <p>{t.education.text}</p>
+      </section>
+
+      <section>
+        <h2>{t.languages.title}</h2>
+        <p>{t.languages.text}</p>
+      </section>
+
+      <section>
+        <h2>{ui('coop.label')}</h2>
+        <p>{ui('coop.formText')} {ui('coop.placeText')} {ui('coop.startText')}</p>
+      </section>
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  @font-face {
+    font-family: 'Roboto CV';
+    font-weight: 400;
+    src: url('./_fonts/roboto-latin-ext-400-normal.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0;
+  }
+
+  @font-face {
+    font-family: 'Roboto CV';
+    font-weight: 400;
+    src: url('./_fonts/roboto-latin-400-normal.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+2000-206F, U+2122, U+2212;
+  }
+
+  @font-face {
+    font-family: 'Roboto CV';
+    font-weight: 700;
+    src: url('./_fonts/roboto-latin-ext-700-normal.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0;
+  }
+
+  @font-face {
+    font-family: 'Roboto CV';
+    font-weight: 700;
+    src: url('./_fonts/roboto-latin-700-normal.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+2000-206F, U+2122, U+2212;
+  }
+
+  @page {
+    size: A4;
+    margin: 15mm 18mm;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    color-scheme: light;
+    background: #e9ecf1;
+  }
+
+  body {
+    padding: 1.5rem 1rem 3rem;
+    color: #191d28;
+    font-family: 'Roboto CV', Roboto, Arial, sans-serif;
+    font-size: 1rem;
+    line-height: 1.5;
+    /* „fi“ se z PDF kopíruje jako dvě písmena */
+    font-variant-ligatures: none;
+  }
+
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    max-width: 210mm;
+    margin: 0 auto 0.75rem;
+  }
+
+  .tools a {
+    padding-block: 0.75rem;
+  }
+
+  .sheet {
+    max-width: 210mm;
+    margin-inline: auto;
+    padding: clamp(1.25rem, 6vw, 18mm);
+    background: #fff;
+    overflow-wrap: anywhere;
+  }
+
+  a {
+    color: #0060a8;
+    text-underline-offset: 0.15em;
+  }
+
+  a:focus-visible {
+    outline: 3px solid #0060a8;
+    outline-offset: 3px;
+  }
+
+  h1 {
+    font-size: 2.125em;
+    line-height: 1.1;
+    letter-spacing: 0;
+  }
+
+  .role {
+    margin-block: 0.25em 0.75em;
+    font-size: 1.25em;
+  }
+
+  section {
+    margin-top: 1.1em;
+  }
+
+  h2 {
+    margin-bottom: 0.35em;
+    padding-bottom: 0.15em;
+    border-bottom: 1.5px solid #009aff;
+    font-size: 1.125em;
+    line-height: 1.3;
+  }
+
+  ul {
+    padding-left: 1.1em;
+  }
+
+  .job + .job {
+    margin-top: 0.35em;
+  }
+
+  @media print {
+    html {
+      background: none;
+    }
+
+    body {
+      padding: 0;
+      font-size: 10pt;
+      line-height: 1.38;
+    }
+
+    /* rezerva na delší texty z obsahu webu (výšku vypisuje scripts/build-cv.mjs) */
+    section {
+      margin-top: 0.9em;
+    }
+
+    .tools {
+      display: none;
+    }
+
+    .sheet {
+      max-width: none;
+      padding: 0;
+    }
+  }
+</style>

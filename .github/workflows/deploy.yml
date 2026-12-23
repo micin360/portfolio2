@@ -24,10 +24,36 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Build with Astro
-        uses: withastro/action@v6
+      # Vlastní kroky místo withastro/action: ta nahrává dist hned po buildu, PDF s CV
+      # se ale tisknou až ze sestaveného webu. Prohlížeč a jeho cache jsou stejné jako v CI.
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Verze Playwrightu
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache prohlížeče
+        id: pw-cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium
+      - name: Instalace Chromia
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Systémové knihovny pro Chromium
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - run: npm run build
+      - name: CV do PDF (dist/cv/)
+        run: npm run build:cv
+      - name: Upload Pages Artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/
+          include-hidden-files: true
 
   deploy:
     needs: build

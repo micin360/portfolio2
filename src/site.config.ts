@@ -31,6 +31,6 @@ export const site = {
     'uv-manipulation',
   ],
   homeCount: 6,
-  /** Tlačítko „Stáhnout CV“ (src/components/CvLink.astro). Zapnout, až budou PDF v /cv/. */
-  cv: false as boolean,
+  /** Tlačítko „Stáhnout CV“ (src/components/CvLink.astro). PDF tiskne scripts/build-cv.mjs v CI i při nasazení. */
+  cv: true as boolean,
 };
