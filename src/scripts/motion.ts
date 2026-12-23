@@ -18,7 +18,8 @@ function init() {
   const later: HTMLElement[] = [];
   for (const el of els) {
     const r = el.getBoundingClientRect();
-    if (r.top < vh * 0.92) el.classList.add('is-in');
+    // skrytý jazyk (display: none) počká, až se ukáže
+    if (el.getClientRects().length && r.top < vh * 0.92) el.classList.add('is-in');
     else later.push(el);
   }
   root.classList.add('motion');

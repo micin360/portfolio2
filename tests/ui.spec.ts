@@ -109,11 +109,10 @@ function collectErrors(page: Page) {
 /** Prohlížeč bez WebGL: getContext('webgl'|'webgl2') vrací null. */
 async function disableWebGL(page: Page) {
   await page.addInitScript(() => {
-    const orig = HTMLCanvasElement.prototype.getContext;
-    // @ts-expect-error – přepis kvůli testu
-    HTMLCanvasElement.prototype.getContext = function (type: string, ...rest: unknown[]) {
+    const proto = HTMLCanvasElement.prototype as any;
+    const orig = proto.getContext;
+    proto.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
       if (/webgl/i.test(type)) return null;
-      // @ts-expect-error – předání původních argumentů
       return orig.call(this, type, ...rest);
     };
   });
@@ -347,6 +346,8 @@ test.describe('bez JavaScriptu', () => {
 
   test('texty jsou vidět, 3D místa ukazují fallback, menu vede na patičku', async ({ page }) => {
     await page.goto('');
+    // nástup úvodu je čistě CSS animace (s JS i bez něj) – nechat doběhnout
+    await page.waitForTimeout(1600);
     await expect(page.locator('#hero-title')).toBeVisible();
     await expect(page.locator('#profil .statement:visible')).toBeVisible();
     const hidden = await page.evaluate(() =>
@@ -486,7 +487,7 @@ const LAYOUT_PROBE = () => {
         el.tagName.toLowerCase() +
         (el.id ? '#' + el.id : '') +
         (typeof el.className === 'string' && el.className
-          ? '.' + el.className.trim().split(/\s+/).filter((c) => !c.startsWith('astro-')).slice(0, 2).join('.')
+          ? '.' + el.className.trim().split(/\s+/).filter((c) => !c.startsWith('astro-') && c !== 'is-in').slice(0, 2).join('.')
           : '');
       return `${name} ${Math.round(r.x + scrollX)},${Math.round(r.y + scrollY)} ${Math.round(r.width)}×${Math.round(r.height)}`;
     });
