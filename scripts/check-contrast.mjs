@@ -50,7 +50,7 @@ for (const line of ['primary', 'accent']) {
 // Úvod: texty a zaměření („Dělám …“) na pozadí renderu dvojníka i na nejsvětlejším místě
 // krku pod textem (#63381b, změřeno z twin-render.webp).
 colors['render-skin'] = '#63381b';
-pairs.push(['primary', 'render', TEXT], ['text-2', 'render', TEXT], ['text', 'render-skin', TEXT], ['primary', 'render-skin', LARGE]);
+pairs.push(['primary', 'render', TEXT], ['text-2', 'render', TEXT], ['text', 'render-skin', TEXT], ['primary', 'render-skin', LARGE], ['text-2', 'render-skin', UI]);
 // Kontakt: bílý text nad nejsilnějším místem modré záře (statický fallback v ModelSlot.astro
 // 0,28; záře 3D scény je slabší, 0,2).
 colors['scene-glow'] = mix(colors.primary, colors.surface, 0.28);

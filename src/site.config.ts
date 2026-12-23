@@ -46,8 +46,8 @@ export const site = {
     'metahuman-likeness',
   ],
   /**
-   * Zaměření, která se v úvodu vystřídají za slovem „Dělám“ / „I make“ (`hero.focusLead` ve slovníku),
-   * než se ukáže celý titul. Nejvýš 5, ať průchod skončí do 5 s (docs/animace.md, pravidlo 16).
+   * Zaměření, která se v úvodu stále dokola střídají za slovem „Dělám“ / „I make“ (`hero.focusLead`
+   * ve slovníku). Pořadí i počet jdou měnit; časy jsou v src/scripts/focus-run.ts.
    */
   focus: [
     { cs: 'produktové rendery', en: 'product renders' },

@@ -193,7 +193,8 @@ test.describe('úvod', () => {
           [...document.querySelectorAll(selector)].some((e) => {
             const range = document.createRange();
             range.selectNodeContents(e);
-            const t = range.getBoundingClientRect();
+            // tlačítko: jeho plocha, ne skrytý popisek pro čtečky uvnitř
+            const t = (e.matches('button') ? e : range).getBoundingClientRect();
             return t.width > 0 && t.right > img.left + img.width * from && t.top < chin - 8;
           });
         const a = r('.hero-work');
@@ -201,12 +202,12 @@ test.describe('úvod', () => {
         return {
           name: rel(r('.hero-name')),
           meta: rel(r('.hero-meta')),
-          faceCovered: covers('.hero-name .line > span', 0.18) || covers('#hero-title', 0.28),
+          faceCovered: covers('.hero-name .line > span', 0.18) || covers('.focus-window', 0.28) || covers('.focus-toggle', 0.28),
           overlap: a.left < s.right && a.right > s.left && a.top < s.bottom && a.bottom > s.top,
         };
       });
       expect(g.name.top, `${l || 'cs'}: jméno je moc vysoko`).toBeGreaterThan(0.43);
-      expect(g.faceCovered, `${l || 'cs'}: jméno nebo titul kryje tvář`).toBe(false);
+      expect(g.faceCovered, `${l || 'cs'}: jméno nebo „Dělám …“ kryje tvář`).toBe(false);
       expect(g.meta.bottom, 'text přetekl rám').toBeLessThan(1);
       if (info.project.name === 'desktop') expect(g.meta.right, 'dostupnost je moc vpravo').toBeLessThan(0.65);
       expect(g.overlap, 'odkaz na práce se kryje s „Posuňte dolů“').toBe(false);
