@@ -70,6 +70,7 @@ function init() {
   );
 
   // 2) odhalení s malým předstihem
+  let batchNo = 0;
   const io = new IntersectionObserver(
     (entries) => {
       const batch = entries
@@ -77,6 +78,7 @@ function init() {
         .filter((e) => e.isIntersecting || e.boundingClientRect.top < 0)
         .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left);
       let step = 0;
+      batchNo++;
       for (const e of batch) {
         const el = e.target as HTMLElement;
         io.unobserve(el);
@@ -88,6 +90,8 @@ function init() {
           continue;
         }
         el.classList.add('is-near');
+        // číslo dávky pro diagnostiku a test odstupňování (tests/motion.spec.ts)
+        el.dataset.revealBatch = String(batchNo);
         if (step) el.style.setProperty('--reveal-d', `${Math.min(step, MAX_STEPS) * STEP_MS}ms`);
         step++;
         el.addEventListener('transitionend', onEnd);

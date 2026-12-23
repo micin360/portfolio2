@@ -31,6 +31,7 @@ interface AnimRec {
 }
 interface RevealRec {
   i: number;
+  batch: string;
   t: number;
   top: number;
   bottom: number;
@@ -85,6 +86,7 @@ async function instrument(page: Page) {
           const r = el.getBoundingClientRect();
           const rec: RevealRec = {
             i: els.indexOf(el),
+            batch: el.dataset.revealBatch ?? '',
             t: performance.now(),
             top: r.top,
             bottom: r.bottom,
@@ -244,10 +246,11 @@ test.describe('simulace nabíhání prvků (průchod stránkou, 4× pomalejší 
 
     // 3) pořadí: prvky, které vjedou spolu, jdou po sobě (odstup --stagger, nejvýš 4 kroky)
     const entering = recs.filter((r) => r.top >= 0);
+    // skupina = jedna dávka odhalení (data-reveal-batch ze src/scripts/motion.ts)
     const groups: RevealRec[][] = [];
     for (const r of entering) {
       const g = groups[groups.length - 1];
-      if (g && r.t - g[0].t < 8) g.push(r);
+      if (g && r.batch && r.batch === g[0].batch) g.push(r);
       else groups.push([r]);
     }
     const delayOf = (r: RevealRec) => Math.max(0, ...r.anims.map((a) => a.delay));
