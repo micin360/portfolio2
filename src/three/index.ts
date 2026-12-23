@@ -22,23 +22,44 @@ const queues = new WeakMap<HTMLElement, Promise<SlotHandle | null>>();
 type WebGLSupport = 'gpu' | 'software' | 'none';
 let webglSupport: WebGLSupport | undefined;
 
+/** Názvy softwarových rendererů (SwiftShader, Mesa llvmpipe/softpipe, Windows WARP…). */
+const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|basic render|\bwarp\b/i;
+
 /**
- * Zkušební kontext WebGL 2. S `failIfMajorPerformanceCaveat` ho prohlížeč odmítne, když by
- * kreslil softwarově (bez GPU) – pak scény poběží v úsporném režimu.
+ * Zkušební kontext WebGL 2. Softwarové kreslení (bez GPU) pozná podle odmítnutí kontextu
+ * s `failIfMajorPerformanceCaveat` nebo podle názvu rendereru (WEBGL_debug_renderer_info).
  */
 function detectWebGL2(): WebGLSupport {
-  const probe = (strict: boolean): boolean => {
+  const probe = (strict: boolean): WebGL2RenderingContext | null => {
     try {
-      const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: strict });
-      if (!gl) return false;
-      gl.getExtension('WEBGL_lose_context')?.loseContext(); // zkušební kontext hned uvolnit
-      return true;
+      return document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: strict });
     } catch {
-      return false;
+      return null;
     }
   };
-  if (probe(true)) return 'gpu';
-  return probe(false) ? 'software' : 'none';
+  const release = (gl: WebGL2RenderingContext): void => {
+    gl.getExtension('WEBGL_lose_context')?.loseContext(); // zkušební kontext hned uvolnit
+  };
+  const strict = probe(true);
+  if (strict) {
+    let renderer = '';
+    try {
+      // Firefox vrací skutečný renderer rovnou (a na rozšíření by varoval), Chrome jen „WebKit WebGL“
+      renderer = String(strict.getParameter(strict.RENDERER) ?? '');
+      if (!renderer || /webkit webgl/i.test(renderer)) {
+        const info = strict.getExtension('WEBGL_debug_renderer_info');
+        renderer = info ? String(strict.getParameter(info.UNMASKED_RENDERER_WEBGL) ?? '') : renderer;
+      }
+    } catch {
+      /* informace o rendereru nejsou k dispozici */
+    }
+    release(strict);
+    return SOFTWARE_RENDERER.test(renderer) ? 'software' : 'gpu';
+  }
+  const loose = probe(false);
+  if (!loose) return 'none';
+  release(loose);
+  return 'software';
 }
 
 function unsupported(container: HTMLElement, reason: string, detail?: unknown): null {

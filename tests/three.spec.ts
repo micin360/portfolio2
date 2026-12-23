@@ -233,9 +233,13 @@ test.describe('3D vrstva – zkušební stránka', () => {
   test('softwarové WebGL bez ?3d=software: statický obsah (unsupported) bez chyby', async ({ page }) => {
     const problems = watchConsole(page);
     await page.goto('lab/3d/');
-    const gpu = await page.evaluate(
-      () => !!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }),
-    );
+    const gpu = await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+      if (!gl) return false;
+      const info = gl.getExtension('WEBGL_debug_renderer_info');
+      const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+      return !/swiftshader|llvmpipe|softpipe|software|basic render|warp/i.test(renderer);
+    });
     test.skip(gpu, 'prohlížeč má grafickou kartu – výchozí chování je vykreslit scénu');
     await waitForStates(page, 'unsupported');
     for (const name of SLOTS) await expect(slot(page, name).locator('canvas')).toHaveCount(0);
