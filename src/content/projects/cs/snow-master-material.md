@@ -6,6 +6,7 @@ did:
   - "Rendery obou verzí"
 how: "Sníh řeší jeden základní materiál, ze kterého se odvozují další. Na obrázcích je stejná scéna se sněhem, bez sněhu a v porovnání vedle sebe."
 order: 2
+group: games
 types: [unreal]
 disciplines: [shading, environments]
 tools: ["Unreal Engine"]

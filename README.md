@@ -1,6 +1,6 @@
 ﻿# portfolio2
 
-Portfolio Martina Luskače – 3D, motion a grafika pro značky. Jednostránkový „zážitkový“
+Portfolio Martina Luskače – 3D, motion a grafika pro značky a hry. Jednostránkový „zážitkový“
 web s 3D scénami, plynulým posunem a velkou typografií.
 
 **Adresa:** https://micin360.github.io/portfolio2/ (nasazuje se pushem do `main`)
@@ -14,21 +14,21 @@ tohoto webu jsou vlastní a udržují se tady.
 | Adresa | Co je na ní |
 | --- | --- |
 | `/portfolio2/`, `/portfolio2/en/` | úvodní stránka (sekce níže) |
-| `/portfolio2/projects/` | 10 hlavních prací a odkaz na Lab |
+| `/portfolio2/projects/` | 12 hlavních prací ve dvou skupinách a odkaz na Lab; přímé odkazy `/projects/#znacky` (Značky a reklama) a `/projects/#hry` (Hry a real-time) |
 | `/portfolio2/lab/` | cvičení, techniky a nástroje (vše, co není mezi hlavními pracemi) |
 | `/portfolio2/projects/<slug>/` | krátká případová studie (co to je, co jsem dělal, jak, technický postup, nástroje, videa, galerie) |
 
 Sekce úvodní stránky v pořadí (`src/lib/nav.ts`, komponenta `src/components/pages/HomePage.astro`):
 
-1. **`#uvod`** – celoobrazovkový zaoblený rám s interaktivní 3D scénou (místo `hero`), jméno, titul,
+1. **`#uvod`** – celoobrazovkový zaoblený rám s interaktivní 3D scénou (místo `hero`), jméno, titul (před ním se za slovem „Dělám“ jednou vystřídají zaměření z `focus` v `src/site.config.ts`),
    dostupnost a odkaz na práce.
 2. **`#profil`** – velký typografický odstavec (profil), po úsecích se rozsvítí při posunu,
    a příběh s portrétem, který se dívá za kurzorem (`src/components/GazePortrait.astro`; dokud chybí
    `public/gaze/`, je tu statický render – návod [docs/metahuman-pohled.md](docs/metahuman-pohled.md)).
 3. **`#ukazka`** – velká zaoblená karta s videem (Bota z bublin), při posunu se zvětší;
    YouTube se načte až po kliknutí.
-4. **`#prace`** – prvních 6 hlavních prací jako velké karty + odkaz na všechny projekty
-   (pořadí a počet v `src/site.config.ts` → `work`, `homeCount`).
+4. **`#prace`** – 8 prací jako velké karty, střídavě značky a hry + odkaz na všechny projekty
+   (výběr a pořadí v `src/site.config.ts` → `home`; všechny hlavní práce jsou ve `work`).
 5. **`#dovednosti`** – 3D objekt (místo `feature`) a dovednosti podle toho, co klient dostane,
    s odkazy na práce, které je dokládají; pod nimi zkušenosti.
 6. **`#kontakt`** – spolupráce (forma, místo, nástup) a velká výzva ke kontaktu s 3D objektem (místo `outro`) a běžícím pásem.
@@ -76,6 +76,8 @@ Slovník rozhraní: `src/i18n/ui.ts`.
 | `how` | „Jak“ – 2–4 srozumitelné věty |
 | `note` | upřesnění, které musí být vidět (neoficiální koncept, bez spojení se značkou) |
 | `client` | jméno klienta; prázdné = štítek „Vlastní projekt“ |
+| `group` | `brands` (Značky a reklama) nebo `games` (Hry a real-time); u hlavních prací povinné |
+| `gallery` | další obrázky; když mají `caption`, ukážou se jako očíslovaný postup |
 | `thumbnail` | hlavní obrázek; bez něj je z projektu textová karta (žádné zástupné obrázky) |
 | `thumbnailPosition` | výřez v kartě 16 : 10, např. `"50% 66%"` |
 | `portrait` | `true` = obrázek na výšku, na detailu se ukáže celý |
@@ -91,7 +93,8 @@ Slovník rozhraní: `src/i18n/ui.ts`.
    a doplňte `thumbnail`, `thumbnailSmall`, `thumbnailAlt`, případně `gallery` a `videos`.
 4. Dokud je v souboru `draft: true`, projekt na webu není. Až bude hotový, řádek smažte.
 5. Má-li patřit mezi hlavní práce, přidejte název souboru do `work` v `src/site.config.ts`
-   na požadované místo. Jinak se objeví na `/lab/`. Počet prací hlídá `WORK` v `tests/content.spec.ts`.
+   na požadované místo a zkontrolujte `group`. Na úvodní stránku se dostane přes `home`.
+   Jinak se objeví na `/lab/`. Výběr hlídají `BRANDS`, `GAMES` a `HOME` v `tests/content.spec.ts`.
 
 ## Technologie a licence
 

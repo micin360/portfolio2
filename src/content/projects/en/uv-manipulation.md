@@ -7,6 +7,7 @@ did:
   - "Colour fringes"
 how: "I start with a plain word as an image. In the Shader Editor I distort it until the letters stretch and dissolve. Finally I added subtle colour fringes. The gallery shows the original word and its stretched version."
 order: 10
+group: brands
 types: [blender]
 disciplines: [shading, typography]
 tools: ["Blender", "Shader Editor"]

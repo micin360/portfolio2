@@ -7,6 +7,7 @@ did:
   - "Barevné okraje"
 how: "Začínám obyčejným nápisem jako obrázkem. V Shader Editoru ho pak deformuju, až se písmena protáhnou a rozpijí. Nakonec jsem přidal jemné barevné okraje. V galerii je původní nápis i jeho protažená verze."
 order: 10
+group: brands
 types: [blender]
 disciplines: [shading, typography]
 tools: ["Blender", "Shader Editor"]

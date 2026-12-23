@@ -9,6 +9,7 @@ did:
 how: "Obě lahvičky i scény jsem postavil v Blenderu a navrhl k nim etikety. Sérum stojí na modrém podstavci a kolem něj se vine světlý pás. Modrá lahvička stojí na bílém rohu před stěnou, přes kterou jdou šikmé stíny."
 note: "Modrá lahvička je neoficiální koncept inspirovaný skladbou Clearest Blue od kapely CHVRCHES. S kapelou není nijak spojený a nevznikl na její objednávku."
 order: 20
+group: brands
 types: [blender]
 disciplines: [product]
 tools: ["Blender"]

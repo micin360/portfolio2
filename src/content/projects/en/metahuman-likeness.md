@@ -1,5 +1,5 @@
 ---
-title: "Digital Double"
+title: "Digital double"
 description: "My digital likeness made from a scan, the same process works for digital presenters or characters in videos and games."
 did:
   - "Face scan"
@@ -8,6 +8,7 @@ did:
   - "Hair binding"
 how: "I scanned myself with RealityScan and cleaned the scan up in Blender. In the MetaHuman editor I turned it into a character and added a custom hair binding. The result is a render, not a photograph."
 order: 4
+group: games
 types: [unreal]
 disciplines: [characters]
 tools: ["RealityScan", "Blender", "MetaHuman", "Unreal Engine"]

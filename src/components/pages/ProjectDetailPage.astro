@@ -193,9 +193,9 @@ const nextThumb = next.cs.data.thumbnailSmall ?? next.cs.data.thumbnail;
 
           {d.gallery.length > 0 && (
             <section class="full" aria-labelledby={`gallery-title-${l}`}>
-              <h2 class="label" id={`gallery-title-${l}`}>{t('project.gallery')}</h2>
-              <ul class="gallery" role="list">
-                {d.gallery.map((img) => (
+              <h2 class="label" id={`gallery-title-${l}`}>{t(d.gallery.some((g) => g.caption) ? 'project.steps' : 'project.gallery')}</h2>
+              <ul class:list={['gallery', { 'gallery--steps': d.gallery.some((g) => g.caption) }]} role="list">
+                {d.gallery.map((img, i) => (
                   <li>
                     <a class="shot" href={withBase(img.src)}>
                       <img
@@ -208,6 +208,12 @@ const nextThumb = next.cs.data.thumbnailSmall ?? next.cs.data.thumbnail;
                         height="750"
                       />
                     </a>
+                    {img.caption && (
+                      <p class="step">
+                        <span class="step-num">{i + 1}</span>
+                        {img.caption}
+                      </p>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -471,6 +477,36 @@ const nextThumb = next.cs.data.thumbnailSmall ?? next.cs.data.thumbnail;
     height: 100%;
     object-fit: cover;
     transition: scale var(--motion-enter-lg) var(--ease-standard);
+  }
+
+  /* postup krok za krokem: větší obrázky bez ořezu, pod nimi číslo a popisek */
+  .gallery--steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1.75rem, 3vw, 2.5rem) var(--gap);
+  }
+
+  .gallery--steps .shot img {
+    object-fit: contain;
+  }
+
+  .step {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+    line-height: 1.4;
+  }
+
+  .step-num {
+    color: var(--color-accent-text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 48rem) {
+    .gallery--steps {
+      grid-template-columns: 1fr;
+    }
   }
 
   @media (hover: hover) {

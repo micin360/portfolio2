@@ -7,6 +7,7 @@ did:
   - "Finální rendery"
 how: "Červené pruhy jsou látka, kterou v simulaci rozvlnily síly. U bílé látky obrázek určuje, kde drží na místě. Kolem kresby kelímku se proto vyboulí a zvrásní."
 order: 14
+group: brands
 types: [blender]
 disciplines: [simulation]
 tools: ["Blender", "Geometry Nodes", "Cloth modifier"]

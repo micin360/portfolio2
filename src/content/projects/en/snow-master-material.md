@@ -1,11 +1,12 @@
 ---
-title: "Lake Under Snow"
+title: "Lake under snow"
 description: "The same lake with and without snow, useful when one scene has to work in winter and out of it."
 did:
   - "Snow material in Unreal Engine"
   - "Renders of both versions"
 how: "The snow is handled by one base material that others are derived from. The images show the same scene with snow, without snow and side by side."
 order: 2
+group: games
 types: [unreal]
 disciplines: [shading, environments]
 tools: ["Unreal Engine"]

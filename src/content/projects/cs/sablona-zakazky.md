@@ -8,6 +8,7 @@ client: "Jméno klienta"
 did:
   - "Moje role"
 how: "Dvě až čtyři srozumitelné věty."
+group: brands
 types: [blender]
 disciplines: [product]
 tools: ["Blender"]

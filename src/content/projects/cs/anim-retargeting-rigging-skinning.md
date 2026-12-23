@@ -7,6 +7,7 @@ did:
   - "Oblečení s nastavitelnými parametry"
 how: "Oblečení bylo připravené pro kostru z Unreal Enginu 4. Převedl jsem ho na verzi 5 a animace z UEFN přenesl na postavu MetaHuman. Později jsem oblečení předělal tak, aby šlo měnit jeho parametry."
 order: 6
+group: games
 types: [unreal]
 disciplines: [characters]
 tools: ["Unreal Engine 5", "MetaHuman", "Mutable"]

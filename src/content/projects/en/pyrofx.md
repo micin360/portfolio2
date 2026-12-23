@@ -1,5 +1,5 @@
 ---
-title: "Spreading Colour"
+title: "Spreading colour"
 description: "A mass with colour spreading unevenly across it, a fit for abstract visuals and transitions."
 did:
   - "Material spreading in Geometry Nodes"

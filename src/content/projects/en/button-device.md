@@ -10,6 +10,7 @@ did:
 how: "I modelled the synthesizer in Blender after the real product: the body, the labelled buttons, the speaker grille and the rotary control. The light comes from the side and leaves part of the device in shadow. The strongest colour is the red dot on the record button."
 note: "My own unofficial 3D study of a real product, with no connection to the Teenage Engineering brand."
 order: 19
+group: brands
 types: [blender]
 disciplines: [product, modelling]
 tools: ["Blender"]

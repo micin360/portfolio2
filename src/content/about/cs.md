@@ -1,6 +1,6 @@
 ---
 title: O mně
-lead: "Dělám vizuály pro značky: produktové rendery, animace a grafiku. V Blenderu a Unrealu si postavím celou scénu sám, od modelu a etikety po světlo a finální obraz."
+lead: "Dělám vizuály pro značky: produktové rendery, animace a grafiku. V Blenderu a Unrealu si postavím celou scénu sám, od modelu a etikety po světlo a finální obraz. Herním studiím nabízím postavy, prostředí a efekty v Unreal Enginu."
 storyTitle: "Řídím vlaky. A stavím světy."
 experience:
   - period: "2020 – 2021"
@@ -28,6 +28,7 @@ skillGroups:
   - name: "Real-time a postavy"
     items: "Unreal Engine 5, MetaHuman, Niagara"
     work:
+      - project: metahuman-marvelous-substance
       - project: metahuman-niagara-set-dressing
       - project: metahuman-likeness
   - name: "Grafika"

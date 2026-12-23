@@ -8,6 +8,7 @@ did:
   - "Color grading"
 how: "Vegetaci nerozmisťuju ručně, ale podle pravidel. Kameny si drží volné místo a houby rostou jen u určitých rostlin. Vítr hýbe listy i větvemi a v části záběrů prší. Barvy jsem doladil v DaVinci Resolve."
 order: 1
+group: games
 types: [unreal]
 disciplines: [environments, procedural]
 tools: ["Unreal Engine 5", "PCG", "Niagara", "DaVinci Resolve"]

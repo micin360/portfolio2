@@ -10,6 +10,7 @@ did:
 how: "Záběr ukazuje jen kus karoserie: červenou hranu, nápis a odlesky. Model podle skutečného auta, materiály i světlo jsem udělal v Blenderu. Ostrá je jen část hrany, zbytek se ztrácí v hloubce ostrosti a pohybovém rozmazání."
 note: "Vlastní neoficiální 3D studie podle skutečného výrobku, bez spojení se značkou Porsche."
 order: 21
+group: brands
 types: [blender]
 disciplines: [product, modelling]
 tools: ["Blender"]

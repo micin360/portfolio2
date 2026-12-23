@@ -8,6 +8,7 @@ did:
   - "Finální rendery"
 how: "Postavu jsem vytvořil v MetaHuman a zasadil ji do noční scény v Unreal Enginu. Oheň a kouř jsou efekty z Niagary. Vznikly tři záběry: muž s koněm, muž s pochodní a detail tváře."
 order: 3
+group: games
 types: [unreal]
 disciplines: [characters, environments]
 tools: ["Unreal Engine", "MetaHuman", "Niagara"]

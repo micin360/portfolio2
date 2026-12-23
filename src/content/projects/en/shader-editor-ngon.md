@@ -1,5 +1,5 @@
 ---
-title: "Shaped Light"
+title: "Shaped light"
 description: "A polygon-shaped light, a fit for lighting a product or a studio scene."
 did:
   - "Light mask in the Shader Editor"
