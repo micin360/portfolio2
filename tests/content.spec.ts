@@ -382,6 +382,7 @@ test.describe('co na webu nesmí být', () => {
       for (const re of BANNED) if (re.test(html)) found.push(`${path}: ${html.match(re)![0]}`);
       if (/images\/projects\/[^"' ]+\.svg/.test(html)) found.push(`${path}: SVG místo obrázku projektu`);
       if (html.includes('/lab/3d/')) found.push(`${path}: odkaz na /lab/3d/`);
+      if (html.includes('/lab/twin/')) found.push(`${path}: odkaz na /lab/twin/`);
       for (const d of DRAFTS) if (html.includes(d)) found.push(`${path}: koncept ${d}`);
     }
     expect(found).toEqual([]);

@@ -82,6 +82,7 @@ const CONTROLS: Control[] = [
   { name: 'odkaz pod hrami', path: 'projects/', target: '[data-pipeline] .btn', layer: { within: null, pseudo: '::before' } },
   { name: 'odkaz na Lab', path: 'projects/', target: '[data-lab-link]', layer: { within: null, pseudo: '::before' } },
   { name: 'Technický postup', path: 'projects/pcg-foliage/', target: '.tech summary', layer: { within: null, pseudo: '::before' } },
+  { name: 'tlačítko zkušebny dvojníka', path: 'lab/twin/', target: '[data-do="smile"]', layer: { within: null, pseudo: '::before' } },
   { name: 'další projekt', path: 'projects/pcg-foliage/', target: '.next-card', layer: { within: null, pseudo: '::before' } },
 ];
 

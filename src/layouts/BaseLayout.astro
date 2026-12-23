@@ -21,12 +21,15 @@ interface Props {
   noindex?: boolean;
   /** Typ stránky (třída na <body>). */
   page?: 'home' | 'projects' | 'detail' | 'plain';
+  /** Zkusit WebGL už v <head> (html.will-3d); na úvodní stránce vždy. */
+  probe3d?: boolean;
 }
 
 /** Jazyk podle adresy (`/en/…` = angličtina). Uložená volba ho přepíše inline skriptem v <head>. */
 const lang = getLangFromUrl(Astro.url);
 const { title, description = tt('site.description'), urls = {}, image, noindex = false, page = 'plain' } =
   Astro.props;
+const probe3d = Astro.props.probe3d ?? page === 'home';
 
 const siteTitle = tt('site.title');
 const fullTitle = Object.fromEntries(
@@ -78,7 +81,7 @@ for (const l of LANGS) {
       })();
     </script>
     {
-      page === 'home' && (
+      probe3d && (
         <script is:inline>
           // 3D místa (ModelSlot.astro): rozhodnout ještě před prvním vykreslením, jestli 3D
           // poběží. Když ano (html.will-3d), místo je jen klidná plocha a scéna do ní naběhne –

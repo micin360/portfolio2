@@ -1,0 +1,302 @@
+---
+/**
+ * Zkušební stránka dvojníka (/portfolio2/lab/twin/, neindexuje se, nikde není odkaz): chování
+ * z úvodu s náhradní hlavou vygenerovanou v kódu, nebo se skutečným public/models/twin.glb,
+ * když při buildu existuje. Návod: docs/dvojnik.md, testy: tests/twin-model.spec.ts.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Twin from '../../components/Twin.astro';
+import { same } from '../../i18n/bi';
+import { TWIN_RENDER } from '../../lib/twin';
+
+const knobs = [
+  { key: 'eyeX', label: 'Oči vodorovně', min: 0.2, max: 0.8 },
+  { key: 'eyeY', label: 'Oči svisle', min: 0.2, max: 0.8 },
+  { key: 'eyeToTop', label: 'Velikost (oči až temeno)', min: 0.1, max: 0.6 },
+  { key: 'yaw', label: 'Natočení do strany', min: -1.2, max: 1.2 },
+  { key: 'pitch', label: 'Natočení dolů', min: -0.5, max: 0.5 },
+  { key: 'roll', label: 'Naklonění', min: -0.4, max: 0.4 },
+] as const;
+---
+
+<BaseLayout title={same('Zkušebna dvojníka')} noindex probe3d>
+  <div class="wrap lab">
+    <header class="lab-intro">
+      <p class="label">Zkušebna</p>
+      <h1>Digitální dvojník</h1>
+      <p class="muted">
+        Náhradní hlava z koulí jen na vyzkoušení chování. Dívá se za kurzorem nebo prstem, po chvíli
+        klidu zpět na vás. U tlačítka „Napište mi“ v liště zvedne obočí, na něm se usměje.
+      </p>
+    </header>
+
+    <div class="stage" data-lab-twin>
+      <Twin lang="cs" manual class="stage-twin" />
+      <p class="stage-state" data-lab-state aria-hidden="true"></p>
+    </div>
+
+    <div class="row">
+      <button class="btn btn--ghost" type="button" data-do="proxy">Náhradní hlava</button>
+      <button class="btn btn--ghost" type="button" data-do="file">Soubor twin.glb</button>
+      <button class="btn btn--ghost" type="button" data-do="smile">Úsměv</button>
+      <button class="btn btn--ghost" type="button" data-do="brow">Obočí</button>
+      <button class="btn btn--ghost" type="button" data-do="blink">Mrknout</button>
+      <button class="btn btn--ghost" type="button" data-do="snapshot">Uložit snímek pro úvod</button>
+    </div>
+    <label class="check pick">
+      <span>Vyzkoušet model z počítače (.glb). Soubor se nikam neposílá, otevře se jen v tomhle prohlížeči.</span>
+      <input type="file" accept=".glb" data-lab-file />
+    </label>
+    <p class="muted note" data-lab-note role="status">&nbsp;</p>
+
+    <section class="tune" aria-labelledby="tune-title">
+      <h2 id="tune-title">Návaznost na statický render</h2>
+      <p class="muted">
+        Zapněte překryv a posuňte hodnoty tak, aby hlava seděla na renderu. Řádek dole pak patří do
+        <code>src/lib/twin.ts</code> jako <code>TWIN_RENDER.frame</code>.
+      </p>
+      <label class="check"><input type="checkbox" data-hold /> Překryv s renderem</label>
+      <div class="knobs">
+        {
+          knobs.map((k) => (
+            <label>
+              <span>{k.label}</span>
+              <input type="range" data-knob={k.key} min={k.min} max={k.max} step="0.005" value={TWIN_RENDER.frame[k.key]} />
+            </label>
+          ))
+        }
+      </div>
+      <pre data-frame>&nbsp;</pre>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  import { TWIN_RENDER, type TwinFrame } from '../../lib/twin';
+  import type { TwinHandle } from '../../three/twin/stage';
+
+  const q = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const el = q('[data-twin]') as HTMLElement & { twin?: TwinHandle | null };
+  const view = q('[data-twin-view]');
+  const note = q('[data-lab-note]');
+  const state = q('[data-lab-state]');
+  const software = new URLSearchParams(location.search).get('3d') === 'software';
+  const file = el.dataset.twinFile;
+  // pro pojistku v <head> (BaseLayout): skript běží
+  document.documentElement.setAttribute('data-3d-script', '');
+
+  const setState = (s: string) => {
+    el.dataset.twinState = s;
+    state.textContent = s;
+  };
+  const frame: TwinFrame = { ...TWIN_RENDER.frame };
+  const hold = q<HTMLInputElement>('[data-hold]');
+
+  let run = 0;
+  async function mount(source: 'proxy' | 'file' | File) {
+    const id = ++run;
+    el.twin?.dispose();
+    el.twin = null;
+    hold.checked = false;
+    delete el.dataset.twinHold;
+    if (!document.documentElement.classList.contains('will-3d')) {
+      setState('static');
+      note.textContent = 'Bez WebGL s grafickou kartou zůstává statický render (kreslení jde vynutit adresou s ?3d=software).';
+      return;
+    }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setState('static');
+      note.textContent = 'V systému je zapnutý omezený pohyb: zůstává statický render.';
+      return;
+    }
+    setState('loading');
+    note.textContent = 'Načítá se…';
+    try {
+      const { mountTwin } = await import('../../three/twin/stage');
+      const load = async () => {
+        if (source === 'proxy') return (await import('../../three/twin/proxy')).createProxyHead();
+        const { loadModel } = await import('../../three/loader');
+        if (source === 'file') return loadModel(file!);
+        const url = URL.createObjectURL(source);
+        return loadModel(url).finally(() => URL.revokeObjectURL(url));
+      };
+      const next = await mountTwin(view, load, { software, onLost: () => setState('static') });
+      if (id !== run) return next?.dispose(); // mezitím se vybral jiný model
+      el.twin = next;
+      setState(el.twin ? 'ready' : 'static');
+      const d = el.twin?.debug();
+      note.textContent = d ? `Trojúhelníků: ${d.triangles}. ${d.missing.length ? `Chybí: ${d.missing.join(', ')}.` : 'Všechny klouby a tvary jsou na místě.'}` : '';
+    } catch (err) {
+      if (id !== run) return;
+      setState('static');
+      note.textContent = `Model se nepodařilo spustit: ${err instanceof Error ? err.message : err}`;
+    }
+  }
+
+  const flash = (mood: { smile?: number; brow?: number }) => {
+    el.twin?.preview(mood);
+    setTimeout(() => el.twin?.preview(null), 1500);
+  };
+  const actions: Record<string, () => void> = {
+    proxy: () => void mount('proxy'),
+    file: () => void mount('file'),
+    smile: () => flash({ smile: 1 }),
+    brow: () => flash({ brow: 1 }),
+    blink: () => el.twin?.blink(),
+    snapshot: async () => {
+      const blob = await el.twin?.snapshot(1024);
+      if (!blob) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'twin-render.webp';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    },
+  };
+  document.querySelectorAll<HTMLButtonElement>('[data-do]').forEach((b) => {
+    if (b.dataset.do === 'file') b.disabled = !file;
+    b.addEventListener('click', () => actions[b.dataset.do!]());
+  });
+
+  q<HTMLInputElement>('[data-lab-file]').addEventListener('change', (e) => {
+    const picked = (e.target as HTMLInputElement).files?.[0];
+    if (picked) void mount(picked);
+  });
+
+  const out = q('[data-frame]');
+  const showFrame = () => {
+    out.textContent = `frame: { ${Object.entries(frame).map(([k, v]) => `${k}: ${v}`).join(', ')} }`;
+    if (hold.checked) el.twin?.hold(frame);
+  };
+  document.querySelectorAll<HTMLInputElement>('[data-knob]').forEach((i) =>
+    i.addEventListener('input', () => {
+      frame[i.dataset.knob as keyof TwinFrame] = Number(i.value);
+      showFrame();
+    }),
+  );
+  hold.addEventListener('change', () => {
+    el.toggleAttribute('data-twin-hold', hold.checked);
+    el.twin?.hold(hold.checked ? frame : null);
+  });
+  showFrame();
+  void mount(file ? 'file' : 'proxy');
+</script>
+
+<style>
+  .lab {
+    padding-top: calc(var(--header-h) + 3rem);
+    padding-bottom: 6rem;
+  }
+
+  .lab-intro {
+    max-width: 46rem;
+    margin-bottom: 2rem;
+  }
+
+  .lab-intro h1 {
+    margin: 0.75rem 0 1rem;
+    font-size: var(--fs-h2);
+  }
+
+  .muted {
+    color: var(--color-text-2);
+    line-height: 1.6;
+  }
+
+  .stage {
+    position: relative;
+    height: min(80svh, 52rem);
+    min-height: 26rem;
+    overflow: hidden;
+    border-radius: var(--radius-l);
+    background:
+      radial-gradient(75% 95% at 72% 62%, var(--color-render) 45%, transparent),
+      var(--color-surface);
+  }
+
+  .stage > :global(.stage-twin) {
+    position: absolute;
+    inset: 0;
+  }
+
+  .stage-state {
+    position: absolute;
+    left: 1rem;
+    bottom: 0.875rem;
+    width: 6rem;
+    height: 1.5rem;
+    color: var(--color-text-2);
+    font-size: var(--fs-small);
+  }
+
+  .stage :global([data-twin-hold] .twin-canvas) {
+    opacity: 0.5 !important;
+  }
+
+  .stage :global([data-twin-hold] .twin-render) {
+    opacity: 1 !important;
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+
+  .row .btn:disabled {
+    opacity: 0.45;
+  }
+
+  .note {
+    min-height: 3.2em;
+    margin-top: 1rem;
+  }
+
+  .tune {
+    display: grid;
+    gap: 1rem;
+    max-width: 46rem;
+    margin-top: 2rem;
+  }
+
+  .tune h2 {
+    font-size: var(--fs-h3);
+  }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3rem;
+  }
+
+  .pick {
+    flex-wrap: wrap;
+    margin-top: 1rem;
+  }
+
+  .pick input {
+    min-height: 3rem;
+    max-width: 100%;
+  }
+
+  .knobs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 0.5rem 1.5rem;
+  }
+
+  .knobs label {
+    display: grid;
+    gap: 0.25rem;
+    min-height: 3.5rem;
+    font-size: var(--fs-small);
+  }
+
+  pre {
+    min-height: 3rem;
+    white-space: pre-wrap;
+    font-size: var(--fs-small);
+  }
+</style>

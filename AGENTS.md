@@ -32,6 +32,8 @@ v `README.md`; tvrdit jen to, co majitel potvrdil (všechno jsou zatím vlastní
 
 Tři místa pro model (`hero` v kontaktu, `feature` u dovedností, `outro` jen na zkušebně) – komponenta
 `src/components/ModelSlot.astro`, scény v `src/three/`. V úvodu je statický render dvojníka (`src/components/Twin.astro`). Výměna modelu: `docs/3d-modely.md`.
+Živý dvojník (`src/scripts/twin.ts`, `src/three/twin/`) se zapne sám, když existuje `public/models/twin.glb`; bez souboru se nestahuje nic navíc.
+Smlouva na model, rozpočet a postup: `docs/dvojnik.md` (hlídá `npm run check:twin`). Plný MetaHuman a zdrojové soubory do repozitáře nepatří.
 
 ## Ověření
 
