@@ -217,7 +217,7 @@ test('klávesnice: všechny ovladače v pořadí, vidět a s obrysem', async ({ 
   }
   const order = ['Přeskočit na obsah', 'Práce', 'Prohlédnout práce', 'Pustit video', 'Kosmetické lahvičky', 'Proudy látky',
     'Další projekty', 'LINES', 'm.luskac.95@gmail.com', 'Stáhnout CV', 'Všechny práce', 'D'];
-  const found = order.map((n) => seen.findIndex((s) => s.startsWith(n)));
+  const found = order.map((n) => seen.indexOf(n));
   expect(found, seen.join(' | ')).not.toContain(-1);
   expect(found).toEqual([...found].sort((a, b) => a - b));
 });
