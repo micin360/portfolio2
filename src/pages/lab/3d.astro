@@ -48,11 +48,6 @@ const slots = [
         (<code>unsupported</code>). Vynutit vykreslení jde adresou s <code>?3d=software</code>,
         jen vybraná místa s <code>?slots=hero,outro</code>.
       </p>
-      <p class="muted">
-        Měření výkonu: <code>?perf=1</code> ukáže u každého místa snímky za sekundu, dobu snímku,
-        DPR, úroveň kvality, dlouhé úlohy a dobu do prvního snímku. Úroveň pro telefon jde
-        na počítači vyzkoušet přes <code>?quality=touch</code> (a naopak <code>?quality=desktop</code>).
-      </p>
     </header>
 
     {
@@ -118,19 +113,11 @@ const slots = [
   };
   (window as unknown as { __lab3d: Lab }).__lab3d = lab;
 
-  const params = new URLSearchParams(location.search);
   // ?slots=hero,outro připojí jen vybraná místa (testy, porovnávání)
-  const only = params.get('slots')?.split(',').filter(Boolean);
-  const selected = [...containers.keys()].filter((name) => !only || only.includes(name));
-  const mountAll = (): void => selected.forEach((name) => void lab.mount(name));
-
-  // ?perf=1: přehled výkonu u každého místa; bez přepínače se modul vůbec nenačte
-  if (params.get('perf') === '1') {
-    import('../../three/perf')
-      .then(({ startPerf }) => startPerf(selected.map((name) => containers.get(name)!)))
-      .catch((err) => console.warn('[3d] Přehled výkonu se nepodařilo načíst.', err))
-      .finally(mountAll);
-  } else mountAll();
+  const only = new URLSearchParams(location.search).get('slots')?.split(',').filter(Boolean);
+  containers.forEach((_, name) => {
+    if (!only || only.includes(name)) void lab.mount(name);
+  });
 </script>
 
 <style>

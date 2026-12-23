@@ -94,7 +94,7 @@ export function createHero(kit: SlotKit): SlotScene & { fog: Fog } {
    * Jméno a titul jsou na webu vlevo dole, proto je tam klidová zóna bez těles
    * (normalizované souřadnice záběru: u doprava, v nahoru, obojí −1…1).
    */
-  const count = quality.bodies; // počítač 26, telefon 20, slabé zařízení 16, bez GPU 12
+  const count = quality.software ? 12 : quality.tier === 'high' ? 26 : 16;
   const homes: { u: number; v: number; z: number }[] = [];
   const expected = count / 0.62; // zhruba tolik kandidátů padne mimo klidovou zónu
   for (let i = 0; homes.length < count && i < count * 6; i++) {
