@@ -10,9 +10,11 @@ import {
   Scene,
   Texture,
   WebGLRenderer,
+  type Camera,
   type Fog,
   type Material,
   type Mesh,
+  type Object3D,
 } from 'three';
 import { createStudioEnvironment, type StudioOptions } from './environment';
 import { PALETTE, clamp, createRadialTexture, damp, detectQuality, disposeObject, type Quality } from './kit';
@@ -114,6 +116,8 @@ class PointerTracker {
   clientY = 0;
   mouse = false;
   touch = false;
+  /** performance.now() posledního pohybu kurzoru nebo prstu. */
+  lastInput = -Infinity;
   private readonly off: (() => void)[] = [];
 
   constructor(container: HTMLElement) {
@@ -128,6 +132,7 @@ class PointerTracker {
       this.clientX = p.clientX;
       this.clientY = p.clientY;
       this.mouse = true;
+      this.lastInput = performance.now();
     });
     on(document.documentElement, 'mouseleave', () => {
       this.mouse = false;
@@ -142,6 +147,7 @@ class PointerTracker {
       this.clientX = t.clientX;
       this.clientY = t.clientY;
       this.touch = true;
+      this.lastInput = performance.now();
     };
     on(container, 'touchstart', touch);
     on(container, 'touchmove', touch);
@@ -156,6 +162,55 @@ class PointerTracker {
     this.off.forEach((fn) => fn());
     this.off.length = 0;
   }
+}
+
+const yieldToMain = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+/** Zkompiluje shadery scény po jednotlivých materiálech s pauzou pro hlavní vlákno mezi nimi. */
+async function compileGradually(
+  renderer: WebGLRenderer,
+  scene: Scene,
+  camera: Camera,
+  cancelled: () => boolean,
+): Promise<void> {
+  const seen = new Set<Material>();
+  const objects: Object3D[] = [];
+  scene.traverseVisible((obj) => {
+    const mat = (obj as Mesh).material as Material | Material[] | undefined;
+    if (!mat) return;
+    const list = Array.isArray(mat) ? mat : [mat];
+    if (list.every((m) => seen.has(m))) return;
+    list.forEach((m) => seen.add(m));
+    objects.push(obj);
+  });
+  for (const obj of objects) {
+    await yieldToMain();
+    if (cancelled()) return;
+    try {
+      renderer.compile(obj, camera, scene);
+    } catch {
+      /* zkompiluje se při prvním snímku */
+    }
+  }
+  await yieldToMain();
+}
+
+/**
+ * Softwarové WebGL: vypne nákladné vrstvy materiálů (clearcoat, sheen, iridescence, disperze),
+ * shader je pak výrazně menší a rychleji se kompiluje i kreslí.
+ */
+function simplifyForSoftware(scene: Scene): void {
+  scene.traverse((obj) => {
+    const mat = (obj as Mesh).material as Material | Material[] | undefined;
+    const list = Array.isArray(mat) ? mat : mat ? [mat] : [];
+    for (const m of list) {
+      const p = m as Material & Partial<Record<'clearcoat' | 'sheen' | 'iridescence' | 'dispersion', number>>;
+      if (p.clearcoat) p.clearcoat = 0;
+      if (p.sheen) p.sheen = 0;
+      if (p.iridescence) p.iridescence = 0;
+      if (p.dispersion) p.dispersion = 0;
+    }
+  });
 }
 
 export interface EngineEnvironment {
@@ -381,11 +436,11 @@ export async function createSlot(
       ema = ema * 0.9 + Math.min(ms, 100) * 0.1;
       if (++sampled < 45) return;
       sampled = 0;
-      if (ema > Math.max(25, quality.frameInterval * 1.4) && dpr > minDpr) {
+      if (ema > 25 && dpr > minDpr && !quality.software) {
         dpr = Math.max(minDpr, dpr - 0.25);
         applySize();
         goodWindows = 0;
-      } else if (ema < Math.max(14.5, quality.frameInterval * 1.05) && dpr < maxDpr && raises < 2) {
+      } else if (ema < 14.5 && dpr < maxDpr && raises < 2 && !quality.software) {
         if (++goodWindows >= 4) {
           dpr = Math.min(maxDpr, dpr + 0.25);
           applySize();
@@ -399,7 +454,13 @@ export async function createSlot(
       raf = 0;
       if (!shouldRun()) return;
       raf = requestAnimationFrame(tick);
-      if (quality.frameInterval && now - last < quality.frameInterval - 2) return; // strop snímků
+      // softwarové WebGL: v klidu jen pár snímků za sekundu, při pohybu kurzoru/prstu víc
+      const interval = quality.software
+        ? now - tracker.lastInput < 1500
+          ? quality.frameInterval
+          : 1000 / 8
+        : quality.frameInterval;
+      if (interval && now - last < interval - 2) return; // strop snímků
       const ms = now - last;
       last = now;
       const dt = clamp(ms / 1000, 0, 1 / 20);
@@ -431,14 +492,18 @@ export async function createSlot(
     // --- předkompilace shaderů mimo hlavní vlákno, kde to jde ---
     applySize();
     if (width === 0) activeSlot.resize(300, 150);
-    // bez KHR_parallel_shader_compile (např. softwarové WebGL) by compileAsync jen varoval
-    // v konzoli a stejně kompiloval synchronně – pak se shadery zkompilují při prvním snímku
+    if (quality.software && !usingModel) simplifyForSoftware(scene);
     if (renderer.extensions.has('KHR_parallel_shader_compile')) {
       try {
         await renderer.compileAsync(scene, camera);
       } catch {
         /* není podstatné – zkompiluje se při prvním snímku */
       }
+    } else {
+      // Bez rozšíření je kompilace synchronní (a compileAsync by jen varoval v konzoli).
+      // Kompilujeme po jednom materiálu a mezi nimi pustíme hlavní vlákno ke slovu,
+      // aby stránka nezamrzla na celé sekundy (softwarové WebGL, starší prohlížeče).
+      await compileGradually(renderer, scene, camera, () => disposed);
     }
     if (disposed) return null;
 
