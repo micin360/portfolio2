@@ -73,27 +73,34 @@ neukazuje: má smysl jen jako doprovod posunu, staticky by byla jen další čá
     from Interactions, technika C39. [W3C Understanding 2.3.3](https://www.w3.org/WAI/WCAG21/Understanding/animation-from-interactions))
 14. **Nic se samo nehýbe déle než 5 s** (WCAG 2.2.2 Pause, Stop, Hide, úroveň A). Běžící pás
     v kontaktu jede jen s posunem stránky. Ikona „posuňte“ se zopakuje jen dvakrát (3,6 s).
+    Jediná výjimka je smyčka „Dělám …“ v úvodu: běží pořád, a proto má tlačítko pro pozastavení (bod 16).
     ([W3C Understanding 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide))
 15. **Bez JS je všechno vidět.** Co závisí na skriptu, se řídí třídami `html.js` / `html.motion`.
 
 ### Vyměňující se zaměření v úvodu („Dělám …“)
 
-16. **Jeden průchod do 5 s, pak klid.** Za pevným slovem „Dělám“ / „I make“ se v jednom okně
-    s maskou vystřídají zaměření (`focus` v `src/site.config.ts`, nejvýš 5) a celý řádek se
-    vymění za plný titul, který zůstane stát. Pět slov po `--focus-step` a výměna za titul
-    = 4,7 s (WCAG 2.2.2). Žádná smyčka: nový průchod jen po návratu do úvodu, když místo mezitím
-    zmizelo z obrazovky (`src/scripts/focus-run.ts`).
-    - Začíná, až doběhne nástup jména (`--motion-hero` + `--stagger`).
-    - Slovo vyjede zespodu a odjede nahoru, jen `transform` a `opacity`. Odjezd má výjimečně
-      stejnou dobu i křivku jako příjezd (`--motion-enter`, `--ease-enter`): obě slova jedou
-      jako jeden pás a nepřekryjí se.
-    - Místo má pevnou výšku podle nejdelší varianty v obou jazycích (jeden řádek, do 44 rem dva),
-      titul a slova leží přes sebe. CLS 0, nic se během animace nezalomí jinak.
-    - Slova jsou společná pro oba jazyky (uvnitř `T`), takže přepnutí jazyka uprostřed průchodu
-      jen vymění text a animace pokračuje.
-    - Čtečky, vyhledávače, stránka bez JS a `prefers-reduced-motion` mají rovnou plný titul;
-      slova jsou `aria-hidden` a `data-nosnippet`.
-    - Hlídá `tests/focus.spec.ts`; kontrast modré na renderu dvojníka `check:contrast`.
+16. **Stálá smyčka, kterou jde zastavit.** Za pevným slovem „Dělám“ / „I make“ se v jednom okně
+    s maskou stále dokola střídají zaměření (`focus` v `src/site.config.ts`). Je to hlavní věta
+    úvodu, žádný koncový stav nemá.
+    - Slovo stojí 2,4 s (`HOLD_MS`) a výměna trvá 0,9 s (`MOVE_MS`). Obě konstanty jsou nahoře
+      v `src/scripts/focus-run.ts`; je to jediné místo mimo tokeny, kde se časy pohybu nastavují.
+    - Slovo vyjede zespodu a odjede nahoru, jen `transform` a `opacity`, s křivkou
+      `--ease-standard` (měkký dojezd). Odjezd má výjimečně stejnou dobu i křivku jako příjezd:
+      obě slova jedou jako jeden pás a nepřekryjí se. Po posledním slově přijede zespodu první.
+    - Smyčka stojí, když řádek není na obrazovce, když je karta prohlížeče skrytá, když je na řádku
+      myš a když má tlačítko fokus z klávesnice. Rozjetá výměna vždy doběhne. Pak slovo znovu
+      stojí celých 2,4 s.
+    - Tlačítko pozastavit / pustit je povinné (WCAG 2.2.2). Výslovné „pustit“ platí, i když je
+      na řádku pořád myš nebo fokus.
+    - Okno má pevnou výšku řádku a šířku nejdelšího slova v daném jazyce (slova leží přes sebe),
+      místo tlačítka je vyhrazené předem. CLS 0. Do 44 rem je slovo na vlastním řádku.
+    - Slova jsou společná pro oba jazyky (uvnitř `T`): přepnutí jazyka jen vymění text.
+    - Čtečky mají celý výčet jako jednu větu. Střídající se slova jsou `aria-hidden`, změny se
+      nehlásí (žádné `aria-live`). Bez JS a s `prefers-reduced-motion` stojí první slovo
+      a tlačítko se neukáže.
+    - Logika je oddělená od vzhledu: `focus-run.ts` jen přepíná atributy (popis nahoře v souboru),
+      pohyb a vzhled jsou v CSS v `src/components/FocusLoop.astro`, velikost písma určuje sekce.
+    - Hlídá `tests/focus.spec.ts`; kontrast na renderu dvojníka `check:contrast`.
 
 ## Pohybové tokeny (`src/styles/tokens.css`)
 
@@ -107,7 +114,6 @@ neukazuje: má smysl jen jako doprovod posunu, staticky by byla jen další čá
 | `--motion-enter` | 500 ms (M3 long2) | **pohyb textu** při nabíhání, průhlednost velkých prvků |
 | `--motion-enter-lg` | 700 ms (M3 extra-long1) | **pohyb velkých prvků** (karty prací, panel menu), prolnutí 3D scény, zoom náhledu |
 | `--motion-hero` | 900 ms (M3 extra-long3) | nejdelší dráha: jméno v úvodu vyjíždí zpoza masky; dobíhání náhledu v kartě |
-| `--focus-step` | 840 ms | rozestup začátků dvou zaměření v úvodu (pravidlo 16) |
 | `--stagger` | 69 ms | odstup sousedních prvků; nejvýš 4 kroky (276 ms), úseky odstavce po sobě |
 | `--reveal-y` | 0,8625–1,2938 rem (1,61vw) | dráha nabíhání textu (`data-reveal`) |
 | `--reveal-y-lg` | 1,4375–2,3 rem (2,99vw) | dráha nabíhání velkých prvků (`data-reveal="lg"`) a panelu menu |
@@ -133,7 +139,7 @@ stránky. Karta: `scale` 0,816 → 1 (telefon 0,839 → 1 na plnou šířku; tok
 
 ## Jak přidat animaci
 
-1. Použijte tokeny, žádné vlastní milisekundy ani křivky.
+1. Použijte tokeny, žádné vlastní milisekundy ani křivky (výjimka: časy smyčky v bodě 16).
 2. Jen `opacity` a `transform`. Výjimka: barva u malých ovladačů při změně stavu.
 3. Vstupní animace přes `data-reveal` / `data-reveal="lg"` (skrývá se jen s `html.motion`).
 4. Ověřte to testem. `tests/motion.spec.ts` hlídá vlastnosti, doby, křivky, odstupňování,

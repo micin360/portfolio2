@@ -21,7 +21,7 @@ tohoto webu jsou vlastní a udržují se tady.
 Sekce úvodní stránky v pořadí (`src/lib/nav.ts`, komponenta `src/components/pages/HomePage.astro`):
 
 1. **`#uvod`** – celoobrazovkový zaoblený rám se statickým renderem digitálního dvojníka (`src/components/Twin.astro`,
-   obrázek `public/images/twin-render.webp`), jméno, titul (před ním se za slovem „Dělám“ jednou vystřídají zaměření z `focus` v `src/site.config.ts`),
+   obrázek `public/images/twin-render.webp`), jméno, „Dělám …“ se slovy, která se stále dokola střídají (`src/components/FocusLoop.astro`),
    dostupnost a odkaz na práce.
 2. **`#profil`** – velký typografický odstavec (profil), po úsecích se rozsvítí při posunu,
    a příběh (nadpis vlevo, text vpravo).
@@ -125,9 +125,14 @@ Pohyb (jen opacity a transform, nic nemění rozvržení; pravidla a tokeny v
 - obrázky `img[data-img]` se ukážou až po dekódování (inline skript v `BaseLayout.astro`);
 - 3D místa se připojují po načtení v klidu a s předstihem (`ModelSlot.astro`);
   diagnostika: `?3d=off` v adrese 3D nepřipojí (zůstane statický obrázek);
+- slova za „Dělám“ v úvodu – `src/scripts/focus-run.ts`. Seznam slov je ve `focus` v `src/site.config.ts`.
+  Časy jsou dvě konstanty nahoře ve skriptu: `HOLD_MS` = 2400 (jak dlouho slovo stojí, v ms)
+  a `MOVE_MS` = 900 (jak dlouho trvá výměna). Smyčka stojí mimo obrazovku, ve skryté kartě, pod myší
+  a při fokusu z klávesnice; má tlačítko pro pozastavení;
 - plynulý posun jen pro myš (`src/scripts/smooth-scroll.ts`).
 
-`prefers-reduced-motion` vypne animace i plynulý posun (karta videa rovnou v plné velikosti).
+`prefers-reduced-motion` vypne animace i plynulý posun (karta videa rovnou v plné velikosti,
+v úvodu stojí první slovo).
 Na dotyku nemají pevné prvky `backdrop-filter` (rozmazání by se při posunu počítalo v každém snímku).
 
 ## Pravidla pro vzhled a ovládání

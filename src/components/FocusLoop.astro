@@ -1,0 +1,136 @@
+---
+/**
+ * „Dělám …“: pevné slovo a za ním jedno okno s maskou, ve kterém se stále dokola střídají
+ * zaměření (`focus` v src/site.config.ts). Tady je vzhled a pohyb; kdy se slova střídají a kdy
+ * smyčka stojí, řídí src/scripts/focus-run.ts (tam jsou i časy). Pravidla: docs/animace.md, bod 16.
+ *
+ * Čtečky mají celý výčet jako jednu větu, střídající se slova jsou před nimi skrytá.
+ * Bez JS a s omezeným pohybem stojí první slovo. Velikost písma a místo určuje rodič (class).
+ */
+import { LANGS, tt, type Bi } from '../i18n/bi';
+import { site } from '../site.config';
+import Icon from './Icon.astro';
+import T from './T.astro';
+
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+
+const lead = tt('hero.focusLead');
+// en-GB: bez čárky před „and“
+const locale = { cs: 'cs', en: 'en-GB' };
+const sentence = Object.fromEntries(
+  LANGS.map((l) => [l, `${lead[l]} ${new Intl.ListFormat(locale[l]).format(site.focus.map((v) => v[l]))}.`]),
+) as Bi;
+---
+
+<div class:list={['focus-loop', className]} data-focus-run>
+  <p class="visually-hidden" data-focus-text><T v={sentence} /></p>
+  <span class="focus-lead" aria-hidden="true" data-nosnippet><T v={lead} /></span>
+  <span class="focus-window" aria-hidden="true" data-nosnippet>
+    {
+      site.focus.map((v, i) => (
+        <span class="focus-word" data-focus-word data-state={i ? undefined : 'in'}>
+          <T v={v} />
+        </span>
+      ))
+    }
+  </span>
+  <button class="btn btn--icon focus-toggle" type="button" data-focus-toggle>
+    <span class="when-running"><Icon name="pause" /><span class="visually-hidden"><T k="hero.focusPause" /></span></span>
+    <span class="when-paused"><Icon name="play" /><span class="visually-hidden"><T k="hero.focusPlay" /></span></span>
+  </button>
+</div>
+
+<script>
+  import '../scripts/focus-run';
+</script>
+
+<style>
+  .focus-loop {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto auto auto;
+    align-items: center;
+    gap: 0 0.28em;
+    width: max-content;
+    max-width: 100%;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  /* slova leží přes sebe: okno má pořád šířku nejdelšího slova v daném jazyce a výšku řádku */
+  .focus-window {
+    display: grid;
+    overflow: hidden;
+    color: var(--color-primary);
+  }
+
+  .focus-word {
+    grid-area: 1 / 1;
+    transform: translate3d(0, 105%, 0);
+    opacity: 0;
+  }
+
+  .focus-word[data-state='in'] {
+    transform: none;
+    opacity: 1;
+  }
+
+  .focus-word[data-state='out'] {
+    transform: translate3d(0, -105%, 0);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* příjezd a odjezd mají stejnou dobu i křivku: slova jedou jako jeden pás a nepřekryjí se.
+       Bez data-state se slovo vrací pod masku bez přechodu. */
+    .focus-word[data-state] {
+      transition:
+        transform var(--focus-move, var(--motion-hero)) var(--ease-standard),
+        opacity var(--focus-move, var(--motion-hero)) var(--ease-standard);
+    }
+  }
+
+  /* místo tlačítka je vyhrazené pořád; ukáže se, jen když smyčka opravdu funguje */
+  .focus-toggle {
+    --_bg: transparent;
+    --_fg: var(--color-text-2);
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-block: -0.5rem;
+    visibility: hidden;
+  }
+
+  .focus-toggle :global(.icon) {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .focus-loop[data-loop] .focus-toggle {
+      visibility: visible;
+    }
+  }
+
+  .focus-loop:not([data-paused]) .when-paused,
+  .focus-loop[data-paused] .when-running {
+    display: none;
+  }
+
+  /* úzký displej: „Dělám“ a tlačítko nahoře, slovo na vlastním řádku */
+  @media (max-width: 44rem) {
+    .focus-loop {
+      grid-template-columns: auto 1fr;
+    }
+
+    .focus-window {
+      grid-area: 2 / 1 / auto / span 2;
+      justify-self: start;
+    }
+
+    .focus-toggle {
+      grid-area: 1 / 2;
+    }
+  }
+</style>

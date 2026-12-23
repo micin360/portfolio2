@@ -60,6 +60,7 @@ const CONTROLS: Control[] = [
     focus: '.title a:visible',
     ring: { within: '.title a:visible', pseudo: '::before' },
   },
+  { name: 'pozastavení slov v úvodu', path: '', target: '[data-focus-toggle]', layer: { within: null, pseudo: '::before' } },
   { name: 'odkaz na práce v úvodu', path: '', target: '.hero-work', layer: { within: null, pseudo: '::before' } },
   {
     name: 'karta projektu (Lab)',
@@ -93,8 +94,9 @@ const DETAIL = 'projects/pcg-foliage/';
 const PAGES = ['', 'projects/', 'lab/', DETAIL];
 const LANGS = ['', 'en/'];
 
-const EN_TAGLINE = '3D, motion and graphics for brands and games';
-const CS_TAGLINE = '3D, motion a grafika pro značky a hry';
+/** Hlavní věta úvodu, jak ji dostanou čtečky (viditelná slova se střídají: tests/focus.spec.ts). */
+const EN_FOCUS = 'I make product renders, game characters, ad animations, game worlds and brand graphics.';
+const CS_FOCUS = 'Dělám produktové rendery, postavy do her, reklamní animace, herní světy a grafiku pro značky.';
 
 /* ------------------------------------------------------------------ */
 /* Pomocné funkce                                                      */
@@ -317,9 +319,9 @@ test.describe('sekce úvodní stránky', () => {
       expect(labelled, `#${id} bez aria-labelledby`).toBeTruthy();
       await expect(page.locator(`[id="${labelled}"]`).first()).toBeAttached();
     }
-    // pevné pořadí obsahu: jméno a titul, profil, video, karty, dovednosti, výzva, patička
+    // pevné pořadí obsahu: jméno a „Dělám …“, profil, video, karty, dovednosti, výzva, patička
     await expect(page.locator('#uvod h1')).toHaveText(/Martin\s*Luskač/);
-    await expect(page.locator('#hero-title')).toHaveText(CS_TAGLINE, { useInnerText: true });
+    await expect(page.locator('[data-focus-text]')).toHaveText(CS_FOCUS, { useInnerText: true });
     await expect(page.locator('#profil .statement:visible')).toHaveCount(1);
     await expect(page.locator('#ukazka .video-poster')).toHaveCount(1);
     await expect(page.locator('#prace .project-card')).toHaveCount(8);
@@ -370,7 +372,7 @@ test.describe('bez JavaScriptu', () => {
     await page.goto('');
     // nástup úvodu je čistě CSS animace (s JS i bez něj) – nechat doběhnout
     await page.waitForTimeout(1600);
-    await expect(page.locator('#hero-title')).toBeVisible();
+    await expect(page.locator('#uvod .focus-word').first()).toBeVisible();
     await expect(page.locator('#profil .statement:visible')).toBeVisible();
     const hidden = await page.evaluate(() =>
       [...document.querySelectorAll('[data-reveal], .words .w, h1, h2, p')]
@@ -394,7 +396,7 @@ test.describe('bez JavaScriptu', () => {
     await page.locator('[data-lang-switch]').click();
     await page.waitForURL(`**${BASE}en/`);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.locator('#hero-title')).toHaveText(EN_TAGLINE, { useInnerText: true });
+    await expect(page.locator('[data-focus-text]')).toHaveText(EN_FOCUS, { useInnerText: true });
     await expect(page.locator('[data-lang-switch]')).toHaveAttribute('href', BASE);
   });
 
@@ -644,7 +646,7 @@ test.describe('přepnutí jazyka na místě', () => {
     await page.goto('');
     await page.waitForLoadState('load');
     await expect(page.locator('html')).toHaveAttribute('lang', 'cs');
-    await expect(page.locator('#hero-title')).toHaveText(CS_TAGLINE, { useInnerText: true });
+    await expect(page.locator('[data-focus-text]')).toHaveText(CS_FOCUS, { useInnerText: true });
 
     await page.evaluate(() => {
       (window as any).__sameDocument = true;
@@ -658,7 +660,7 @@ test.describe('přepnutí jazyka na místě', () => {
     await pressInPlace(page, '[data-lang-switch]', mobile);
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.locator('#hero-title')).toHaveText(EN_TAGLINE, { useInnerText: true });
+    await expect(page.locator('[data-focus-text]')).toHaveText(EN_FOCUS, { useInnerText: true });
     const after = await page.evaluate(() => ({
       same: (window as any).__sameDocument === true,
       path: location.pathname,
@@ -692,7 +694,7 @@ test.describe('přepnutí jazyka na místě', () => {
 
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.locator('#hero-title')).toHaveText(EN_TAGLINE, { useInnerText: true });
+    await expect(page.locator('[data-focus-text]')).toHaveText(EN_FOCUS, { useInnerText: true });
     expect(new URL(page.url()).pathname).toBe(`${BASE}en/`);
 
     // zpět do češtiny
@@ -705,18 +707,18 @@ test.describe('přepnutí jazyka na místě', () => {
   test('/en/ startuje anglicky, / česky (bez uložené volby)', async ({ page }) => {
     await page.goto('en/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.locator('#hero-title')).toHaveText(EN_TAGLINE, { useInnerText: true });
+    await expect(page.locator('[data-focus-text]')).toHaveText(EN_FOCUS, { useInnerText: true });
     await expect(page.locator('[data-lang-switch]')).toHaveAttribute('aria-checked', 'true');
     await page.goto('');
     await expect(page.locator('html')).toHaveAttribute('lang', 'cs');
-    await expect(page.locator('#hero-title')).toHaveText(CS_TAGLINE, { useInnerText: true });
+    await expect(page.locator('[data-focus-text]')).toHaveText(CS_FOCUS, { useInnerText: true });
   });
 
   test('uložená volba má přednost před adresou', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('lang', 'en'));
     await page.goto('');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.locator('#hero-title')).toHaveText(EN_TAGLINE, { useInnerText: true });
+    await expect(page.locator('[data-focus-text]')).toHaveText(EN_FOCUS, { useInnerText: true });
     expect(new URL(page.url()).pathname).toBe(`${BASE}en/`);
     await expect(page.locator('[data-lang-switch]')).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('[data-lang-switch]')).toHaveAttribute('href', BASE);
