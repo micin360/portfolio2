@@ -3,7 +3,7 @@ title: "EZDraft"
 description: "Editor filmových a seriálových scénářů – lehká alternativa k Final Draftu."
 did:
   - "Vývoj desktopové aplikace"
-how: "EZDraft píše scénáře ve standardním hollywoodském formátu. Pomáhá i s přípravou natáčení: má seznam a nástěnku scén, strukturu příběhu, poznámky, natáčecí plán a rozpočet."
+how: "V EZDraftu se píšou scénáře ve standardním hollywoodském formátu. Pomáhá i s přípravou natáčení: má seznam a nástěnku scén, strukturu příběhu, poznámky, natáčecí plán a rozpočet."
 order: 101
 types: [tools]
 disciplines: []

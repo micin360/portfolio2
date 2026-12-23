@@ -3,7 +3,7 @@ title: "EZDraft"
 description: "An editor for film and TV screenplays – a lightweight alternative to Final Draft."
 did:
   - "Desktop app development"
-how: "EZDraft writes screenplays in the standard Hollywood format. It also helps with pre-production: it has a scene list and board, story structure, notes, a shooting schedule and a budget."
+how: "EZDraft is for writing screenplays in the standard Hollywood format. It also helps with pre-production: it has a scene list and board, story structure, notes, a shooting schedule and a budget."
 order: 101
 types: [tools]
 disciplines: []

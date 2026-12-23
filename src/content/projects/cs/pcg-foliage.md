@@ -6,7 +6,7 @@ did:
   - "Tvar terénu"
   - "Vítr a déšť"
   - "Color grading"
-how: "Vegetaci nerozmisťuju ručně, ale podle pravidel. Kameny si drží volné místo a houby rostou jen u určitých rostlin. Listy a větve hýbe vítr a v části záběrů prší. Barvy jsem doladil v DaVinci Resolve."
+how: "Vegetaci nerozmisťuju ručně, ale podle pravidel. Kameny si drží volné místo a houby rostou jen u určitých rostlin. Vítr hýbe listy i větvemi a v části záběrů prší. Barvy jsem doladil v DaVinci Resolve."
 order: 1
 types: [unreal]
 disciplines: [environments, procedural]
