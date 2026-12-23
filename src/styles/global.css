@@ -346,6 +346,20 @@ html.motion :is([data-reveal], .words).is-near {
   will-change: opacity, transform;
 }
 
+/* náhled ve velké kartě se při nabíhání jemně „usadí“ (1,06 → 1) – delší a pomalejší
+   než karta (follow through); jen transform obrázku uvnitř ořezu karty */
+html.motion [data-reveal='lg'] img[data-img] {
+  transition:
+    opacity var(--motion-enter) var(--ease-standard),
+    scale var(--motion-enter-lg) var(--ease-standard),
+    transform var(--motion-hero) var(--ease-standard);
+  transition-delay: 0ms, 0ms, var(--reveal-d, 0ms);
+}
+
+html.motion [data-reveal='lg']:not(.is-in) img {
+  transform: scale(1.06);
+}
+
 /* velké odstavce: pár úseků (po větných členech) se po sobě rozsvítí, odstavec
    jako celek krátce vyjede; inline úseky, jen opacity */
 html.motion .words {

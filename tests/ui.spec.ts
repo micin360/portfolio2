@@ -854,6 +854,8 @@ test.describe('vstupní animace a obrázky', () => {
     await page.goto('');
     await page.waitForLoadState('load');
     expect(await page.evaluate(() => document.documentElement.classList.contains('motion'))).toBe(true);
+    // první snímky po spuštění skriptu se skrývá bez přechodu (html.motion-init)
+    await expect(page.locator('html')).not.toHaveClass(/motion-init/);
     const props = await page.evaluate(() => {
       const out = new Set<string>();
       for (const el of document.querySelectorAll('[data-reveal], .words, .words .w')) {

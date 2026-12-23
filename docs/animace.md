@@ -77,7 +77,7 @@ stránkou se 4× zpomaleným CPU) a `tests/ui.spec.ts`.
 | `--motion-small` | 300 ms (M3 medium2) | malý prvek nebo krátká dráha, odchod, **průhlednost textu** při nabíhání |
 | `--motion-enter` | 500 ms (M3 long2) | **pohyb textu** při nabíhání, průhlednost velkých prvků |
 | `--motion-enter-lg` | 700 ms (M3 extra-long1) | **pohyb velkých prvků** (karty prací, panel menu), prolnutí 3D scény, zoom náhledu |
-| `--motion-hero` | 900 ms (M3 extra-long3) | nejdelší dráha: jméno v úvodu vyjíždí zpoza masky |
+| `--motion-hero` | 900 ms (M3 extra-long3) | nejdelší dráha: jméno v úvodu vyjíždí zpoza masky; dobíhání náhledu v kartě |
 | `--stagger` | 60 ms | odstup sousedních prvků; nejvýš 4 kroky (240 ms), úseky odstavce po sobě |
 | `--reveal-y` | 0,75–1,125 rem | dráha nabíhání textu (`data-reveal`) |
 | `--reveal-y-lg` | 1,25–2 rem | dráha nabíhání velkých prvků (`data-reveal="lg"`) a panelu menu |
@@ -85,6 +85,8 @@ stránkou se 4× zpomaleným CPU) a `tests/ui.spec.ts`.
 Nabíhání: text (`data-reveal`) = opacity `--motion-small` + transform `--motion-enter`
 po dráze `--reveal-y`. Velký prvek (`data-reveal="lg"`) = opacity `--motion-enter`
 + transform `--motion-enter-lg` po dráze `--reveal-y-lg`. Obojí s křivkou `--ease-standard`.
+Náhled ve velké kartě se navíc jemně „usadí“ (`transform: scale(1.06 → 1)`, `--motion-hero`,
+uvnitř ořezu karty) – follow through: obrázek dobíhá o chvíli déle než karta.
 Spouští se s předstihem (6 % výšky pod spodním okrajem), `will-change` se nastaví zhruba
 půl obrazovky předem a zruší po doběhnutí.
 

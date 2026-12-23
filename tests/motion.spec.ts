@@ -123,7 +123,7 @@ async function tokens(page: Page) {
     const ms = (n: string) => (/[^m]s$/.test(v(n)) ? parseFloat(v(n)) * 1000 : parseFloat(v(n)));
     return {
       durations: ['--motion-small', '--motion-enter', '--motion-enter-lg'].map(ms),
-      easeStandard: v('--ease-standard').replace(/\s+/g, ''),
+      easeStandard: v('--ease-standard'),
       stagger: ms('--stagger'),
     };
   });
@@ -235,8 +235,10 @@ test.describe('simulace nabíhání prvků (průchod stránkou, 4× pomalejší 
     expect(badProp, 'animuje se něco jiného než opacity/transform').toEqual([]);
     const badDur = anims.filter((a) => !tok.durations.some((d) => Math.abs(d - a.dur) < 1)).map((a) => `${a.prop} ${a.dur}ms`);
     expect(badDur, `doba mimo tokeny ${tok.durations.join('/')} ms`).toEqual([]);
+    // porovnání čísel (build zapíše „cubic-bezier(.2,0,0,1)“, prohlížeč „cubic-bezier(0.2, 0, 0, 1)“)
+    const nums = (e: string) => (e.match(/-?\d*\.?\d+/g) ?? []).map(Number).join(',');
     const badEase = anims
-      .filter((a) => !a.easing.some((e) => e.replace(/\s+/g, '') === tok.easeStandard))
+      .filter((a) => !a.easing.some((e) => e.startsWith('cubic-bezier') && nums(e) === nums(tok.easeStandard)))
       .map((a) => `${a.prop} ${a.easing.join('|')}`);
     expect(badEase, `křivka není --ease-standard (${tok.easeStandard})`).toEqual([]);
 
