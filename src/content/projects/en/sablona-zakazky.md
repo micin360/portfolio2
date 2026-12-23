@@ -8,6 +8,7 @@ client: "Client name"
 did:
   - "My role"
 how: "Two to four plain sentences."
+group: brands
 types: [blender]
 disciplines: [product]
 tools: ["Blender"]

@@ -1,5 +1,5 @@
 ---
-title: "Bubble Shoe"
+title: "Bubble shoe"
 description: "An animation of a shoe made of coloured and glass bubbles, the kind that works as a product teaser or a short social video."
 did:
   - "Custom simulation in Geometry Nodes"
@@ -8,6 +8,7 @@ did:
   - "Materials and rendering"
 how: "The bubbles appear on the surface of a shoe and push against each other. I built the simulation myself instead of using a ready-made one. The colour spreads by touch: from the first bubble to the next ones."
 order: 12
+group: brands
 types: [blender]
 disciplines: [simulation, procedural]
 tools: ["Blender", "Geometry Nodes", "Simulation Zone", "Shader Editor"]

@@ -1,5 +1,5 @@
 ---
-title: "Flowing Cloth"
+title: "Flowing cloth"
 description: "Two cloth simulations that work as a moving background, a video transition or a backdrop for a product."
 did:
   - "Cloth simulation"
@@ -7,6 +7,7 @@ did:
   - "Final renders"
 how: "The red strips are cloth set in motion by forces in the simulation. For the white cloth, an image decides where it stays pinned. That is why it bulges and wrinkles around the drawing of a cup."
 order: 14
+group: brands
 types: [blender]
 disciplines: [simulation]
 tools: ["Blender", "Geometry Nodes", "Cloth modifier"]

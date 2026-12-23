@@ -7,6 +7,7 @@ did:
   - "Čtyři varianty"
 how: "Slovo jsem rozřízl na dvě poloviny a ty spojil čarami. Přepínačem volím, jestli čáry vedou náhodně, nebo od písmene k písmenu. V galerii jsou další varianty."
 order: 8
+group: brands
 types: [blender]
 disciplines: [procedural, typography]
 tools: ["Blender", "Geometry Nodes"]

@@ -1,7 +1,7 @@
 # Pokyny pro agenty
 
 Statický web (Astro), base `/portfolio2`, čeština + angličtina (přepínání na místě).
-Portfolio pro studia a agentury: 3D, motion a grafika pro značky. Texty projektů: pole a návod
+Portfolio pro agentury, grafická i herní studia: 3D, motion a grafika pro značky a hry. Texty projektů: pole a návod
 v `README.md`; tvrdit jen to, co majitel potvrdil (všechno jsou zatím vlastní projekty). Podrobnosti v `README.md`.
 
 ## Pravidla pro vzhled a ovládání (hlídá CI)

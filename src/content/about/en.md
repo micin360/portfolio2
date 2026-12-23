@@ -1,6 +1,6 @@
 ---
 title: About me
-lead: "I make visuals for brands: product renders, animation and graphics. In Blender and Unreal I build the whole scene myself, from the model and the label to the lighting and the final image."
+lead: "I make visuals for brands: product renders, animation and graphics. In Blender and Unreal I build the whole scene myself, from the model and the label to the lighting and the final image. For game studios I offer characters, environments and effects in Unreal Engine."
 storyTitle: "I direct trains. And I build worlds."
 experience:
   - period: "2020 – 2021"
@@ -28,6 +28,7 @@ skillGroups:
   - name: "Real-time and characters"
     items: "Unreal Engine 5, MetaHuman, Niagara"
     work:
+      - project: metahuman-marvelous-substance
       - project: metahuman-niagara-set-dressing
       - project: metahuman-likeness
   - name: "Graphics"

@@ -10,6 +10,7 @@ did:
 how: "Syntezátor jsem podle skutečného výrobku vymodeloval v Blenderu: tělo, tlačítka se symboly, mřížku reproduktoru i otočný ovladač. Světlo jde z boku a část přístroje nechává ve stínu. Nejvýraznější barva je červená tečka na tlačítku nahrávání."
 note: "Vlastní neoficiální 3D studie podle skutečného výrobku, bez spojení se značkou Teenage Engineering."
 order: 19
+group: brands
 types: [blender]
 disciplines: [product, modelling]
 tools: ["Blender"]

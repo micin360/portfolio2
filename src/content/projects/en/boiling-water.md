@@ -1,5 +1,5 @@
 ---
-title: "Boiling Water"
+title: "Boiling water"
 description: "Water boiling in a pot, done two ways, a fit for food or cookware commercials."
 did:
   - "Liquid simulation"

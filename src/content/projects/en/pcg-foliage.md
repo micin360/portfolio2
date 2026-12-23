@@ -1,5 +1,5 @@
 ---
-title: "Forest in Morning Mist"
+title: "Forest in morning mist"
 description: "A forest landscape in Unreal Engine, the kind that works as an environment for a film, a game or a commercial."
 did:
   - "Rules for placing vegetation"
@@ -8,6 +8,7 @@ did:
   - "Colour grading"
 how: "I do not place the vegetation by hand, it follows rules. Rocks keep their space clear and mushrooms grow only near certain plants. Wind moves the leaves and branches, and it rains in some of the shots. I finished the colours in DaVinci Resolve."
 order: 1
+group: games
 types: [unreal]
 disciplines: [environments, procedural]
 tools: ["Unreal Engine 5", "PCG", "Niagara", "DaVinci Resolve"]

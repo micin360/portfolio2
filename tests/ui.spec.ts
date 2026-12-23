@@ -77,6 +77,8 @@ const CONTROLS: Control[] = [
     focus: '.title a:visible',
     ring: { within: '.title a:visible', pseudo: '::before' },
   },
+  { name: 'přepínač skupin prací', path: 'projects/', target: '[data-work-switch] a[data-group="hry"]', layer: { within: null, pseudo: '::before' } },
+  { name: 'odkaz pod hrami', path: 'projects/', target: '[data-pipeline] .btn', layer: { within: null, pseudo: '::before' } },
   { name: 'odkaz na Lab', path: 'projects/', target: '[data-lab-link]', layer: { within: null, pseudo: '::before' } },
   { name: 'Technický postup', path: 'projects/pcg-foliage/', target: '.tech summary', layer: { within: null, pseudo: '::before' } },
   { name: 'další projekt', path: 'projects/pcg-foliage/', target: '.next-card', layer: { within: null, pseudo: '::before' } },
@@ -91,8 +93,8 @@ const DETAIL = 'projects/pcg-foliage/';
 const PAGES = ['', 'projects/', 'lab/', DETAIL];
 const LANGS = ['', 'en/'];
 
-const EN_TAGLINE = '3D, motion and graphics for brands';
-const CS_TAGLINE = '3D, motion a grafika pro značky';
+const EN_TAGLINE = '3D, motion and graphics for brands and games';
+const CS_TAGLINE = '3D, motion a grafika pro značky a hry';
 
 /* ------------------------------------------------------------------ */
 /* Pomocné funkce                                                      */
@@ -320,7 +322,7 @@ test.describe('sekce úvodní stránky', () => {
     await expect(page.locator('#hero-title')).toHaveText(CS_TAGLINE, { useInnerText: true });
     await expect(page.locator('#profil .statement:visible')).toHaveCount(1);
     await expect(page.locator('#ukazka .video-poster')).toHaveCount(1);
-    await expect(page.locator('#prace .project-card')).toHaveCount(6);
+    await expect(page.locator('#prace .project-card')).toHaveCount(8);
     await expect(page.locator('#prace a[href="/portfolio2/projects/"]').first()).toBeAttached();
     expect(await page.locator('#dovednosti .skill:visible').count()).toBeGreaterThan(0);
     await expect(page.locator('#kontakt a[href^="mailto:"]').first()).toBeVisible();
@@ -1270,7 +1272,7 @@ test.describe('výpis projektů', () => {
   test('hlavní projekty, počet odpovídá, karty vedou na detail', async ({ page }) => {
     await page.goto('projects/');
     const n = await page.locator('[data-project-list] > li').count();
-    expect(n).toBe(10);
+    expect(n).toBe(12);
     await expect(page.locator('#projects-title .count')).toContainText(String(n));
     const hrefs = await page.locator('[data-project-list] .title a:visible').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
     expect(hrefs).toHaveLength(n);

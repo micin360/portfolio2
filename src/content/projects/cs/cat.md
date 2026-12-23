@@ -1,11 +1,13 @@
 ---
 title: "Kočka z paprsků"
-description: "Kočka vykreslená z jemných paprsků, hodí se jako vizuál k hudbě nebo pozadí."
+description: "Kočka vykreslená z jemných paprsků, hodí se jako vizuál pro značku, k hudbě nebo jako pozadí."
 did:
   - "Systém paprsků v Geometry Nodes"
+  - "Přizpůsobení paprsků tvaru modelu"
   - "Tři podoby jednoho motivu"
-how: "Uprostřed modelu kočky je plocha, ze které vysílám paprsky. Tam, kde narazí na model, se přizpůsobí jeho tvaru."
+how: "Uprostřed modelu kočky je plocha, ze které vysílám paprsky. Tam, kde narazí na model, se přizpůsobí jeho tvaru. Ze stejného principu jsou tři obrázky: protahující se kočka, detail hlavy a verze z bodů na modrém pozadí."
 order: 22
+group: brands
 types: [blender]
 disciplines: [procedural]
 tools: ["Blender", "Geometry Nodes"]

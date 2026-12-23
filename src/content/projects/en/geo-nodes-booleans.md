@@ -7,6 +7,7 @@ did:
   - "Four variations"
 how: "I cut the word into two halves and joined them with lines. A switch decides whether the lines run randomly or from letter to letter. The gallery shows the other variations."
 order: 8
+group: brands
 types: [blender]
 disciplines: [procedural, typography]
 tools: ["Blender", "Geometry Nodes"]

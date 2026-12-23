@@ -29,6 +29,7 @@ function scrollAnchor(): HTMLElement | null {
   let above: HTMLElement | null = null;
   let below: HTMLElement | null = null;
   for (const s of document.querySelectorAll<HTMLElement>('main > section[id]')) {
+    if (!s.getClientRects().length) continue; // skrytá skupina prací (/projects/)
     if (s.getBoundingClientRect().top <= line) above = s;
     else if (!below) below = s;
   }

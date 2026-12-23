@@ -1,5 +1,5 @@
 ---
-title: "Blender → Unreal Tool"
+title: "Blender → Unreal tool"
 description: "A working tool for moving work between Blender and Unreal Engine."
 did:
   - "Tool development"

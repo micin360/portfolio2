@@ -1,13 +1,14 @@
 ---
-title: "Man with a Crossbow"
-description: "An older man in a custom-made costume, a process that suits game characters and digital fashion."
+title: "Man with a crossbow"
+description: "An older man in a custom-made costume, the kind of character that fits a game, a trailer or digital fashion."
 did:
   - "Outfit in Marvelous Designer"
-  - "Details in Blender"
+  - "Sculpted details in Blender"
   - "Textures in Substance Painter"
   - "MetaHuman character"
-how: "I put the outfit together from patterns in Marvelous Designer, much like real clothes are sewn. I added details in Blender and made the textures in Substance Painter. The character comes from the MetaHuman editor."
+how: "I put the outfit together from patterns in Marvelous Designer, much like real clothes are sewn. I sculpted the details in Blender and made the textures in Substance Painter. The character comes from the MetaHuman editor. Below is the process from the patterns to the finished character."
 order: 5
+group: games
 types: [unreal]
 disciplines: [characters, shading]
 tools: ["Marvelous Designer", "Blender", "Substance Painter", "MetaHuman"]
@@ -18,15 +19,19 @@ gallery:
   - src: /images/projects/metahuman-marvelous-substance-2.webp
     thumb: /images/projects/metahuman-marvelous-substance-2-thumb.webp
     alt: "Outfit patterns in Marvelous Designer next to the character in an A-pose"
+    caption: "Outfit patterns in Marvelous Designer"
   - src: /images/projects/metahuman-marvelous-substance-3.webp
     thumb: /images/projects/metahuman-marvelous-substance-3-thumb.webp
     alt: "Outfit with a waistcoat and striped trousers being textured in Substance Painter"
+    caption: "Textures in Substance Painter"
   - src: /images/projects/metahuman-marvelous-substance-4.webp
     thumb: /images/projects/metahuman-marvelous-substance-4-thumb.webp
     alt: "Rig and wireframe of a crossbow in Blender"
+    caption: "The crossbow with its rig in Blender"
   - src: /images/projects/metahuman-marvelous-substance-5.webp
     thumb: /images/projects/metahuman-marvelous-substance-5-thumb.webp
     alt: "Finished character in a waistcoat, striped trousers and tall boots"
+    caption: "The finished character"
 ---
 
 Outfit created in Marvelous Designer; further details added by sculpting in Blender. Textured in SPP (using material IDs from Marvelous Designer). Character created in the MetaHuman editor.

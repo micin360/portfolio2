@@ -31,8 +31,10 @@ const { lang } = Astro.props;
 
 const pairs = await getProjectPairs();
 const bySlug = new Map(pairs.map((p) => [projectSlug(p.cs), p]));
-const { main: work } = await getWork();
-const featured = work.slice(0, site.homeCount);
+const { main: work, home: featured } = await getWork();
+
+// 5 × --focus-step + --motion-enter = 4,7 s; víc slov by přesáhlo 5 s (WCAG 2.2.2)
+if (site.focus.length > 5) throw new Error('site.focus: nejvýš 5 zaměření (průchod do 5 s)');
 
 // portrét u příběhu: vykreslí se, jen když komponenta v repu existuje
 const portraits = import.meta.glob<{ default: AstroComponentFactory }>('../GazePortrait.astro', { eager: true });
@@ -88,7 +90,18 @@ const chunks = (text: string, max = 7) => {
           <span class="line"><span>Martin</span></span>
           <span class="line"><span>Luskač</span></span>
         </h1>
-        <p class="hero-title" id="hero-title"><T k="hero.title" /></p>
+        <!-- „Dělám …“: zaměření se vystřídají v masce a řádek se vymění za celý titul (jen CSS animace;
+             znovu po návratu do úvodu: src/scripts/focus-run.ts). Titul je v HTML vždy celý,
+             bez JS a s omezeným pohybem se ukáže rovnou. -->
+        <div class="hero-focus" data-focus-run style={`--n:${site.focus.length}`}>
+          <p class="hero-title" id="hero-title"><T k="hero.title" /></p>
+          <div class="focus-row" aria-hidden="true" data-nosnippet data-probe-skip>
+            <span class="focus-lead"><T k="hero.focusLead" /></span>
+            <span class="focus-window">
+              {site.focus.map((v, i) => <span class="focus-word" style={`--i:${i}`}><T v={v} /></span>)}
+            </span>
+          </div>
+        </div>
         <div class="hero-meta">
           <p class="hero-availability"><T k="hero.availability" /></p>
           <a class="btn btn--primary hero-work" href="#prace"><T k="hero.work" /></a>
@@ -309,6 +322,7 @@ const chunks = (text: string, max = 7) => {
 
 <script>
   import '../../scripts/scroll-fx';
+  import '../../scripts/focus-run';
 </script>
 
 <style>
@@ -408,7 +422,6 @@ const chunks = (text: string, max = 7) => {
     }
 
     /* doprovodné texty navazují po jménu (overlapping action) */
-    .hero-title,
     .hero-meta,
     .hero-kicker,
     .hero-scroll {
@@ -437,14 +450,104 @@ const chunks = (text: string, max = 7) => {
     }
   }
 
-  .hero-title {
+  /* titul a „Dělám …“ leží přes sebe v jednom místě s pevnou výškou podle nejdelší varianty
+     obou jazyků (jeden řádek, na úzkém displeji dva) – během animace se nic neposune.
+     Písmo aspoň 24 px: modrá na záři scény má AA pro velký text (check:contrast). */
+  .hero-focus {
+    display: grid;
+    overflow: hidden;
+    min-height: 1.2em;
     margin-top: 1.25rem;
-    max-width: 34ch;
-    font-size: clamp(1.25rem, 2.4vw, 2rem);
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
     font-weight: 400;
     line-height: 1.2;
     letter-spacing: -0.02em;
     color: var(--color-text);
+  }
+
+  .hero-focus > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+
+  .hero-title {
+    text-wrap: balance;
+  }
+
+  .focus-row {
+    display: none;
+    gap: 0 0.28em;
+    white-space: nowrap;
+  }
+
+  .focus-window {
+    display: grid;
+    align-self: start;
+    overflow: hidden;
+    color: var(--color-primary);
+  }
+
+  .focus-word {
+    grid-area: 1 / 1;
+  }
+
+  @media (max-width: 44rem) {
+    .hero-focus {
+      min-height: 2.4em;
+    }
+
+    .focus-row {
+      flex-direction: column;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* začátek, až doběhne nástup jména (2. řádek: --stagger + --motion-hero) */
+    .hero-focus {
+      --_start: calc(var(--motion-hero) + var(--stagger));
+      --_end: calc(var(--_start) + var(--n) * var(--focus-step));
+    }
+
+    /* po návratu do úvodu (jméno už stojí) */
+    .hero-focus.is-replay {
+      --_start: var(--motion-small);
+    }
+
+    :global(html.js) .hero-focus:not(.is-idle) .focus-row {
+      display: flex;
+      animation: leave var(--motion-enter) var(--_end) var(--ease-enter) forwards;
+    }
+
+    .focus-lead {
+      animation: fade var(--motion-enter) var(--_start) var(--ease-standard) both;
+    }
+
+    /* odjezd má stejnou dobu i křivku jako příjezd dalšího slova: jedou spolu a nepřekryjí se */
+    .focus-word {
+      animation:
+        rise var(--motion-enter) calc(var(--_start) + var(--i) * var(--focus-step)) var(--ease-enter) both,
+        leave var(--motion-enter) calc(var(--_start) + (var(--i) + 1) * var(--focus-step)) var(--ease-enter) forwards;
+    }
+
+    /* poslední slovo odjede s celým řádkem */
+    .focus-word:last-child {
+      animation: rise var(--motion-enter) calc(var(--_start) + var(--i) * var(--focus-step)) var(--ease-enter) both;
+    }
+
+    :global(html.js) .hero-focus:not(.is-idle) .hero-title {
+      animation: rise var(--motion-enter) var(--_end) var(--ease-enter) both;
+    }
+  }
+
+  @keyframes leave {
+    from {
+      transform: none;
+      opacity: 1;
+    }
+    to {
+      transform: translate3d(0, -105%, 0);
+      opacity: 0;
+    }
   }
 
   .hero-meta {

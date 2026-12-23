@@ -10,6 +10,7 @@ did:
 how: "The shot shows only a piece of the bodywork: the red edge, the lettering and the reflections. I made the model after the real car, the materials and the lighting in Blender. Only part of the edge is sharp, the rest fades into depth of field and motion blur."
 note: "My own unofficial 3D study of a real product, with no connection to the Porsche brand."
 order: 21
+group: brands
 types: [blender]
 disciplines: [product, modelling]
 tools: ["Blender"]

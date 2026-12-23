@@ -8,6 +8,7 @@ did:
   - "Napojení vlasů"
 how: "Naskenoval jsem se v RealityScan a sken vyčistil v Blenderu. V editoru MetaHuman jsem z něj vytvořil postavu a přidal vlastní napojení vlasů. Výsledek je render, ne fotografie."
 order: 4
+group: games
 types: [unreal]
 disciplines: [characters]
 tools: ["RealityScan", "Blender", "MetaHuman", "Unreal Engine"]

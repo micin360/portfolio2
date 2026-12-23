@@ -11,9 +11,9 @@ export type Lang = keyof typeof languages;
 export const defaultLang: Lang = 'cs';
 
 const cs = {
-  'site.title': 'Martin Luskač – 3D, motion a grafika pro značky',
+  'site.title': 'Martin Luskač – 3D, motion a grafika pro značky a hry',
   'site.description':
-    'Martin Luskač – 3D, motion a grafika pro značky. Produktové rendery, animace a grafika. Volný pro studia i agentury, Jižní Morava / Brno, nejraději na dálku.',
+    'Martin Luskač – 3D, motion a grafika pro značky a hry. Produktové rendery, animace, postavy a prostředí. Volný pro agentury, grafická i herní studia, Jižní Morava / Brno, nejraději na dálku.',
   'nav.label': 'Hlavní navigace',
   'nav.home': 'Úvod',
   'nav.profile': 'Profil',
@@ -32,8 +32,9 @@ const cs = {
 
   'hero.kicker': 'Portfolio',
   'hero.name': 'Martin Luskač',
-  'hero.title': '3D, motion a grafika pro značky',
-  'hero.availability': 'Volný pro studia i agentury · Jižní Morava / Brno · nejraději na dálku',
+  'hero.focusLead': 'Dělám',
+  'hero.title': '3D, motion a grafika pro značky a hry',
+  'hero.availability': 'Volný pro agentury, grafická i herní studia · Jižní Morava / Brno · nejraději na dálku',
   'hero.work': 'Prohlédnout práce',
   'hero.scroll': 'Posuňte dolů',
   'hero.sceneLabel': 'Dekorativní 3D scéna s plovoucími tvary, které reagují na kurzor',
@@ -87,6 +88,11 @@ const cs = {
   'projects.title': 'Projekty',
   'projects.intro': 'Produktové rendery, simulace, postavy, prostředí a typografie.',
   'projects.count': 'Počet projektů',
+  'projects.groups': 'Skupiny prací',
+  'projects.all': 'Vše',
+  'projects.pipeline': 'Další věci pro hry v Labu',
+  'group.brands': 'Značky a reklama',
+  'group.games': 'Hry a real-time',
   'projects.labTitle': 'Cvičení, techniky a nástroje',
   'projects.labText': 'Menší věci, na kterých zkouším nové postupy, a nástroje, které jsem naprogramoval.',
   'projects.labLink': 'Otevřít Lab',
@@ -118,6 +124,7 @@ const cs = {
   'project.how': 'Jak',
   'project.tech': 'Technický postup',
   'project.gallery': 'Galerie',
+  'project.steps': 'Krok za krokem',
   'project.video': 'Video',
   'project.videos': 'Videa',
   'project.videoTitle': 'Video k projektu',
@@ -138,9 +145,9 @@ const cs = {
 export type UiKey = keyof typeof cs;
 
 const en: Record<UiKey, string> = {
-  'site.title': 'Martin Luskač – 3D, motion and graphics for brands',
+  'site.title': 'Martin Luskač – 3D, motion and graphics for brands and games',
   'site.description':
-    'Martin Luskač – 3D, motion and graphics for brands. Product renders, animation and graphics. Available to studios and agencies, South Moravia / Brno, preferably remote.',
+    'Martin Luskač – 3D, motion and graphics for brands and games. Product renders, animation, characters and environments. Available to agencies, design and game studios, South Moravia / Brno, preferably remote.',
   'nav.label': 'Main navigation',
   'nav.home': 'Home',
   'nav.profile': 'Profile',
@@ -159,8 +166,9 @@ const en: Record<UiKey, string> = {
 
   'hero.kicker': 'Portfolio',
   'hero.name': 'Martin Luskač',
-  'hero.title': '3D, motion and graphics for brands',
-  'hero.availability': 'Available to studios and agencies · South Moravia / Brno · preferably remote',
+  'hero.focusLead': 'I make',
+  'hero.title': '3D, motion and graphics for brands and games',
+  'hero.availability': 'Available to agencies, design and game studios · South Moravia / Brno · preferably remote',
   'hero.work': 'See the work',
   'hero.scroll': 'Scroll down',
   'hero.sceneLabel': 'Decorative 3D scene with floating shapes that react to the cursor',
@@ -169,10 +177,10 @@ const en: Record<UiKey, string> = {
   'profile.more': 'Skills and experience',
 
   'reel.label': 'Showcase',
-  'reel.title': 'Bubble Shoe',
+  'reel.title': 'Bubble shoe',
   'reel.play': 'Play video',
-  'reel.caption': 'Bubble Shoe: a Blender animation with my own simulation, where colour spreads by touch.',
-  'reel.frameTitle': 'Video: Bubble Shoe – animation',
+  'reel.caption': 'Bubble shoe: a Blender animation with my own simulation, where colour spreads by touch.',
+  'reel.frameTitle': 'Video: Bubble shoe – animation',
   'reel.consent': 'The video loads from YouTube only after you click.',
 
   'work.label': 'Selected work',
@@ -214,6 +222,11 @@ const en: Record<UiKey, string> = {
   'projects.title': 'Projects',
   'projects.intro': 'Product renders, simulations, characters, environments and typography.',
   'projects.count': 'Number of projects',
+  'projects.groups': 'Groups of work',
+  'projects.all': 'All',
+  'projects.pipeline': 'More for games in the Lab',
+  'group.brands': 'Brands and advertising',
+  'group.games': 'Games and real-time',
   'projects.labTitle': 'Exercises, techniques and tools',
   'projects.labText': 'Smaller pieces where I try out new techniques, and tools I have programmed.',
   'projects.labLink': 'Open the Lab',
@@ -245,6 +258,7 @@ const en: Record<UiKey, string> = {
   'project.how': 'How',
   'project.tech': 'Technical breakdown',
   'project.gallery': 'Gallery',
+  'project.steps': 'Step by step',
   'project.video': 'Video',
   'project.videos': 'Videos',
   'project.videoTitle': 'Project video',
@@ -267,6 +281,10 @@ export const ui: Record<Lang, Record<UiKey, string>> = { cs, en };
 /** Typy projektů – klíče musí odpovídat `type.*` ve slovníku a schématu obsahu. */
 export const projectTypes = ['unreal', 'blender', 'tools'] as const;
 export type ProjectType = (typeof projectTypes)[number];
+
+/** Skupiny prací – klíče musí odpovídat `group.*` ve slovníku. */
+export const projectGroups = ['brands', 'games'] as const;
+export type ProjectGroup = (typeof projectGroups)[number];
 
 /** Disciplíny – klíče musí odpovídat `discipline.*` ve slovníku a schématu obsahu. */
 export const projectDisciplines = [

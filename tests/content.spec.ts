@@ -1,6 +1,6 @@
 /**
  * Obsah webu:
- *   - 10 hlavních prací ve správném pořadí, 6 na úvodní stránce, zbytek na /lab/
+ *   - 12 hlavních prací ve dvou skupinách (#znacky, #hry), 8 na úvodní stránce, zbytek na /lab/
  *   - případové studie (co jsem dělal, jak, technický postup v <details>, vlastní projekt)
  *   - nikde zakázaná slova, starý titul ani zástupné obrázky
  *   - koncepty (draft: true) se nesestaví ani neodkazují, /lab/3d/ se neodkazuje
@@ -15,19 +15,29 @@ const BASE = '/portfolio2/';
 const PROJECTS = 'src/content/projects';
 
 /** Hlavní práce v pořadí, jak je určil majitel. */
-const WORK = [
+const BRANDS = [
   'cosmetic-bottles',
   'custom-cloth-solver',
   'button-device',
-  'metahuman-niagara-set-dressing',
+  'cat',
   'cloth',
-  'pcg-foliage',
   'car-body-detail',
-  'metahuman-likeness',
   'geo-nodes-booleans',
   'uv-manipulation',
 ];
-const HOME = WORK.slice(0, 6);
+const GAMES = ['metahuman-marvelous-substance', 'metahuman-niagara-set-dressing', 'pcg-foliage', 'metahuman-likeness'];
+const WORK = [...BRANDS, ...GAMES];
+/** Úvodní stránka: střídavě značky a hry. */
+const HOME = [
+  'cosmetic-bottles',
+  'metahuman-marvelous-substance',
+  'cat',
+  'metahuman-niagara-set-dressing',
+  'custom-cloth-solver',
+  'pcg-foliage',
+  'button-device',
+  'metahuman-likeness',
+];
 const TEXT_CARDS = ['blender-unreal-tool', 'ezdraft', 'ezexile', 'ezmidistem'];
 
 const files = readdirSync(`${PROJECTS}/cs`).map((f) => f.replace(/\.md$/, ''));
@@ -51,13 +61,75 @@ const slugs = (page: Page, list: string) =>
     .evaluateAll((as) => as.map((a) => a.getAttribute('href')!.split('/').filter(Boolean).pop()));
 
 test.describe('výběr prací', () => {
-  test('úvodní stránka má prvních 6 prací, /projects/ všech 10 v daném pořadí', async ({ page }) => {
+  test('úvodní stránka má 8 prací, /projects/ všech 12 ve dvou skupinách', async ({ page }) => {
     await page.goto('');
     expect(await slugs(page, '#prace')).toEqual(HOME);
-    await page.goto('projects/');
-    expect(await slugs(page, '[data-project-list]')).toEqual(WORK);
-    await page.goto('en/projects/');
-    expect(await slugs(page, '[data-project-list]')).toEqual(WORK);
+    for (const l of ['', 'en/']) {
+      await page.goto(`${l}projects/`);
+      expect(await slugs(page, '#znacky [data-project-list]')).toEqual(BRANDS);
+      expect(await slugs(page, '#hry [data-project-list]')).toEqual(GAMES);
+      await expect(page.locator('#znacky h2')).toBeVisible();
+      await expect(page.locator('#hry h2')).toBeVisible();
+      // pod hrami odkazy do Labu: pipeline a nástroje
+      const links = await page.locator('[data-pipeline] a:visible').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+      expect(links.sort()).toEqual(
+        [
+          `${BASE}${l}lab/#lab-tools`,
+          `${BASE}${l}projects/anim-retargeting-rigging-skinning/`,
+          `${BASE}${l}projects/snow-master-material/`,
+        ].sort(),
+      );
+    }
+  });
+
+  test('přímý odkaz #hry ukáže jen hry, bez posunu rozvržení; přepínač mění skupinu i adresu', async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as any).__cls = 0;
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries() as any[]) if (!e.hadRecentInput) (window as any).__cls += e.value;
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    const current = page.locator('[data-work-switch] a[aria-current="true"]');
+    await page.goto('projects/#hry');
+    await page.waitForLoadState('load');
+    await expect(page.locator('#hry')).toBeVisible();
+    await expect(page.locator('#znacky')).toBeHidden();
+    await expect(current).toHaveAttribute('data-group', 'hry');
+    // nadpis skupiny je na obrazovce
+    await expect(page.locator('#hry h2')).toBeInViewport();
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => (window as any).__cls), 'posun rozvržení').toBe(0);
+
+    await page.locator('[data-work-switch] a[data-group="znacky"]').click();
+    await expect(page.locator('#znacky')).toBeVisible();
+    await expect(page.locator('#hry')).toBeHidden();
+    expect(new URL(page.url()).hash).toBe('#znacky');
+    // jazyk zachová skupinu
+    await page.locator('[data-lang-switch]').click();
+    expect(new URL(page.url()).pathname + new URL(page.url()).hash).toBe(`${BASE}en/projects/#znacky`);
+    await expect(page.locator('#hry')).toBeHidden();
+
+    await page.locator('[data-work-switch] a[data-group=""]').click();
+    await expect(page.locator('#znacky')).toBeVisible();
+    await expect(page.locator('#hry')).toBeVisible();
+    await expect(current).toHaveCount(1);
+    expect(new URL(page.url()).hash).toBe('');
+    // karty odkryté přepnutím se po dojetí opravdu ukážou
+    await page.locator('#hry .project-card').first().scrollIntoViewIfNeeded();
+    await expect(page.locator('#hry .project-card').first()).toHaveCSS('opacity', '1');
+  });
+
+  test.describe('bez JavaScriptu', () => {
+    test.use({ javaScriptEnabled: false });
+    test('přepínač vede na dvě nadepsané části', async ({ page }) => {
+      await page.goto('projects/#hry');
+      await expect(page.locator('#znacky h2')).toBeVisible();
+      await expect(page.locator('#hry h2')).toBeInViewport();
+      await page.locator('[data-work-switch] a[data-group="znacky"]').click();
+      await expect(page).toHaveURL(/#znacky$/);
+      await expect(page.locator('#znacky h2')).toBeInViewport();
+      await expect(page.locator('#hry h2')).toBeVisible();
+    });
   });
 
   test('ostatní projekty jsou na /lab/, projekty bez obrázku jako textové karty', async ({ page }) => {
@@ -98,7 +170,7 @@ test.describe('úvod', () => {
   test('dostupnost a odkaz na práce; text zůstává v klidové zóně 3D scény', async ({ page }, info) => {
     await page.goto('');
     await expect(page.locator('.hero-availability')).toHaveText(
-      'Volný pro studia i agentury · Jižní Morava / Brno · nejraději na dálku',
+      'Volný pro agentury, grafická i herní studia · Jižní Morava / Brno · nejraději na dálku',
       { useInnerText: true },
     );
     await expect(page.locator('.hero-work')).toHaveAttribute('href', '#prace');
@@ -196,6 +268,17 @@ test.describe('případové studie', () => {
     await expect(tech.locator('.prose')).toBeVisible();
   });
 
+  test('muž s kuší: postup od střihu po hotovou postavu', async ({ page }) => {
+    await page.goto('projects/metahuman-marvelous-substance/');
+    const steps = page.locator('.gallery--steps:visible > li');
+    await expect(steps).toHaveCount(4);
+    await expect(steps.first()).toContainText('Střihy');
+    await expect(steps.last()).toContainText('Hotová postava');
+    await page.goto('projects/cat/');
+    await expect(page.locator('.gallery:visible > li')).toHaveCount(2);
+    await expect(page.locator('.back a:visible')).toHaveAttribute('href', `${BASE}#prace`);
+  });
+
   test('neoficiální práce to o sobě říkají', async ({ page }) => {
     const notes: Record<string, RegExp> = {
       'cosmetic-bottles': /neoficiální koncept.*CHVRCHES.*není nijak spojený/,
@@ -213,6 +296,9 @@ test.describe('co na webu nesmí být', () => {
   test.beforeEach(({}, info) => test.skip(info.project.name !== 'desktop', 'stačí jednou (desktop)'));
 
   const BANNED = [
+    // starý titul (bez her)
+    /grafika pro značky(?! a hry)/i,
+    /graphics for brands(?! and games)/i,
     /marketingov\S+ specialist/i,
     /marketing specialist/i,
     /multidisciplin/i,

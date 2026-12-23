@@ -1,5 +1,5 @@
 ---
-title: "Adjustable Stairs"
+title: "Adjustable stairs"
 description: "A stair generator for 3D scenes, a fit for quick visualizations of spaces."
 did:
   - "Generator in Geometry Nodes"

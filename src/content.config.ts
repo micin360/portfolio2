@@ -1,7 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
-import { projectDisciplines, projectTypes } from './i18n/ui';
+import { projectDisciplines, projectGroups, projectTypes } from './i18n/ui';
 
 // Pages CMS může prázdná pole uložit jako `null` nebo '' – schéma to snese.
 const optText = z
@@ -45,6 +45,11 @@ const projects = defineCollection({
     order: z.number().nullish().transform((v) => v ?? null),
     /** Volitelné – bez data se datum na webu nezobrazí. */
     date: z.coerce.date().nullish().transform((v) => v ?? null),
+    /**
+     * Skupina: `brands` = Značky a reklama, `games` = Hry a real-time. U hlavních prací povinná
+     * (část na /projects/); projekt z Labu s `games` se odkáže pod hrami.
+     */
+    group: z.enum(projectGroups).nullish().transform((v) => v ?? null),
     types: z.array(z.enum(projectTypes)).min(1),
     /** Disciplína (Procedurální, Simulace, Postavy…) – 1–2 na projekt, nepovinné. */
     disciplines: list(z.enum(projectDisciplines)),
@@ -58,7 +63,8 @@ const projects = defineCollection({
     thumbnailPosition: optText,
     /** Obrázek na výšku: na detailu se ukáže celý, bez ořezu. */
     portrait: z.boolean().nullish().transform((v) => v ?? false),
-    gallery: list(z.object({ src: z.string(), thumb: optPath, alt: optText })),
+    /** Galerie; s popisky (`caption`) se ukáže jako očíslovaný postup s obrázky bez ořezu. */
+    gallery: list(z.object({ src: z.string(), thumb: optPath, alt: optText, caption: optText })),
     model: optPath,
     modelAlt: optText,
     /** Videa z YouTube/Vimeo. YouTube Shorts se automaticky zobrazí na výšku. */

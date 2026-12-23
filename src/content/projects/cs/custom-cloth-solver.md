@@ -8,6 +8,7 @@ did:
   - "Materiály a render"
 how: "Bubliny vznikají na povrchu boty a tlačí se na sebe. Simulaci jsem si postavil sám, nepoužil jsem hotovou. Barva se šíří dotykem: od první bubliny přechází na další."
 order: 12
+group: brands
 types: [blender]
 disciplines: [simulation, procedural]
 tools: ["Blender", "Geometry Nodes", "Simulation Zone", "Shader Editor"]

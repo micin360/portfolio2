@@ -1,5 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import type { Lang } from '../i18n/ui';
+import type { Lang, ProjectGroup, UiKey } from '../i18n/ui';
 import { site } from '../site.config';
 
 export type Project = CollectionEntry<'projects'>;
@@ -43,12 +43,26 @@ export async function getProjectPairs(): Promise<ProjectPair[]> {
   ];
 }
 
-/** Hlavní práce v pořadí ze `site.work` a ostatní projekty (Lab) podle `order`. */
-export async function getWork(): Promise<{ main: ProjectPair[]; lab: ProjectPair[] }> {
+/** Skupiny hlavních prací; `id` = kotva na /projects/ (stejná v obou jazycích, dá se poslat jako odkaz). */
+export const WORK_GROUPS = [
+  { id: 'znacky', group: 'brands', key: 'group.brands' },
+  { id: 'hry', group: 'games', key: 'group.games' },
+] as const satisfies readonly { id: string; group: ProjectGroup; key: UiKey }[];
+
+/**
+ * Hlavní práce v pořadí ze `site.work`, výběr na úvodní stránku (`site.home`)
+ * a ostatní projekty (Lab) podle `order`.
+ */
+export async function getWork(): Promise<{ main: ProjectPair[]; home: ProjectPair[]; lab: ProjectPair[] }> {
   const pairs = await getProjectPairs();
   const bySlug = new Map(pairs.map((p) => [projectSlug(p.cs), p]));
+  const pick = (slugs: string[]) => slugs.flatMap((s) => bySlug.get(s) ?? []);
+  const main = pick(site.work);
+  const lost = main.filter((p) => !p.cs.data.group).map((p) => projectSlug(p.cs));
+  if (lost.length) throw new Error(`Hlavní práce bez pole group (brands | games): ${lost.join(', ')}`);
   return {
-    main: site.work.flatMap((s) => bySlug.get(s) ?? []),
+    main,
+    home: pick(site.home),
     lab: pairs.filter((p) => !site.work.includes(projectSlug(p.cs))),
   };
 }

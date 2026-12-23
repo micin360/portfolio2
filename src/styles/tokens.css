@@ -54,6 +54,8 @@
   --motion-enter-lg: 700ms;
   /* nejdelší dráha: jméno v úvodu vyjíždí zpoza masky (M3 extra-long3) */
   --motion-hero: 900ms;
+  /* zaměření v úvodu: rozestup mezi začátky dvou slov (5 slov + výměna za titul = 4,7 s) */
+  --focus-step: 840ms;
   /* ---------- síla (amplituda) efektů – PR #6: vše × 1,15 oproti PR #5 ---------- */
   /* odstup mezi sousedními prvky, které nabíhají spolu (nejvýš 4 kroky); 60 ms × 1,15 */
   --stagger: 69ms;

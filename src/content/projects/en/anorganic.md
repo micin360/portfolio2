@@ -1,5 +1,5 @@
 ---
-title: "Rings and a Prism"
+title: "Rings and a prism"
 description: "An abstract composition of rings, a sphere and a translucent prism that works as a background or a music visual."
 did:
   - "Modelling"

@@ -1,11 +1,13 @@
 ---
-title: "Cat Made of Rays"
-description: "A cat drawn with fine rays, a fit for a music visual or a background."
+title: "Cat made of rays"
+description: "A cat drawn with fine rays, a fit for a brand visual, a music visual or a background."
 did:
   - "Ray system in Geometry Nodes"
+  - "Adapting the rays to the shape of the model"
   - "Three looks of one motif"
-how: "There is a plane in the middle of the cat model and I cast rays from it. Where they hit the model, they adapt to its shape."
+how: "There is a plane in the middle of the cat model and I cast rays from it. Where they hit the model, they adapt to its shape. The same principle gave three images: a stretching cat, a close-up of the head and a version made of dots on a blue background."
 order: 22
+group: brands
 types: [blender]
 disciplines: [procedural]
 tools: ["Blender", "Geometry Nodes"]

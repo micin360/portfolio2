@@ -1,7 +1,8 @@
 ---
 /**
  * Hlavní projekty (/projects/, /en/projects/): velký nadpis s počtem, mřížka karet
- * (site.work) a odkaz na Lab. Obě jazykové verze v DOM, přepíná se na místě.
+ * (site.work) ve dvou skupinách (#znacky, #hry) a odkaz na Lab. Přepínač ukáže jednu skupinu
+ * podle kotvy v adrese; bez JS jsou to odkazy na dvě nadepsané části. Obě jazykové verze v DOM, přepíná se na místě.
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Icon from '../Icon.astro';
@@ -9,13 +10,18 @@ import ProjectCard from '../ProjectCard.astro';
 import T from '../T.astro';
 import type { Lang } from '../../i18n/ui';
 import { biAttrs, biPath, tt } from '../../i18n/bi';
-import { getWork } from '../../lib/projects';
+import { localizePath } from '../../i18n/utils';
+import { LANGS } from '../../i18n/bi';
+import { WORK_GROUPS, getWork, projectSlug } from '../../lib/projects';
 
 interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
-const { main: pairs } = await getWork();
+const { main: pairs, lab } = await getWork();
+const groups = WORK_GROUPS.map((g) => ({ ...g, items: pairs.filter((p) => p.cs.data.group === g.group) }));
+// co z Labu zajímá herní studia (group: games) – odkazy pod skupinou Hry
+const pipeline = lab.filter((p) => p.cs.data.group === 'games');
 ---
 
 <BaseLayout title={tt('projects.title')} description={tt('projects.intro')} page="projects">
@@ -26,19 +32,83 @@ const { main: pairs } = await getWork();
       <sup class="count"><span class="visually-hidden"><T k="projects.count" />: </span>{pairs.length}</sup>
     </h1>
     <p class="muted intro"><T k="projects.intro" /></p>
-  </section>
-
-  <section class="wrap list" aria-labelledby="projects-title">
-    <ul class="grid" role="list" data-project-list>
+    <nav class="switch" {...biAttrs(lang, { 'aria-label': tt('projects.groups') })} data-work-switch>
+      <a class="btn btn--ghost" {...biAttrs(lang, { href: biPath('/projects/') })} data-group="" aria-current="true">
+        <T k="projects.all" />
+      </a>
       {
-        pairs.map((pair, i) => (
-          <li>
-            <ProjectCard pair={pair} lang={lang} index={i} />
-          </li>
+        groups.map((g) => (
+          <a class="btn btn--ghost" href={`#${g.id}`} data-group={g.id}>
+            <T k={g.key} />
+          </a>
         ))
       }
-    </ul>
+    </nav>
+    <script is:inline>
+      // Skupina prací podle kotvy (#znacky, #hry). Inline hned za přepínačem: druhá skupina se
+      // skryje ještě před vykreslením, nic neposkočí. Skrývá CSS podle html[data-work-group].
+      (function () {
+        var root = document.documentElement;
+        var nav = document.querySelector('[data-work-switch]');
+        var links = nav.querySelectorAll('a');
+        function apply() {
+          var id = location.hash.slice(1);
+          var group = '';
+          links.forEach(function (a) {
+            if (id && a.getAttribute('data-group') === id) group = id;
+          });
+          if (group) root.setAttribute('data-work-group', group);
+          else root.removeAttribute('data-work-group');
+          links.forEach(function (a) {
+            if (a.getAttribute('data-group') === group) a.setAttribute('aria-current', 'true');
+            else a.removeAttribute('aria-current');
+          });
+        }
+        nav.addEventListener('click', function (e) {
+          var a = e.target.closest('a');
+          if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          var group = a.getAttribute('data-group');
+          history.replaceState(history.state, '', location.pathname + location.search + (group ? '#' + group : ''));
+          apply();
+        });
+        addEventListener('hashchange', apply);
+        apply();
+      })();
+    </script>
   </section>
+
+  {
+    groups.map((g, gi) => (
+      <section class="wrap group" id={g.id} aria-labelledby={`${g.id}-title`}>
+        <h2 id={`${g.id}-title`}><T k={g.key} /></h2>
+        <ul class="grid" role="list" data-project-list={g.id}>
+          {g.items.map((pair, i) => (
+            <li>
+              <ProjectCard pair={pair} lang={lang} index={gi ? 99 : i} />
+            </li>
+          ))}
+        </ul>
+        {g.group === 'games' && (
+          <div class="pipeline" data-pipeline>
+            <h3><T k="projects.pipeline" /></h3>
+            {LANGS.map((l) => (
+              <ul role="list" data-l={l}>
+                {pipeline.map((p) => (
+                  <li>
+                    <a class="btn btn--ghost" href={localizePath(l, `/projects/${projectSlug(p.cs)}/`)}>{p[l].data.title}</a>
+                  </li>
+                ))}
+                <li>
+                  <a class="btn btn--ghost" href={`${localizePath(l, '/lab/')}#lab-tools`}>{tt('lab.tools')[l]}</a>
+                </li>
+              </ul>
+            ))}
+          </div>
+        )}
+      </section>
+    ))
+  }
 
   <section class="wrap lab" aria-labelledby="projects-lab-title">
     <div class="lab-text">
@@ -84,8 +154,50 @@ const { main: pairs } = await getWork();
     font-size: clamp(1.125rem, 1.5vw, 1.375rem);
   }
 
-  .list {
-    padding-bottom: clamp(4rem, 10vw, 9rem);
+  .switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 2rem;
+  }
+
+  .switch a[aria-current='true'] {
+    --_bg: var(--color-text);
+    --_fg: var(--color-bg);
+    --_layer: var(--color-bg);
+    box-shadow: none;
+  }
+
+  /* přepínač: ukázat jen vybranou skupinu (html[data-work-group] nastaví inline skript) */
+  :global(html[data-work-group='znacky']) #hry,
+  :global(html[data-work-group='hry']) #znacky {
+    display: none;
+  }
+
+  .group {
+    padding-bottom: clamp(4rem, 9vw, 8rem);
+  }
+
+  .group > h2 {
+    margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+    font-size: var(--fs-h2);
+    letter-spacing: -0.045em;
+  }
+
+  .pipeline {
+    display: grid;
+    gap: 1rem;
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .pipeline h3 {
+    font-size: var(--fs-h3);
+  }
+
+  .pipeline ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
   }
 
   .grid {

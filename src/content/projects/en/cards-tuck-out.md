@@ -1,5 +1,5 @@
 ---
-title: "Flying Cards"
+title: "Flying cards"
 description: "An animation of playing cards rearranging into a grid, a fit for presenting a set of products."
 did:
   - "Animation in Geometry Nodes"

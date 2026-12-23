@@ -47,6 +47,11 @@ for (const line of ['primary', 'accent']) {
   for (const fg of ['text', 'text-2']) pairs.push([fg, `spline-${line}`, TEXT]);
 }
 
+// Zaměření v úvodu („Dělám …“, ≥ 24 px): modrá i bílá nad nejsilnějším místem modré záře
+// pod textem (statický fallback v ModelSlot.astro 0,28; záře 3D scény je slabší, 0,2).
+colors['hero-glow'] = mix(colors.primary, colors.surface, 0.28);
+pairs.push(['primary', 'hero-glow', LARGE], ['text', 'hero-glow', TEXT]);
+
 let failed = 0;
 for (const [fg, bg, min] of pairs) {
   if (!colors[fg] || !colors[bg]) {
