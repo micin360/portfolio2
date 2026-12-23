@@ -6,7 +6,8 @@ did:
   - "Sculpted details in Blender"
   - "Textures in Substance Painter"
   - "MetaHuman character"
-how: "I put the outfit together from patterns in Marvelous Designer, much like real clothes are sewn. I sculpted the details in Blender and made the textures in Substance Painter. The character comes from the MetaHuman editor. Below is the process from the patterns to the finished character."
+  - "Crossbow rigging"
+how: "I put the outfit together from patterns in Marvelous Designer, much like real clothes are sewn. I sculpted the details in Blender and made the textures in Substance Painter. The character comes from the MetaHuman editor. I rigged the crossbow in Blender: its skeleton and movement are my work. Below is the process from the patterns to the finished character."
 order: 5
 group: games
 types: [unreal]
@@ -27,7 +28,7 @@ gallery:
   - src: /images/projects/metahuman-marvelous-substance-4.webp
     thumb: /images/projects/metahuman-marvelous-substance-4-thumb.webp
     alt: "Rig and wireframe of a crossbow in Blender"
-    caption: "The crossbow with its rig in Blender"
+    caption: "Crossbow rigging: skeleton and wireframe in Blender"
   - src: /images/projects/metahuman-marvelous-substance-5.webp
     thumb: /images/projects/metahuman-marvelous-substance-5-thumb.webp
     alt: "Finished character in a waistcoat, striped trousers and tall boots"

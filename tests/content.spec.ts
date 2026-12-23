@@ -274,7 +274,10 @@ test.describe('případové studie', () => {
     await expect(steps).toHaveCount(4);
     await expect(steps.first()).toContainText('Střihy');
     await expect(steps.last()).toContainText('Hotová postava');
+    await expect(steps.filter({ hasText: 'Rigging kuše' }).locator('img')).toHaveCount(1);
+    await expect(page.locator('main')).toContainText('Kuši jsem narigoval');
     await page.goto('projects/cat/');
+    await expect(page.locator('main')).toContainText('Modelování podle referencí');
     await expect(page.locator('.gallery:visible > li')).toHaveCount(2);
     await expect(page.locator('.back a:visible')).toHaveAttribute('href', `${BASE}#prace`);
   });

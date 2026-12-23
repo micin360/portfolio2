@@ -6,7 +6,8 @@ did:
   - "Sculpting detailů v Blenderu"
   - "Textury v Substance Painteru"
   - "Postava v MetaHuman"
-how: "Oblečení jsem v Marvelous Designeru složil ze střihů, podobně jako se šije skutečné. Detaily jsem vysochal v Blenderu a textury udělal v Substance Painteru. Postava vznikla v editoru MetaHuman. Níže je postup od střihu po hotovou postavu."
+  - "Rigging kuše"
+how: "Oblečení jsem v Marvelous Designeru složil ze střihů, podobně jako se šije skutečné. Detaily jsem vysochal v Blenderu a textury udělal v Substance Painteru. Postava vznikla v editoru MetaHuman. Kuši jsem narigoval v Blenderu: kostra i její pohyb jsou moje práce. Níže je postup od střihu po hotovou postavu."
 order: 5
 group: games
 types: [unreal]
@@ -27,7 +28,7 @@ gallery:
   - src: /images/projects/metahuman-marvelous-substance-4.webp
     thumb: /images/projects/metahuman-marvelous-substance-4-thumb.webp
     alt: "Kostra a drátěný model kuše v Blenderu"
-    caption: "Kuše s kostrou v Blenderu"
+    caption: "Rigging kuše: kostra a drátěný model v Blenderu"
   - src: /images/projects/metahuman-marvelous-substance-5.webp
     thumb: /images/projects/metahuman-marvelous-substance-5-thumb.webp
     alt: "Hotová postava ve vestě, pruhovaných kalhotách a vysokých botách"
