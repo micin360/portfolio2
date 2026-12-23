@@ -5,6 +5,7 @@
  *   - nikde zakázaná slova, starý titul ani zástupné obrázky
  *   - koncepty (draft: true) se nesestaví ani neodkazují, /lab/3d/ se neodkazuje
  *   - úvod drží text dole pod tváří, výzva v kontaktu je v klidové zóně 3D scény, etiketa lahvičky je v kartě celá
+ *   - blok o AI agentech, stránka EZDraft a mapa webu jsou v tests/ezdraft.spec.ts
  *   - tlačítko CV jen se site.cv === true
  */
 import { test, expect, type Page } from '@playwright/test';
@@ -51,6 +52,7 @@ const PATHS = ['', 'en/'].flatMap((l) => [
   l,
   `${l}projects/`,
   `${l}lab/`,
+  `${l}ezdraft/`,
   ...PUBLISHED.map((s) => `${l}projects/${s}/`),
 ]);
 

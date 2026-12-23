@@ -16,6 +16,7 @@ tohoto webu jsou vlastní a udržují se tady.
 | `/portfolio2/`, `/portfolio2/en/` | úvodní stránka (sekce níže) |
 | `/portfolio2/projects/` | 12 hlavních prací ve dvou skupinách a odkaz na Lab; přímé odkazy `/projects/#znacky` (Značky a reklama) a `/projects/#hry` (Hry a real-time) |
 | `/portfolio2/lab/` | cvičení, techniky a nástroje (vše, co není mezi hlavními pracemi) |
+| `/portfolio2/ezdraft/` | EZDraft: co umí, kam míří a jak ho Martin řídí s AI agenty; texty v `src/content/ezdraft/{cs,en}.yml` |
 | `/portfolio2/projects/<slug>/` | krátká případová studie (co to je, co jsem dělal, jak, technický postup, nástroje, videa, galerie) |
 
 Sekce úvodní stránky v pořadí (`src/lib/nav.ts`, komponenta `src/components/pages/HomePage.astro`):
@@ -29,10 +30,14 @@ Sekce úvodní stránky v pořadí (`src/lib/nav.ts`, komponenta `src/components
    YouTube se načte až po kliknutí.
 4. **`#prace`** – 8 prací jako velké karty, střídavě značky a hry + odkaz na všechny projekty
    (výběr a pořadí v `src/site.config.ts` → `home`; všechny hlavní práce jsou ve `work`).
-5. **`#dovednosti`** – 3D objekt (místo `feature`) a dovednosti podle toho, co klient dostane,
+5. **`#agenti`** – krátký blok o řízení AI agentů s odkazem na `/ezdraft/` (`src/components/AgentsBlock.astro`,
+   texty `agents.*` v `src/i18n/ui.ts`; není v menu).
+6. **`#dovednosti`** – 3D objekt (místo `feature`) a dovednosti podle toho, co klient dostane,
    s odkazy na práce, které je dokládají; pod nimi zkušenosti.
-6. **`#kontakt`** – spolupráce (forma, místo, nástup) a velká výzva ke kontaktu s interaktivní 3D scénou (místo `hero`, dřív v úvodu) a běžícím pásem.
-7. Patička – e-mail, stránky, sítě (`src/content/site/contact.yml` + GitHub).
+7. **`#kontakt`** – spolupráce (forma, místo, nástup) a velká výzva ke kontaktu s interaktivní 3D scénou (místo `hero`, dřív v úvodu) a běžícím pásem.
+8. Patička – e-mail, stránky, sítě (`src/content/site/contact.yml` + GitHub).
+
+Mapa webu `/portfolio2/sitemap.xml` vzniká při sestavení (`src/pages/sitemap.xml.ts`), nová stránka = řádek v `PAGES`.
 
 Lišta: jméno (na úvod), přepínač CZ/EN, „Napište mi“ (e-mail), Menu (celoobrazovkové
 menu v `<dialog>`; bez JS odkaz na navigaci v patičce).

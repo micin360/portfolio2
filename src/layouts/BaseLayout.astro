@@ -155,6 +155,7 @@ for (const l of LANGS) {
           <link rel="alternate" hreflang={l} href={new URL(altUrls[l], Astro.site)} />
         ))
     }
+    <link rel="sitemap" type="application/xml" href={withBase('/sitemap.xml')} />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={fullTitle[lang]} />
     <meta property="og:description" content={description[lang]} />

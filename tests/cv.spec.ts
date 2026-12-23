@@ -15,13 +15,13 @@ const VARIANTS = [
     path: 'cv/',
     prefix: '',
     file: 'martin-luskac-cv.pdf',
-    order: ['Martin Luskač', '3D, motion a grafika pro značky a hry', EMAIL, 'Jižní Morava / Brno', 'Profil', 'Vybrané práce', 'Kosmetické lahvičky', 'Muž s kuší', 'rigging kuše', 'Kočka z paprsků', 'model podle referencí', 'Bota z bublin', 'OP-1 – produktový render', 'Muž s pochodní', 'Dovednosti', 'Zkušenosti', 'Volná noha', 'Výpravčí', 'Správa železnic', 'DATART', 'Vzdělání', 'Osmileté gymnázium s maturitou, 2007–2016', 'Angličtina B2', 'Spolupráce'],
+    order: ['Martin Luskač', '3D, motion a grafika pro značky a hry', EMAIL, 'Jižní Morava / Brno', 'Profil', 'Vybrané práce', 'Kosmetické lahvičky', 'Muž s kuší', 'rigging kuše', 'Kočka z paprsků', 'model podle referencí', 'Bota z bublin', 'OP-1 – produktový render', 'Muž s pochodní', 'Dovednosti', 'Řízení AI agentů: návrh vlastních nástrojů, zadání, zkoušení', 'Zkušenosti', 'Volná noha', 'Výpravčí', 'Správa železnic', 'DATART', 'Vzdělání', 'Osmileté gymnázium s maturitou, 2007–2016', 'Angličtina B2', 'Spolupráce'],
   },
   {
     path: 'en/cv/',
     prefix: 'en/',
     file: 'martin-luskac-cv-en.pdf',
-    order: ['Martin Luskač', '3D, motion and graphics for brands and games', EMAIL, 'Jižní Morava / Brno', 'Profile', 'Selected work', 'Cosmetic bottles', 'Man with a crossbow', 'crossbow rigging', 'Cat made of rays', 'model made from references', 'Bubble shoe', 'OP-1 – product render', 'Man with a torch', 'Skills', 'Experience', 'Freelance', 'Train dispatcher', 'Správa železnic', 'DATART', 'Education', 'Eight-year grammar school', 'English B2', 'Working together'],
+    order: ['Martin Luskač', '3D, motion and graphics for brands and games', EMAIL, 'Jižní Morava / Brno', 'Profile', 'Selected work', 'Cosmetic bottles', 'Man with a crossbow', 'crossbow rigging', 'Cat made of rays', 'model made from references', 'Bubble shoe', 'OP-1 – product render', 'Man with a torch', 'Skills', 'AI agent direction: designing my own tools, briefing, testing', 'Experience', 'Freelance', 'Train dispatcher', 'Správa železnic', 'DATART', 'Education', 'Eight-year grammar school', 'English B2', 'Working together'],
   },
 ];
 

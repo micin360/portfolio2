@@ -132,4 +132,34 @@ const site = defineCollection({
   }),
 });
 
-export const collections = { projects, about, site };
+/** Stránka /ezdraft/: src/content/ezdraft/cs.yml a en.yml (stejné klíče). */
+const titled = { title: z.string(), text: z.string() };
+const link = z.object({ label: z.string(), url: z.url() });
+const ezdraft = defineCollection({
+  loader: glob({ pattern: '{cs,en}.yml', base: './src/content/ezdraft' }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    status: z.string(),
+    lead: z.string(),
+    intro: z.string(),
+    /** nápis v zástupném místě pro ukázku aplikace */
+    demo: z.string(),
+    why: z.object(titled),
+    today: z.object({ title: z.string(), items: z.array(z.string()), gamesTitle: z.string(), games: z.string() }),
+    /** plán, ne hotové funkce – na stránce oddělený štítkem `tag` */
+    plan: z.object({ title: z.string(), tag: z.string(), items: z.array(z.string()) }),
+    process: z.object({
+      ...titled,
+      back: z.string(),
+      steps: z.array(z.object({ name: z.string(), text: z.string() })).length(5),
+    }),
+    stops: z.object({
+      title: z.string(),
+      items: z.array(z.object({ name: z.string(), text: z.string(), link: link.optional() })),
+    }),
+    repo: z.object({ ...titled, label: z.string(), url: z.url() }),
+  }),
+});
+
+export const collections = { projects, about, site, ezdraft };

@@ -1,0 +1,67 @@
+# Texts of /en/ezdraft/ (same keys as cs.yml, see the rules there).
+title: "EZDraft"
+description: "EZDraft is a script editor for film and games. It is in development and not released yet. AI agents program it, Martin Luskač sets the direction and tests the result."
+status: "In development, not released yet"
+lead: "A script editor for film and games."
+intro: "I don’t write or read the code, AI agents program it. I set the direction, test whether the app works and decide what comes next."
+demo: "A preview of the app is being prepared"
+why:
+  title: "Why I am making it"
+  text: "I wanted a free alternative to screenwriting programs. The ones I found don’t look or respond the way I would like, and none of them has all the features I need in one place."
+today:
+  title: "What it can do today"
+  items:
+    - "Script writing with page breaks"
+    - "Beat Board"
+    - "Character and location bible"
+    - "Scene breakdown"
+    - "Research with citations"
+    - "Revisions and locked pages"
+    - "Import and export: PDF, Final Draft, Fountain, Word, plain text"
+    - "Several people working together"
+  gamesTitle: "For games"
+  games: "GAMEPLAY and CINEMATIC scene headings and a video game structure template."
+plan:
+  title: "Where it is heading"
+  tag: "A plan, not finished yet"
+  items:
+    - "Game scripts where the story branches depending on the player"
+    - "Stories for Dungeons & Dragons, which is a hobby of mine"
+    - "Building a story from connected nodes right next to the script"
+process:
+  title: "How I direct the traffic"
+  text: "Every change runs on the same line. When something is off, it takes the siding back to the agents."
+  back: "Something off? Back to the agents"
+  steps:
+    - name: "Brief"
+      text: "I set the direction and what counts as done."
+    - name: "Agents at work"
+      text: "AI agents write the code."
+    - name: "Checks"
+      text: "Automated tests check the change."
+    - name: "Trial run"
+      text: "I test whether the app works. When something is off, the change goes back to the agents."
+    - name: "Merge"
+      text: "What works becomes part of the app."
+stops:
+  title: "When I stopped the traffic"
+  items:
+    - name: "Saving"
+      text: "On a new computer the app did not save a single file. I ran into it while trying the app myself. The agents tracked down the cause and fixed it."
+      link:
+        label: "Bug report on GitHub"
+        url: https://github.com/micin360/EZDraft/issues/295
+    - name: "Needless work"
+      text: "The agents were planning conversions between versions even though the app has not been released yet. I stopped the work and put it off until after the release."
+    - name: "Double checking"
+      text: "I noticed that the whole test suite was running twice. Now it runs once."
+      link:
+        label: "The change on GitHub"
+        url: https://github.com/micin360/EZDraft/pull/437
+    - name: "A private tool for a game"
+      text: "AI does the calculations, the backend and the bug hunting in it. It compares the results with a proven program. The tests passed, but I decided it is done only when the whole workflow can be completed in it from start to finish."
+repo:
+  title: "Source code"
+  text: "You can follow the development of EZDraft in a public repository."
+  label: "EZDraft on GitHub"
+  url: https://github.com/micin360/EZDraft
