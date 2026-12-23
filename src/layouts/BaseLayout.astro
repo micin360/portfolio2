@@ -77,6 +77,64 @@ for (const l of LANGS) {
         }
       })();
     </script>
+    {
+      page === 'home' && (
+        <script is:inline>
+          // 3D místa (ModelSlot.astro): rozhodnout ještě před prvním vykreslením, jestli 3D
+          // poběží. Když ano (html.will-3d), místo je jen klidná plocha a scéna do ní naběhne –
+          // ozdobný statický fallback se vůbec neukáže (jinak by problikl, než scéna naběhne).
+          // Stejný test jako src/three/index.ts: WebGL 2 s grafickou kartou (softwarové jen s ?3d=software).
+          (function () {
+            var d = document.documentElement;
+            var p = null;
+            try {
+              p = new URLSearchParams(location.search).get('3d');
+            } catch (e) {}
+            if (p === 'off') return;
+            var soft = /swiftshader|llvmpipe|softpipe|software|basic render|warp/i;
+            function probe(strict) {
+              try {
+                return document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: strict });
+              } catch (e) {
+                return null;
+              }
+            }
+            function release(gl) {
+              var x = gl.getExtension('WEBGL_lose_context');
+              if (x) x.loseContext();
+            }
+            var ok = false;
+            var gl = probe(true);
+            if (gl) {
+              var r = '';
+              try {
+                r = String(gl.getParameter(gl.RENDERER) || '');
+                if (!r || /webkit webgl/i.test(r)) {
+                  var i = gl.getExtension('WEBGL_debug_renderer_info');
+                  if (i) r = String(gl.getParameter(i.UNMASKED_RENDERER_WEBGL) || '');
+                }
+              } catch (e) {}
+              ok = !soft.test(r) || p === 'software';
+              release(gl);
+            } else if (p === 'software') {
+              gl = probe(false);
+              if (gl) {
+                ok = true;
+                release(gl);
+              }
+            }
+            if (!ok) return;
+            d.classList.add('will-3d');
+            // pojistka: skript 3D míst vůbec nedoběhl (žádné místo nemá stav) → ukázat fallback
+            addEventListener('load', function () {
+              setTimeout(function () {
+                if (!document.querySelector('[data-model-slot][data-slot-state]')) d.classList.remove('will-3d');
+              }, 8000);
+            });
+          })();
+        </script>
+      )
+    }
     <!-- písmo stahovat hned (ne až po zpracování CSS) – bez přeskočení písma -->
     <link rel="preload" href={fontLatin} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={fontLatinExt} as="font" type="font/woff2" crossorigin />

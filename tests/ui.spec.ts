@@ -944,6 +944,129 @@ test.describe('3D místa', () => {
 });
 
 /* ------------------------------------------------------------------ */
+/* 3D bez probliknutí ozdobného fallbacku                              */
+/* ------------------------------------------------------------------ */
+
+interface FallbackWatch {
+  bad: string[];
+  first: Record<string, number>;
+  last: Record<string, number>;
+  shifts: number;
+}
+
+/**
+ * Od prvního snímku (rAF ještě před DOMContentLoaded) sleduje ozdobný fallback 3D míst:
+ * `first` = jeho viditelnost v prvním snímku, kdy místo existuje; `bad` = snímky, kdy byl
+ * vidět, ačkoli 3D má poběžet (html.will-3d) a místo není unsupported / off / late.
+ */
+async function watchFallback(page: Page) {
+  await page.addInitScript(() => {
+    const w: FallbackWatch = { bad: [], first: {}, last: {}, shifts: 0 };
+    (window as unknown as { __fb: FallbackWatch }).__fb = w;
+    new PerformanceObserver((l) => {
+      for (const e of l.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) {
+        if (!e.hadRecentInput) w.shifts += e.value;
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
+    const loop = () => {
+      const will3d = document.documentElement.classList.contains('will-3d');
+      for (const s of document.querySelectorAll<HTMLElement>('[data-model-slot]')) {
+        const f = s.querySelector('.model-fallback');
+        if (!f) continue;
+        const cs = getComputedStyle(f);
+        const shown = cs.visibility === 'hidden' || cs.display === 'none' ? 0 : Number(cs.opacity);
+        const name = s.dataset.modelSlot!;
+        const st = s.dataset.slotState ?? '';
+        if (!(name in w.first)) w.first[name] = shown;
+        w.last[name] = shown;
+        const allowed = st === 'unsupported' || st === 'off' || 'late' in s.dataset;
+        if (will3d && !allowed && shown > 0.01 && w.bad.length < 20) w.bad.push(`${name} [${st || '—'}] opacity ${shown}`);
+      }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  });
+}
+
+const fb = (page: Page) => page.evaluate(() => (window as unknown as { __fb: FallbackWatch }).__fb);
+
+test.describe('3D bez probliknutí fallbacku', () => {
+  test('3D poběží (?3d=software): fallback nikdy vidět, scéna naběhne do klidné plochy, CLS 0', async ({ page }) => {
+    test.setTimeout(150_000);
+    const errors = collectErrors(page);
+    await blockExternal(page);
+    await watchFallback(page);
+    await page.goto('?3d=software');
+    await expect(page.locator('html')).toHaveClass(/\bwill-3d\b/);
+    const hero = page.locator('[data-model-slot="hero"]');
+    await expect(hero).toHaveAttribute('data-slot-state', /placeholder|model/, { timeout: 60_000 });
+    await expect.poll(() => hero.locator('canvas').evaluate((c) => Number(getComputedStyle(c).opacity)), { timeout: 10_000 }).toBeGreaterThan(0.99);
+    // místa níž: i při posunu k nim fallback neproblikne
+    for (const name of ['feature', 'outro']) {
+      const el = page.locator(`[data-model-slot="${name}"]`);
+      await el.scrollIntoViewIfNeeded();
+      await expect(el).toHaveAttribute('data-slot-state', /placeholder|model/, { timeout: 60_000 });
+    }
+    const w = await fb(page);
+    const late = await page.locator('[data-model-slot][data-late]').count();
+    if (late) test.info().annotations.push({ type: 'pozor', description: `scéna nenaběhla do 8 s u ${late} míst (pomalé softwarové WebGL v CI)` });
+    expect(w.bad, 'ozdobný fallback byl vidět, ačkoli 3D běží').toEqual([]);
+    expect(w.first.hero, 'v prvním snímku má být jen klidná plocha').toBe(0);
+    expect(w.shifts, 'posun rozvržení').toBe(0);
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+
+  const noThreeCases = [
+    { name: 'bez WebGL', path: '', noWebGL: true },
+    { name: 'softwarové WebGL bez přepínače', path: '', noWebGL: false },
+    { name: '?3d=off', path: '?3d=off', noWebGL: false },
+  ];
+  for (const c of noThreeCases) {
+    test(`${c.name}: ozdobný fallback je vidět od prvního snímku`, async ({ page }) => {
+      const errors = collectErrors(page);
+      await blockExternal(page);
+      if (c.noWebGL) await disableWebGL(page);
+      await watchFallback(page);
+      await page.goto(c.path);
+      await page.waitForLoadState('load');
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => document.documentElement.classList.contains('will-3d'))).toBe(false);
+      const w = await fb(page);
+      for (const name of Object.keys(SLOTS)) {
+        expect(w.first[name], `${name}: fallback v prvním snímku`).toBe(1);
+        expect(w.last[name], `${name}: fallback zmizel`).toBe(1);
+      }
+      expect(w.shifts).toBe(0);
+      expect(errors, errors.join('\n')).toEqual([]);
+    });
+  }
+
+  test('3D mělo poběžet, ale modul vrátí unsupported: fallback se měkce ukáže', async ({ page }) => {
+    await blockExternal(page);
+    // WebGL jde jen během parsování (inline test v <head>), 3D modul (běží po něm) ho už nedostane
+    await page.addInitScript(() => {
+      const proto = HTMLCanvasElement.prototype as unknown as { getContext: (...a: unknown[]) => unknown };
+      const orig = proto.getContext;
+      proto.getContext = function (this: HTMLCanvasElement, type: unknown, ...rest: unknown[]) {
+        if (/webgl/i.test(String(type)) && document.readyState !== 'loading') return null;
+        return orig.call(this, type, ...rest);
+      };
+    });
+    await watchFallback(page);
+    await page.goto('?3d=software');
+    await expect(page.locator('html')).toHaveClass(/\bwill-3d\b/);
+    const hero = page.locator('[data-model-slot="hero"]');
+    await expect(hero).toHaveAttribute('data-slot-state', 'unsupported', { timeout: 20_000 });
+    await expect
+      .poll(() => hero.locator('.model-fallback').evaluate((f) => Number(getComputedStyle(f).opacity)), { timeout: 5_000 })
+      .toBe(1);
+    const w = await fb(page);
+    expect(w.first.hero, 'před rozhodnutím modulu jen klidná plocha').toBe(0);
+    expect(w.bad).toEqual([]);
+  });
+});
+
+/* ------------------------------------------------------------------ */
 /* 8. Detail projektu, výpis, odkazy                                   */
 /* ------------------------------------------------------------------ */
 
