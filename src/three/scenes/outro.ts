@@ -52,7 +52,7 @@ export function createOutro(kit: SlotKit): SlotScene {
   pebbleMaterial.roughness = 0.36;
   pebbleMaterial.clearcoat = 0.7;
   pebbleMaterial.clearcoatRoughness = 0.12;
-  pebbleMaterial.sheen = 0.6;
+  pebbleMaterial.sheen = quality.software ? 0 : 0.6;
   const pebble = new Mesh(
     createSuperellipsoid(0.95, 0.74, 0.86, 2.8, seg(quality, 128, 48), seg(quality, 96, 32)),
     pebbleMaterial,

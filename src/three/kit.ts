@@ -41,9 +41,16 @@ export interface Quality {
   readonly detail: number;
   /** Dotykové zařízení bez myši. */
   readonly coarse: boolean;
+  /**
+   * WebGL běží softwarově (bez GPU, např. vypnutá akcelerace nebo headless prohlížeč):
+   * bez MSAA a transmise, jednodušší shadery, DPR ≤ 1 a nejvýš 30 snímků za sekundu.
+   */
+  readonly software: boolean;
+  /** Nejkratší interval mezi snímky v ms (0 = podle displeje). */
+  readonly frameInterval: number;
 }
 
-export function detectQuality(): Quality {
+export function detectQuality(software = false): Quality {
   const nav = navigator as Navigator & {
     deviceMemory?: number;
     connection?: { saveData?: boolean };
@@ -52,13 +59,15 @@ export function detectQuality(): Quality {
   const cores = nav.hardwareConcurrency || 4;
   const memory = nav.deviceMemory ?? 8;
   const saveData = nav.connection?.saveData === true;
-  const low = cores <= 4 || memory <= 3 || saveData;
+  const low = software || cores <= 4 || memory <= 3 || saveData;
   return {
     tier: low ? 'low' : 'high',
-    maxDpr: low ? 1.25 : coarse ? 1.6 : 2,
-    minDpr: low ? 0.75 : 1,
-    detail: low ? 0.6 : 1,
+    maxDpr: software ? 1 : low ? 1.25 : coarse ? 1.6 : 2,
+    minDpr: software ? 0.5 : low ? 0.75 : 1,
+    detail: software ? 0.45 : low ? 0.6 : 1,
     coarse,
+    software,
+    frameInterval: software ? 1000 / 30 : 0,
   };
 }
 
@@ -84,6 +93,19 @@ export type MaterialKind = 'glass' | 'chrome' | 'satin' | 'matte' | 'glow' | 'ac
 export function createMaterial(kind: MaterialKind, quality: Quality): MeshPhysicalMaterial {
   switch (kind) {
     case 'glass': {
+      if (quality.software) {
+        // bez transmise (ušetří celý průchod scény navíc): průhledné sklo s lakem a odlesky
+        return new MeshPhysicalMaterial({
+          color: '#cfe6ff',
+          metalness: 0,
+          roughness: 0.05,
+          clearcoat: 1,
+          clearcoatRoughness: 0.04,
+          transparent: true,
+          opacity: 0.38,
+          depthWrite: false,
+        });
+      }
       const m = new MeshPhysicalMaterial({
         color: 0xffffff,
         metalness: 0,
@@ -120,7 +142,7 @@ export function createMaterial(kind: MaterialKind, quality: Quality): MeshPhysic
         color: '#dfe4ec',
         metalness: 0,
         roughness: 0.62,
-        sheen: 0.35,
+        sheen: quality.software ? 0 : 0.35,
         sheenRoughness: 0.6,
         sheenColor: new Color('#bcd2ee'),
       });

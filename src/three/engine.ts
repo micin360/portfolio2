@@ -158,9 +158,18 @@ class PointerTracker {
   }
 }
 
-export async function createSlot(container: HTMLElement, options: MountOptions): Promise<SlotHandle | null> {
+export interface EngineEnvironment {
+  /** WebGL běží softwarově (zjištěno při zkušebním kontextu v index.ts). */
+  software: boolean;
+}
+
+export async function createSlot(
+  container: HTMLElement,
+  options: MountOptions,
+  environment: EngineEnvironment = { software: false },
+): Promise<SlotHandle | null> {
   const slotName = options.slot;
-  const quality: Quality = detectQuality();
+  const quality: Quality = detectQuality(environment.software);
   const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
 
   const canvas = document.createElement('canvas');
@@ -180,7 +189,7 @@ export async function createSlot(container: HTMLElement, options: MountOptions):
   try {
     renderer = new WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: !quality.software,
       alpha: false,
       stencil: false,
       powerPreference: 'high-performance',
@@ -372,11 +381,11 @@ export async function createSlot(container: HTMLElement, options: MountOptions):
       ema = ema * 0.9 + Math.min(ms, 100) * 0.1;
       if (++sampled < 45) return;
       sampled = 0;
-      if (ema > 25 && dpr > minDpr) {
+      if (ema > Math.max(25, quality.frameInterval * 1.4) && dpr > minDpr) {
         dpr = Math.max(minDpr, dpr - 0.25);
         applySize();
         goodWindows = 0;
-      } else if (ema < 14.5 && dpr < maxDpr && raises < 2) {
+      } else if (ema < Math.max(14.5, quality.frameInterval * 1.05) && dpr < maxDpr && raises < 2) {
         if (++goodWindows >= 4) {
           dpr = Math.min(maxDpr, dpr + 0.25);
           applySize();
@@ -390,6 +399,7 @@ export async function createSlot(container: HTMLElement, options: MountOptions):
       raf = 0;
       if (!shouldRun()) return;
       raf = requestAnimationFrame(tick);
+      if (quality.frameInterval && now - last < quality.frameInterval - 2) return; // strop snímků
       const ms = now - last;
       last = now;
       const dt = clamp(ms / 1000, 0, 1 / 20);

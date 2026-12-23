@@ -19,18 +19,26 @@ const STATE_ATTR = 'data-slot-state';
 
 /** Poslední (nebo právě vznikající) instance na kontejneru – kvůli opakovanému mountSlot. */
 const queues = new WeakMap<HTMLElement, Promise<SlotHandle | null>>();
-let webglAvailable: boolean | undefined;
+type WebGLSupport = 'gpu' | 'software' | 'none';
+let webglSupport: WebGLSupport | undefined;
 
-function detectWebGL2(): boolean {
-  try {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2');
-    if (!gl) return false;
-    gl.getExtension('WEBGL_lose_context')?.loseContext(); // zkušební kontext hned uvolnit
-    return true;
-  } catch {
-    return false;
-  }
+/**
+ * Zkušební kontext WebGL 2. S `failIfMajorPerformanceCaveat` ho prohlížeč odmítne, když by
+ * kreslil softwarově (bez GPU) – pak scény poběží v úsporném režimu.
+ */
+function detectWebGL2(): WebGLSupport {
+  const probe = (strict: boolean): boolean => {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: strict });
+      if (!gl) return false;
+      gl.getExtension('WEBGL_lose_context')?.loseContext(); // zkušební kontext hned uvolnit
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  if (probe(true)) return 'gpu';
+  return probe(false) ? 'software' : 'none';
 }
 
 function unsupported(container: HTMLElement, reason: string, detail?: unknown): null {
@@ -53,8 +61,8 @@ async function mountNow(
   container.querySelectorAll('canvas[data-slot-canvas]').forEach((c) => c.remove());
   container.setAttribute(STATE_ATTR, 'loading');
 
-  if (webglAvailable === undefined) webglAvailable = detectWebGL2();
-  if (!webglAvailable) return unsupported(container, 'WebGL 2 není k dispozici, zůstává statický obsah.');
+  if (webglSupport === undefined) webglSupport = detectWebGL2();
+  if (webglSupport === 'none') return unsupported(container, 'WebGL 2 není k dispozici, zůstává statický obsah.');
 
   let engine: typeof import('./engine');
   try {
@@ -63,7 +71,7 @@ async function mountNow(
     return unsupported(container, '3D modul se nepodařilo načíst, zůstává statický obsah.', err);
   }
   try {
-    const handle = await engine.createSlot(container, options);
+    const handle = await engine.createSlot(container, options, { software: webglSupport === 'software' });
     return handle ?? unsupported(container, 'WebGL nejde spustit, zůstává statický obsah.');
   } catch (err) {
     return unsupported(container, '3D scénu se nepodařilo spustit, zůstává statický obsah.', err);
