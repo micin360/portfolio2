@@ -5,10 +5,12 @@
  * - Rozměry určuje CSS rodiče (kontejner vyplní 100 % × 100 %) – nic neposkočí.
  * - Pod canvasem je statický fallback v barvách majitele: vidět bez JS,
  *   bez WebGL, s omezeným pohybem i než se scéna načte.
- * - 3D modul (src/three/index.ts, `mountSlot`) se načte líně, až když se místo
- *   blíží viewportu. Modul sám vloží <canvas aria-hidden="true"> a na kontejner
- *   zapisuje `data-slot-state` (loading → placeholder | model | unsupported);
- *   canvas nabíhá přes opacity.
+ * - 3D modul (src/three/index.ts, `mountSlot`) se načte líně po načtení stránky
+ *   v klidu a místa se připojují po jednom s předstihem a v klidu (viz skript níže),
+ *   ne ve chvíli, kdy sekce najíždí. Modul sám vloží <canvas aria-hidden="true">
+ *   a na kontejner zapisuje `data-slot-state` (loading → placeholder | model |
+ *   unsupported); canvas nabíhá přes opacity. `?3d=off` v adrese: 3D se nepřipojí
+ *   (data-slot-state="off", zůstane fallback).
  * - Vlastní model: `public/models/<slot>.glb`. Existence se zjišťuje při buildu,
  *   adresa se předá jen když soubor existuje (žádný dotaz na chybějící soubor
  *   → žádná chyba 404 v konzoli). Jinak modul vykreslí zástupný objekt.
@@ -50,8 +52,17 @@ const modelUrl = hasModel ? withBase(`/models/${slot}.glb`) : undefined;
 
 <script>
   /**
-   * Líné připojení 3D modulu. import.meta.glob: dokud modul v repu není,
-   * build projde a zůstane statický fallback.
+   * Plánované připojení 3D míst – načtení a kompilace nemají padnout do chvíle,
+   * kdy uživatel posouvá a sekce najíždí se vstupními animacemi:
+   * 1. Až po načtení stránky a prvním vykreslení se v klidu (requestIdleCallback)
+   *    stáhne a zpracuje 3D modul; místo `hero` (první obrazovka) se připojí hned potom.
+   * 2. Ostatní místa se zařadí, když jsou do dvou výšek obrazovky od viewportu
+   *    (s velkým předstihem), a připojují se po jednom – vždy až v klidu: posun
+   *    stojí aspoň 200 ms a prohlížeč má volno. Když místo už je ve viewportu,
+   *    čeká se nejvýš ~0,7 s, jinak nejvýš 3 s.
+   * Diagnostika: adresa s `?3d=off` 3D místa nepřipojí (zůstane statický
+   * fallback, data-slot-state="off") – rozliší, jestli trhání dělá 3D, nebo stránka.
+   * import.meta.glob: dokud modul v repu není, build projde a zůstane fallback.
    */
   type SlotHandle = { dispose(): void };
   type ThreeModule = {
@@ -65,11 +76,33 @@ const modelUrl = hasModel ? withBase(`/models/${slot}.glb`) : undefined;
     | (() => Promise<ThreeModule>)
     | undefined;
   const slots = [...document.querySelectorAll<HTMLElement>('[data-model-slot]')];
+  const off = new URLSearchParams(location.search).get('3d') === 'off';
+
+  const idle = (timeout: number) =>
+    new Promise<void>((resolve) => {
+      if ('requestIdleCallback' in window) requestIdleCallback(() => resolve(), { timeout });
+      else setTimeout(resolve, Math.min(timeout, 200));
+    });
+
+  /** Poslední posun (jen časová značka – posluchač nic nečte z rozvržení). */
+  let lastScroll = 0;
+  const QUIET_MS = 200;
+
+  /** Počká na klid: posun stojí QUIET_MS a prohlížeč má volno; nejvýš maxWait ms. */
+  async function calm(maxWait: number) {
+    const until = performance.now() + maxWait;
+    while (performance.now() - lastScroll < QUIET_MS && performance.now() < until) {
+      await new Promise((r) => setTimeout(r, QUIET_MS));
+    }
+    await idle(Math.max(50, until - performance.now()));
+  }
+
+  let modPromise: Promise<ThreeModule> | null = null;
+  const threeModule = () => (modPromise ??= loader!());
 
   async function mount(el: HTMLElement) {
-    if (!loader) return;
     try {
-      const mod = await loader();
+      const mod = await threeModule();
       const handle = await mod.mountSlot(el, {
         slot: el.dataset.modelSlot!,
         modelUrl: el.dataset.modelUrl || undefined,
@@ -82,19 +115,59 @@ const modelUrl = hasModel ? withBase(`/models/${slot}.glb`) : undefined;
     }
   }
 
-  if (loader && slots.length && 'IntersectionObserver' in window) {
-    const io = new IntersectionObserver(
+  // fronta: místa se připojují po jednom, každé až v klidu
+  const queue: HTMLElement[] = [];
+  const inView = new Set<Element>();
+  let busy = false;
+
+  async function pump() {
+    if (busy) return;
+    busy = true;
+    while (queue.length) {
+      // přednost má místo, které už je ve viewportu
+      const i = Math.max(0, queue.findIndex((el) => inView.has(el)));
+      const el = queue.splice(i, 1)[0];
+      await calm(inView.has(el) ? 700 : 3000);
+      await mount(el);
+    }
+    busy = false;
+  }
+
+  function enqueue(el: HTMLElement) {
+    if (!queue.includes(el)) queue.push(el);
+    pump();
+  }
+
+  if (off) {
+    slots.forEach((el) => (el.dataset.slotState = 'off'));
+  } else if (loader && slots.length && 'IntersectionObserver' in window) {
+    addEventListener('scroll', () => (lastScroll = performance.now()), { passive: true });
+
+    // s velkým předstihem: zařadit do fronty
+    const ahead = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
           if (!e.isIntersecting) continue;
-          io.unobserve(e.target);
-          mount(e.target as HTMLElement);
+          ahead.unobserve(e.target);
+          enqueue(e.target as HTMLElement);
         }
       },
-      { rootMargin: '60% 0px' },
+      { rootMargin: '200% 0px' },
     );
+    // co je právě vidět (pořadí ve frontě, kratší čekání)
+    const visible = new IntersectionObserver((entries) => {
+      for (const e of entries) (e.isIntersecting ? inView.add(e.target) : inView.delete(e.target));
+    });
+
+    const start = async () => {
+      // po prvním vykreslení a v klidu: nejdřív jen modul (stažení, zpracování)
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+      await idle(2000);
+      threeModule().catch(() => {});
+      slots.forEach((s) => visible.observe(s));
+      slots.forEach((s) => ahead.observe(s));
+    };
     // až po načtení stránky – 3D nesoupeří s obsahem o síť ani o první vykreslení
-    const start = () => slots.forEach((s) => io.observe(s));
     if (document.readyState === 'complete') start();
     else addEventListener('load', start, { once: true });
   }

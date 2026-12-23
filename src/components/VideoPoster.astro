@@ -37,7 +37,7 @@ const src = embed ? `${embed}${embed.includes('?') ? '&' : '?'}autoplay=1&rel=0`
     data-video-src={src}
     {...biAttrs(lang, { 'data-video-title': title })}
   >
-    <img src={withBase(poster)} width="1600" height="1000" loading="lazy" decoding="async" {...biAttrs(lang, { alt: posterAlt })} />
+    <img src={withBase(poster)} width="1600" height="1000" loading="lazy" decoding="async" data-img {...biAttrs(lang, { alt: posterAlt })} />
     <span class="play">
       <Icon name="play" />
       <span class="play-text"><T k="reel.play" /></span>

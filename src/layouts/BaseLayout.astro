@@ -109,6 +109,23 @@ for (const l of LANGS) {
       <slot />
     </main>
     <Footer lang={lang} />
+    <script is:inline>
+      // obrázky img[data-img]: ukázat až po stažení a dekódování (global.css);
+      // co už je načtené, hned. Inline, aby obrázky nezůstaly skryté bez modulů.
+      (function () {
+        function show(img) {
+          img.classList.add('is-loaded');
+        }
+        document.querySelectorAll('img[data-img]').forEach(function (img) {
+          if (img.complete) return show(img);
+          img.addEventListener('load', function () {
+            if (img.decode) img.decode().then(function () { show(img); }, function () { show(img); });
+            else show(img);
+          }, { once: true });
+          img.addEventListener('error', function () { show(img); }, { once: true });
+        });
+      })();
+    </script>
   </body>
 </html>
 

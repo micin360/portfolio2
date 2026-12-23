@@ -26,7 +26,7 @@ const imgSmall = shared.thumbnailSmall ? withBase(shared.thumbnailSmall) : null;
 const isSvg = img.endsWith('.svg');
 ---
 
-<article class:list={['project-card', `project-card--${size}`]} data-reveal style={`--reveal-i:${index % 2}`}>
+<article class:list={['project-card', `project-card--${size}`]} data-reveal>
   <div class="media">
     <img
       src={img}
@@ -36,6 +36,7 @@ const isSvg = img.endsWith('.svg');
       height="1000"
       loading={index < 2 ? 'eager' : 'lazy'}
       decoding="async"
+      data-img
       {...biAttrs(lang, { alt: { cs: pair.cs.data.thumbnailAlt, en: pair.en.data.thumbnailAlt } })}
     />
     <span class="go" aria-hidden="true"><Icon name="arrowForward" /></span>

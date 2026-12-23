@@ -10,7 +10,7 @@ Experimentální verze portfolia; obsah je zkopírovaný z `micin360/portfolio`
 - Žádné `env(safe-area-inset-*)` (Chrome na Androidu v prvním snímku vrací nenulový inset).
 - Pevné prvky (lišta) mají pevné rozměry; nic se po načtení nesmí objevit tak, aby posunulo obsah (CLS 0).
 - Nic neskrývat do doběhnutí skriptu; co závisí na JS, řídit přes třídu `html.js` / `html.motion`
-  (animace jen přes opacity, clip-path a transform – ne rozměry).
+  (animace jen přes opacity a transform – ne rozměry, ne velké clip-path/filter/stíny).
 - Plynulý scroll (Lenis) jen pro myš; dotyk, kotvy, klávesnice a čtečky zůstávají nativní.
 - Výjimka jen s důvodem: `/* check:ui allow <hover|focus|safe-area>: důvod */`.
 - Nový ovladač → řádek v `CONTROLS` v `tests/ui.spec.ts`; nová sekce úvodní stránky → `src/lib/nav.ts`.

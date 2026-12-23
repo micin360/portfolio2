@@ -6,7 +6,8 @@
  *   4. posun rozvržení při načtení (CLS 0) a rozvržení nečeká na skripty
  *   5. zvýraznění, které po klepnutí „visí“; hover myší a fokus z klávesnice
  *   6. přepnutí jazyka na místě (bez načtení stránky)
- *   7. menu, video „až po kliknutí“, klávesnice
+ *   7. menu, video „až po kliknutí“, klávesnice; zvětšení karty videa, vstupní animace,
+ *      obrázky, plánování 3D míst a ?3d=off
  *   8. detail projektu a návrat, výpis projektů, interní odkazy
  * 3D scény mají vlastní testy v tests/three.spec.ts.
  *
@@ -477,9 +478,15 @@ test.describe('posun rozvržení při načtení (CLS 0)', () => {
  * Vynechává se obsah 3D míst (canvas vkládá skript, absolutně) a běžící pás.
  */
 const LAYOUT_PROBE = () => {
+  // transformace (vstupní animace, zvětšení karty videa) rozvržení nemění a do CLS
+  // se nepočítají – měří se rozvržení bez nich
+  const neutral = document.createElement('style');
+  neutral.textContent =
+    '*,*::before,*::after{transform:none!important;scale:none!important;translate:none!important;rotate:none!important;transition:none!important}';
+  document.head.append(neutral);
   const skip = (el: Element) =>
     el.closest('[data-model-slot] > :not(.model-fallback), [data-model-slot] canvas, [data-probe-skip], svg, iframe, script, style, template, dialog');
-  return [...document.querySelectorAll('body *')]
+  const out = [...document.querySelectorAll('body *')]
     .filter((el) => !skip(el))
     .map((el) => {
       const r = el.getBoundingClientRect();
@@ -487,10 +494,12 @@ const LAYOUT_PROBE = () => {
         el.tagName.toLowerCase() +
         (el.id ? '#' + el.id : '') +
         (typeof el.className === 'string' && el.className
-          ? '.' + el.className.trim().split(/\s+/).filter((c) => !c.startsWith('astro-') && c !== 'is-in').slice(0, 2).join('.')
+          ? '.' + el.className.trim().split(/\s+/).filter((c) => !c.startsWith('astro-') && !['is-in', 'is-near', 'is-loaded'].includes(c)).slice(0, 2).join('.')
           : '');
       return `${name} ${Math.round(r.x + scrollX)},${Math.round(r.y + scrollY)} ${Math.round(r.width)}×${Math.round(r.height)}`;
     });
+  neutral.remove();
+  return out;
 };
 
 test.describe('rozvržení nečeká na skripty', () => {
@@ -753,14 +762,177 @@ test.describe('video až po kliknutí', () => {
     expect(external, 'YouTube se načetlo bez kliknutí').toEqual([]);
     await expect(page.locator('#ukazka iframe')).toHaveCount(0);
     const card = page.locator('#ukazka .reel-card');
-    const box = await card.boundingBox();
+    // výška rozvržení (offsetHeight) – měřítko karty se mění s posunem
+    const height = () => card.evaluate((el) => (el as HTMLElement).offsetHeight);
+    const before = await height();
     await page.locator('#ukazka .video-poster').click();
     const frame = page.locator('#ukazka iframe');
     await expect(frame).toHaveCount(1);
     await expect(frame).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/.+autoplay=1/);
     await expect(frame).toHaveAttribute('title', /.+/);
-    const box2 = await card.boundingBox();
-    expect(Math.round(box2!.height), 'karta videa změnila výšku').toBe(Math.round(box!.height));
+    expect(await height(), 'karta videa změnila výšku').toBe(before);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Plynulost: karta videa, vstupní animace, obrázky, 3D v klidu          */
+/* ------------------------------------------------------------------ */
+
+/** Poloha karty videa v dokumentu (bez transformace) a výška viewportu. */
+async function reelGeometry(page: Page) {
+  return page.evaluate(() => {
+    const card = document.querySelector('#ukazka .reel-card') as HTMLElement;
+    let top = 0;
+    for (let n: HTMLElement | null = card; n; n = n.offsetParent as HTMLElement | null) top += n.offsetTop;
+    return { top, vh: window.innerHeight };
+  });
+}
+
+/** Posune na y (okamžitě) a po dvou snímcích vrátí měřítko karty videa. */
+async function reelScaleAt(page: Page, y: number) {
+  return page.evaluate(async (top) => {
+    window.scrollTo({ top, behavior: 'instant' });
+    await new Promise((r) => setTimeout(r, 80));
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const v = getComputedStyle(document.querySelector('#ukazka .reel-card')!).scale;
+    return v === 'none' ? 1 : Number(v.split(' ')[0]);
+  }, y);
+}
+
+test.describe('karta videa se při posunu zvětší', () => {
+  test('měřítko na začátku průchodu < uprostřed < konec = 1; jen transform, CLS 0', async ({ page }, info) => {
+    await watchShifts(page);
+    const errors = collectErrors(page);
+    await blockExternal(page);
+    if (isMobile(info.project.name)) {
+      const cdp = await page.context().newCDPSession(page);
+      await touchMedia(cdp);
+    }
+    await page.goto('');
+    await page.waitForLoadState('load');
+    await page.waitForTimeout(300);
+    const { top, vh } = await reelGeometry(page);
+    const layoutBefore = await page.locator('#ukazka .reel-card').evaluate((el) => (el as HTMLElement).offsetWidth);
+
+    const start = await reelScaleAt(page, top - vh + 4);
+    const mid = await reelScaleAt(page, top - vh + vh * 0.35);
+    const end = await reelScaleAt(page, top - vh * 0.1);
+    expect(start, 'na začátku průchodu je karta zmenšená').toBeLessThan(0.9);
+    expect(mid - start, 'uprostřed průchodu je karta větší než na začátku').toBeGreaterThan(0.03);
+    expect(mid, 'uprostřed ještě není v plné velikosti').toBeLessThan(0.999);
+    expect(end, 'na konci průchodu je karta v plné velikosti').toBeGreaterThanOrEqual(0.999);
+    // zpět nahoru: zase zmenšená (řízené polohou, ne jednorázově)
+    expect(await reelScaleAt(page, top - vh + 4)).toBeLessThan(0.9);
+
+    // rozvržení se nemění (šířka karty stejná), žádný posun rozvržení
+    expect(await page.locator('#ukazka .reel-card').evaluate((el) => (el as HTMLElement).offsetWidth)).toBe(layoutBefore);
+    if (isMobile(info.project.name)) {
+      // telefon: karta dojede na plnou šířku obrazovky
+      const vw = await page.evaluate(() => document.documentElement.clientWidth);
+      expect(Math.abs(layoutBefore - vw), 'karta na telefonu není na plnou šířku').toBeLessThanOrEqual(1);
+    }
+    const shifts = await page.evaluate(() => (window as any).__shifts as { value: number }[]);
+    expect(shifts.reduce((s, e) => s + e.value, 0), `posun rozvržení: ${JSON.stringify(shifts)}`).toBe(0);
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+
+  test('s prefers-reduced-motion je karta rovnou v cílové velikosti', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('');
+    await page.waitForLoadState('load');
+    const { top, vh } = await reelGeometry(page);
+    expect(await reelScaleAt(page, top - vh + 4)).toBe(1);
+    expect(await reelScaleAt(page, top - vh + vh * 0.35)).toBe(1);
+  });
+});
+
+test.describe('vstupní animace a obrázky', () => {
+  test('odhalení jen přes opacity a transform; will-change po doběhnutí zmizí', async ({ page }) => {
+    await page.goto('');
+    await page.waitForLoadState('load');
+    expect(await page.evaluate(() => document.documentElement.classList.contains('motion'))).toBe(true);
+    const props = await page.evaluate(() => {
+      const out = new Set<string>();
+      for (const el of document.querySelectorAll('[data-reveal], .words, .words .w')) {
+        getComputedStyle(el).transitionProperty.split(',').forEach((p) => out.add(p.trim()));
+      }
+      return [...out].sort();
+    });
+    expect(props, 'vstupní animace mění i jiné vlastnosti než opacity/transform').toEqual(
+      props.filter((p) => p === 'opacity' || p === 'transform'),
+    );
+
+    await scrollThrough(page);
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await page.waitForTimeout(2500);
+    const state = await page.evaluate(() => {
+      const els = [...document.querySelectorAll<HTMLElement>('[data-reveal], .words')].filter((e) => e.getClientRects().length);
+      return {
+        notIn: els.filter((e) => !e.classList.contains('is-in')).length,
+        willChange: els.filter((e) => getComputedStyle(e).willChange !== 'auto').map((e) => e.className),
+      };
+    });
+    expect(state.notIn, 'po projetí zůstalo něco skryté').toBe(0);
+    expect(state.willChange, 'will-change zůstalo po doběhnutí animace').toEqual([]);
+  });
+
+  test('odstavec profilu je rozdělený na pár úseků, ne na desítky slov', async ({ page }) => {
+    await page.goto('');
+    const n = await page.locator('#profil .statement:visible .w').count();
+    expect(n).toBeGreaterThan(1);
+    expect(n).toBeLessThanOrEqual(16);
+  });
+
+  test('obrázky: pevné rozměry, async dekódování, po načtení vidět', async ({ page }) => {
+    await page.goto('');
+    await page.waitForLoadState('load');
+    const imgs = await page.locator('main img').evaluateAll((els) =>
+      els.map((e) => {
+        const i = e as HTMLImageElement;
+        return { src: i.currentSrc || i.src, w: i.getAttribute('width'), h: i.getAttribute('height'), dec: i.decoding };
+      }),
+    );
+    expect(imgs.length).toBeGreaterThan(0);
+    for (const i of imgs) {
+      expect(i.w && i.h, `${i.src}: chybí width/height`).toBeTruthy();
+      expect(i.dec, `${i.src}: chybí decoding="async"`).toBe('async');
+    }
+    await scrollThrough(page);
+    await page.locator('#prace .project-card').last().scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          [...document.querySelectorAll<HTMLImageElement>('img[data-img]')]
+            .filter((i) => i.getClientRects().length && i.complete && !i.classList.contains('is-loaded'))
+            .map((i) => i.src),
+        ),
+      )
+      .toEqual([]);
+  });
+});
+
+test.describe('3D místa', () => {
+  test('?3d=off: 3D se nepřipojí, zůstane statický fallback, konzole bez chyb', async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto('?3d=off');
+    await page.waitForLoadState('load');
+    await scrollThrough(page);
+    await page.waitForTimeout(1000);
+    for (const slot of Object.keys(SLOTS)) {
+      const el = page.locator(`[data-model-slot="${slot}"]`);
+      await expect(el).toHaveAttribute('data-slot-state', 'off');
+      await expect(el.locator('canvas')).toHaveCount(0);
+      await expect(el.locator('.model-fallback')).toBeVisible();
+    }
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+
+  test('místo hero se připojí po načtení samo (bez posunu), místa níž až s předstihem', async ({ page }) => {
+    await page.goto('');
+    await page.waitForLoadState('load');
+    await expect(page.locator('[data-model-slot="hero"]')).toHaveAttribute('data-slot-state', /.+/, { timeout: 20_000 });
+    // outro je daleko pod ohybem: bez posunu se nepřipojuje
+    await expect(page.locator('[data-model-slot="outro"]')).not.toHaveAttribute('data-slot-state', /.+/);
   });
 });
 
