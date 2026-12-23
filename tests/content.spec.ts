@@ -193,7 +193,8 @@ test.describe('úvod', () => {
           [...document.querySelectorAll(selector)].some((e) => {
             const range = document.createRange();
             range.selectNodeContents(e);
-            const t = range.getBoundingClientRect();
+            // tlačítko: jeho plocha, ne skrytý popisek pro čtečky uvnitř
+            const t = (e.matches('button') ? e : range).getBoundingClientRect();
             return t.width > 0 && t.right > img.left + img.width * from && t.top < chin - 8;
           });
         const a = r('.hero-work');

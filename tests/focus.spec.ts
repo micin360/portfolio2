@@ -118,12 +118,19 @@ test.describe('smyčka „Dělám …“ v úvodu', () => {
         if (width) await page.setViewportSize({ width, height: 740 });
         await open(page, lang === 'cs' ? '' : 'en/');
         // přechody se zastaví hned na začátku, čas se jim pak nastavuje ručně
+        await page.locator(BOX).evaluate((b) => b.getAnimations({ subtree: true }).forEach((a) => a.finish()));
         await page.locator(BOX).evaluate((b) =>
           b.addEventListener('transitionrun', (e) => (e.target as Element).getAnimations().forEach((a) => a.pause())),
         );
+        // čas skriptu je řízený, přechody běží ve skutečném: další výměna až po konci té předchozí
+        const settled = () =>
+          expect
+            .poll(() => page.locator(BOX).evaluate((b) => b.getAnimations({ subtree: true }).filter((a) => a instanceof CSSTransition).length))
+            .toBe(0);
         const sizes = new Set<string>();
         const seen: string[] = [];
         for (let k = 0; k < WORDS[lang].length; k++) {
+          await settled();
           await toNextChange(page);
           seen.push((await now(page)).word);
           const running = () => page.locator(BOX).evaluate((b) => b.getAnimations({ subtree: true }).filter((a) => a.playState === 'paused').length);
