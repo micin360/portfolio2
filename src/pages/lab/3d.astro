@@ -43,6 +43,11 @@ const slots = [
         <code>placeholder</code> = zástupný objekt, <code>model</code> = načtený soubor z
         <code>public/models/</code>. Návod k výměně je v <code>docs/3d-modely.md</code>.
       </p>
+      <p class="muted">
+        Na počítači bez grafické karty (softwarové WebGL) zůstává statický obsah
+        (<code>unsupported</code>). Vynutit vykreslení jde adresou s <code>?3d=software</code>,
+        jen vybraná místa s <code>?slots=hero,outro</code>.
+      </p>
     </header>
 
     {
@@ -108,8 +113,10 @@ const slots = [
   };
   (window as unknown as { __lab3d: Lab }).__lab3d = lab;
 
+  // ?slots=hero,outro připojí jen vybraná místa (testy, porovnávání)
+  const only = new URLSearchParams(location.search).get('slots')?.split(',').filter(Boolean);
   containers.forEach((_, name) => {
-    void lab.mount(name);
+    if (!only || only.includes(name)) void lab.mount(name);
   });
 </script>
 

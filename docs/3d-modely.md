@@ -114,6 +114,11 @@ příkazem `gltf-transform optimize` výše (nebo aspoň `npx @gltf-transform/cl
    natáčet (u hero s více díly odstrkovat) a stránka se musí dát dotykem posouvat.
 4. Zapni v systému „omezit pohyb“: místo má ukázat statický snímek.
 
+Pozn.: na počítači bez grafické karty (softwarové WebGL, např. virtuální stroj nebo vypnutá
+akcelerace v prohlížeči) se 3D záměrně nespouští a zůstane statický obsah stránky. Na zkušební
+stránce jde vykreslení vynutit adresou `/portfolio2/lab/3d/?3d=software`, jen vybraná místa
+přes `?slots=hero,outro`.
+
 ## Licence
 
 Zástupné objekty, studio (environment) i veškerý kód v `src/three/` jsou napsané pro tento web

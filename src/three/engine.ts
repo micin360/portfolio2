@@ -216,6 +216,8 @@ function simplifyForSoftware(scene: Scene): void {
 export interface EngineEnvironment {
   /** WebGL běží softwarově (zjištěno při zkušebním kontextu v index.ts). */
   software: boolean;
+  /** Novější mountSlot na stejném kontejneru – rozdělanou práci zahodit. */
+  cancelled?: () => boolean;
 }
 
 export async function createSlot(
@@ -225,6 +227,7 @@ export async function createSlot(
 ): Promise<SlotHandle | null> {
   const slotName = options.slot;
   const quality: Quality = detectQuality(environment.software);
+  const cancelled = environment.cancelled ?? (() => false);
   const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
 
   const canvas = document.createElement('canvas');
@@ -309,7 +312,11 @@ export async function createSlot(
       } catch (err) {
         console.warn(`[3d] Model ${options.modelUrl} se nepodařilo načíst, zobrazuji zástupný objekt.`, err);
       }
-      if (disposed) return null;
+      if (disposed || cancelled()) {
+        if (model) disposeObject(model.scene);
+        teardown();
+        return null;
+      }
     }
 
     try {
@@ -515,9 +522,12 @@ export async function createSlot(
       // Bez rozšíření je kompilace synchronní (a compileAsync by jen varoval v konzoli).
       // Kompilujeme po jednom materiálu a mezi nimi pustíme hlavní vlákno ke slovu,
       // aby stránka nezamrzla na celé sekundy (softwarové WebGL, starší prohlížeče).
-      await compileGradually(renderer, scene, camera, () => disposed);
+      await compileGradually(renderer, scene, camera, () => disposed || cancelled());
     }
-    if (disposed) return null;
+    if (disposed || cancelled()) {
+      teardown();
+      return null;
+    }
 
     // --- první snímek a vložení canvasu v jednom kroku: žádný prázdný snímek ---
     container.querySelectorAll('canvas[data-slot-canvas]').forEach((c) => c.remove());

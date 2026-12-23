@@ -48,21 +48,43 @@ function unsupported(container: HTMLElement, reason: string, detail?: unknown): 
   return null;
 }
 
+/**
+ * Softwarové WebGL (bez GPU) kreslí procesorem: scény by zatěžovaly počítač a stránku zpomalily,
+ * proto zůstává statický obsah. Chrome navíc softwarové WebGL bez přepínače už nepovoluje.
+ * Pro zkoušení a testy jde povolit adresou s `?3d=software`.
+ */
+function softwareAllowed(): boolean {
+  try {
+    return new URLSearchParams(location.search).get('3d') === 'software';
+  } catch {
+    return false;
+  }
+}
+
+/** Vrací se volání, které mezitím přepsalo novější mountSlot na stejném kontejneru. */
+const SUPERSEDED: SlotHandle = { dispose() {} };
+
 async function mountNow(
   container: HTMLElement,
   options: MountOptions,
   previous: Promise<SlotHandle | null> | undefined,
+  superseded: () => boolean,
 ): Promise<SlotHandle | null> {
   // předchozí instanci na stejném kontejneru nejdřív úplně uvolnit → nikdy dva canvasy
   if (previous) {
     const old = await previous.catch(() => null);
     old?.dispose();
   }
+  // novější volání už čeká ve frontě – práci (a kompilaci shaderů) nechat jemu
+  if (superseded()) return SUPERSEDED;
   container.querySelectorAll('canvas[data-slot-canvas]').forEach((c) => c.remove());
   container.setAttribute(STATE_ATTR, 'loading');
 
   if (webglSupport === undefined) webglSupport = detectWebGL2();
   if (webglSupport === 'none') return unsupported(container, 'WebGL 2 není k dispozici, zůstává statický obsah.');
+  if (webglSupport === 'software' && !softwareAllowed()) {
+    return unsupported(container, 'WebGL běží bez grafické karty, zůstává statický obsah.');
+  }
 
   let engine: typeof import('./engine');
   try {
@@ -70,17 +92,27 @@ async function mountNow(
   } catch (err) {
     return unsupported(container, '3D modul se nepodařilo načíst, zůstává statický obsah.', err);
   }
+  if (superseded()) return SUPERSEDED;
   try {
-    const handle = await engine.createSlot(container, options, { software: webglSupport === 'software' });
+    const handle = await engine.createSlot(container, options, {
+      software: webglSupport === 'software',
+      cancelled: superseded,
+    });
+    if (!handle && superseded()) return SUPERSEDED;
     return handle ?? unsupported(container, 'WebGL nejde spustit, zůstává statický obsah.');
   } catch (err) {
     return unsupported(container, '3D scénu se nepodařilo spustit, zůstává statický obsah.', err);
   }
 }
 
+const latest = new WeakMap<HTMLElement, number>();
+let sequence = 0;
+
 /** Vrátí null, když WebGL nejde vytvořit (nevyhazuje kvůli tomu chybu). */
 export function mountSlot(container: HTMLElement, options: MountOptions): Promise<SlotHandle | null> {
-  const run = mountNow(container, options, queues.get(container));
+  const token = ++sequence;
+  latest.set(container, token);
+  const run = mountNow(container, options, queues.get(container), () => latest.get(container) !== token);
   queues.set(container, run);
   return run;
 }

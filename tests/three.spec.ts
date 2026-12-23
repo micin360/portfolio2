@@ -6,8 +6,13 @@ import { expect, test, type Page } from '@playwright/test';
  * stabilitu rozvržení, že se vůbec něco nakreslilo, že smyčka stojí, kde má, a úklid.
  */
 
-/** relativně k baseURL z playwright.config.ts (…/portfolio2/) */
-const LAB = 'lab/3d/';
+/**
+ * Relativně k baseURL z playwright.config.ts (…/portfolio2/). Headless Chromium v CI kreslí
+ * WebGL softwarově, a to modul ve výchozím stavu odmítá (statický obsah) – `?3d=software`
+ * vykreslení vynutí. `slots=` připojí jen vybraná místa (méně kompilace shaderů v CI).
+ */
+const LAB = 'lab/3d/?3d=software';
+const LAB_HERO = 'lab/3d/?3d=software&slots=hero';
 const SLOTS = ['hero', 'feature', 'outro'] as const;
 type Slot = (typeof SLOTS)[number];
 
@@ -72,8 +77,8 @@ async function installProbes(page: Page): Promise<void> {
   });
 }
 
-async function waitForStates(page: Page, state: string): Promise<void> {
-  for (const name of SLOTS) {
+async function waitForStates(page: Page, state: string, names: readonly Slot[] = SLOTS): Promise<void> {
+  for (const name of names) {
     await expect(slot(page, name)).toHaveAttribute('data-slot-state', state, { timeout: 60_000 });
   }
 }
@@ -110,9 +115,8 @@ async function luminanceRange(page: Page, name: Slot): Promise<number> {
 }
 
 test.describe('3D vrstva – zkušební stránka', () => {
-  // Softwarové WebGL v CI je pomalé a bere procesor: soubor běží sériově (jeden worker),
-  // aby nebrzdil souběžné testy stránky, a testy nestojí na rychlosti.
-  test.describe.configure({ mode: 'serial', timeout: 240_000 });
+  // Softwarové WebGL v CI je pomalé (hlavně kompilace shaderů) – testy nestojí na rychlosti.
+  test.describe.configure({ timeout: 240_000 });
 
   test('stavy, jeden canvas, rozvržení, obsah, smyčka jen ve viewportu, dispose a nové připojení', async ({
     page,
@@ -193,8 +197,8 @@ test.describe('3D vrstva – zkušební stránka', () => {
     const problems = watchConsole(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await installProbes(page);
-    await page.goto(LAB);
-    await waitForStates(page, 'placeholder');
+    await page.goto(LAB_HERO);
+    await waitForStates(page, 'placeholder', ['hero']);
     await expect.poll(() => luminanceRange(page, 'hero'), { timeout: 15_000 }).toBeGreaterThan(12);
 
     await page.waitForTimeout(500);
@@ -226,12 +230,24 @@ test.describe('3D vrstva – zkušební stránka', () => {
     expect(problems).toEqual([]);
   });
 
+  test('softwarové WebGL bez ?3d=software: statický obsah (unsupported) bez chyby', async ({ page }) => {
+    const problems = watchConsole(page);
+    await page.goto('lab/3d/');
+    const gpu = await page.evaluate(
+      () => !!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }),
+    );
+    test.skip(gpu, 'prohlížeč má grafickou kartu – výchozí chování je vykreslit scénu');
+    await waitForStates(page, 'unsupported');
+    for (const name of SLOTS) await expect(slot(page, name).locator('canvas')).toHaveCount(0);
+    expect(problems).toEqual([]);
+  });
+
   test('svislé posouvání dotykem nad canvasem funguje', async ({ page, browserName }, testInfo) => {
     test.skip(browserName !== 'chromium', 'dotyk přes CDP je jen v Chromiu');
     test.skip(!testInfo.project.use.hasTouch, 'projekt bez dotyku');
     const problems = watchConsole(page);
-    await page.goto(LAB);
-    await waitForStates(page, 'placeholder');
+    await page.goto(LAB_HERO);
+    await waitForStates(page, 'placeholder', ['hero']);
     const cdp = await page.context().newCDPSession(page);
 
     /** Táhne prstem svisle nahoru (obsah jede nahoru = posun dolů) a vrátí změnu scrollY. */
