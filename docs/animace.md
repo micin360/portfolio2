@@ -93,7 +93,7 @@ neukazuje: má smysl jen jako doprovod posunu, staticky by byla jen další čá
       jen vymění text a animace pokračuje.
     - Čtečky, vyhledávače, stránka bez JS a `prefers-reduced-motion` mají rovnou plný titul;
       slova jsou `aria-hidden` a `data-nosnippet`.
-    - Hlídá `tests/focus.spec.ts`; kontrast modré nad září scény `check:contrast`.
+    - Hlídá `tests/focus.spec.ts`; kontrast modré na renderu dvojníka `check:contrast`.
 
 ## Pohybové tokeny (`src/styles/tokens.css`)
 

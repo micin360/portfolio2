@@ -37,7 +37,7 @@ const cs = {
   'hero.availability': 'Volný pro agentury, grafická i herní studia · Jižní Morava / Brno · nejraději na dálku',
   'hero.work': 'Prohlédnout práce',
   'hero.scroll': 'Posuňte dolů',
-  'hero.sceneLabel': 'Dekorativní 3D scéna s plovoucími tvary, které reagují na kurzor',
+  'hero.twinAlt': 'Hlava Martina Luskače jako digitální dvojník: 3D render MetaHumana podle vlastního skenu, ne fotografie',
 
   'profile.label': 'Profil',
   'profile.more': 'Dovednosti a zkušenosti',
@@ -75,7 +75,7 @@ const cs = {
   'coop.placeText': 'Nejraději na dálku, případně Brno a okolí.',
   'coop.start': 'Nástup',
   'coop.startText': 'Do zaměstnání po dvouměsíční výpovědní lhůtě, zakázky na domluvě.',
-  'contact.sceneLabel': 'Dekorativní 3D objekt u výzvy ke kontaktu',
+  'contact.sceneLabel': 'Dekorativní 3D scéna s plovoucími tvary, které reagují na kurzor',
 
   'footer.email': 'E-mail',
   'footer.social': 'Sítě',
@@ -171,7 +171,7 @@ const en: Record<UiKey, string> = {
   'hero.availability': 'Available to agencies, design and game studios · South Moravia / Brno · preferably remote',
   'hero.work': 'See the work',
   'hero.scroll': 'Scroll down',
-  'hero.sceneLabel': 'Decorative 3D scene with floating shapes that react to the cursor',
+  'hero.twinAlt': 'The head of Martin Luskač as a digital double: a 3D render of a MetaHuman based on Martin’s own scan, not a photograph',
 
   'profile.label': 'Profile',
   'profile.more': 'Skills and experience',
@@ -209,7 +209,7 @@ const en: Record<UiKey, string> = {
   'coop.placeText': 'Preferably remote, or Brno and the surrounding area.',
   'coop.start': 'Start',
   'coop.startText': 'Employment after a two-month notice period, freelance projects by agreement.',
-  'contact.sceneLabel': 'Decorative 3D object next to the contact call to action',
+  'contact.sceneLabel': 'Decorative 3D scene with floating shapes that react to the cursor',
 
   'footer.email': 'E-mail',
   'footer.social': 'Elsewhere',

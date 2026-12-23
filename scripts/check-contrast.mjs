@@ -47,10 +47,14 @@ for (const line of ['primary', 'accent']) {
   for (const fg of ['text', 'text-2']) pairs.push([fg, `spline-${line}`, TEXT]);
 }
 
-// Zaměření v úvodu („Dělám …“, ≥ 24 px): modrá i bílá nad nejsilnějším místem modré záře
-// pod textem (statický fallback v ModelSlot.astro 0,28; záře 3D scény je slabší, 0,2).
-colors['hero-glow'] = mix(colors.primary, colors.surface, 0.28);
-pairs.push(['primary', 'hero-glow', LARGE], ['text', 'hero-glow', TEXT]);
+// Úvod: texty a zaměření („Dělám …“) na pozadí renderu dvojníka i na nejsvětlejším místě
+// krku pod textem (#63381b, změřeno z twin-render.webp).
+colors['render-skin'] = '#63381b';
+pairs.push(['primary', 'render', TEXT], ['text-2', 'render', TEXT], ['text', 'render-skin', TEXT], ['primary', 'render-skin', LARGE]);
+// Kontakt: bílý text nad nejsilnějším místem modré záře (statický fallback v ModelSlot.astro
+// 0,28; záře 3D scény je slabší, 0,2).
+colors['scene-glow'] = mix(colors.primary, colors.surface, 0.28);
+pairs.push(['text', 'scene-glow', TEXT]);
 
 let failed = 0;
 for (const [fg, bg, min] of pairs) {

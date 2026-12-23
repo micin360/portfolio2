@@ -29,8 +29,8 @@ v `README.md`; tvrdit jen to, co majitel potvrdil (všechno jsou zatím vlastní
 
 ## 3D
 
-Tři místa pro model (`hero`, `feature`, `outro`) – komponenta `src/components/ModelSlot.astro`,
-scény v `src/three/`. Výměna modelu: `docs/3d-modely.md`.
+Tři místa pro model (`hero` v kontaktu, `feature` u dovedností, `outro` jen na zkušebně) – komponenta
+`src/components/ModelSlot.astro`, scény v `src/three/`. V úvodu je statický render dvojníka (`src/components/Twin.astro`). Výměna modelu: `docs/3d-modely.md`.
 
 ## Ověření
 

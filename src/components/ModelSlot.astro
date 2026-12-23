@@ -1,6 +1,7 @@
 ---
 /**
- * Místo pro 3D model (`hero`, `feature`, `outro`).
+ * Místo pro 3D model (`hero`, `feature`, `outro`). Na úvodní stránce jsou dvě:
+ * `feature` u dovedností a `hero` v kontaktu; `outro` je jen na zkušebně /lab/3d/.
  *
  * - Rozměry určuje CSS rodiče (kontejner vyplní 100 % × 100 %) – nic neposkočí.
  * - Pod canvasem je statický fallback v barvách majitele: vidět bez JS,
@@ -54,12 +55,11 @@ const modelUrl = hasModel ? withBase(`/models/${slot}.glb`) : undefined;
   /**
    * Plánované připojení 3D míst – načtení a kompilace nemají padnout do chvíle,
    * kdy uživatel posouvá a sekce najíždí se vstupními animacemi:
-   * 1. Místo `hero` (první obrazovka) se připojí hned po prvním vykreslení; když inline
-   *    test v <head> ohlásil, že 3D poběží (html.will-3d), stahuje se engine hned od startu.
-   *    Ostatní místa: 3D modul se po načtení stránky zpracuje v klidu (requestIdleCallback).
+   * 1. Všechna místa jsou pod ohybem: 3D modul (a engine, když inline test v <head> ohlásil
+   *    html.will-3d) se stáhne až po načtení stránky v klidu – nesoupeří s renderem v úvodu (LCP).
    * Fallback: s html.will-3d je místo jen klidná plocha (žádné probliknutí ozdobného
    *    obrázku); fallback se měkce ukáže při `unsupported` nebo po LATE_MS bez scény.
-   * 2. Ostatní místa se zařadí, když jsou do dvou výšek obrazovky od viewportu
+   * 2. Místa se zařadí, když jsou do dvou výšek obrazovky od viewportu
    *    (s velkým předstihem), a připojují se po jednom – vždy až v klidu: posun
    *    stojí aspoň 200 ms a prohlížeč má volno. Když místo už je ve viewportu,
    *    čeká se nejvýš ~0,7 s, jinak nejvýš 3 s.
@@ -85,11 +85,9 @@ const modelUrl = hasModel ? withBase(`/models/${slot}.glb`) : undefined;
   /** Když scéna do této doby nenaběhne, ukáže se fallback (data-late). */
   const LATE_MS = 8000;
 
-  // 3D poběží: engine (three.js + scény) stahovat hned, ne až po kontrole WebGL v modulu
-  if (will3d && !off) {
-    const engine = Object.values(import.meta.glob('../three/engine.ts'))[0] as (() => Promise<unknown>) | undefined;
-    engine?.().catch(() => {});
-  }
+  const engine = Object.values(import.meta.glob('../three/engine.ts'))[0] as (() => Promise<unknown>) | undefined;
+  // pro pojistku v <head>: skript běží, o fallbacku rozhoduje on
+  document.documentElement.setAttribute('data-3d-script', '');
 
   const idle = (timeout: number) =>
     new Promise<void>((resolve) => {
@@ -178,19 +176,15 @@ const modelUrl = hasModel ? withBase(`/models/${slot}.glb`) : undefined;
       for (const e of entries) (e.isIntersecting ? inView.add(e.target) : inView.delete(e.target));
     });
 
-    // úvodní scéna je první věc na obrazovce: připojit hned po prvním vykreslení,
-    // nečekat na načtení stránky ani na klid (prázdná plocha má trvat co nejkratší dobu)
-    const first = slots.filter((s) => s.dataset.modelSlot === 'hero');
-    requestAnimationFrame(() => setTimeout(() => first.forEach((s) => mount(s)), 0));
-
     const start = async () => {
-      // ostatní místa: po načtení stránky a v klidu, s předstihem před viewportem
+      // po načtení stránky a v klidu, s předstihem před viewportem
       await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
       await idle(2000);
       threeModule().catch(() => {});
-      const rest = slots.filter((s) => !first.includes(s));
-      rest.forEach((s) => visible.observe(s));
-      rest.forEach((s) => ahead.observe(s));
+      // 3D poběží: engine (three.js + scény) stáhnout předem, ne až po kontrole WebGL v modulu
+      if (will3d) engine?.().catch(() => {});
+      slots.forEach((s) => visible.observe(s));
+      slots.forEach((s) => ahead.observe(s));
     };
     // až po načtení stránky – 3D nesoupeří s obsahem o síť ani o první vykreslení
     if (document.readyState === 'complete') start();

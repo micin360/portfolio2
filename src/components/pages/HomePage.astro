@@ -1,27 +1,28 @@
 ---
 /**
  * Úvodní stránka. Sekce v pořadí (viz src/lib/nav.ts):
- *   #uvod        celoobrazovkový zaoblený rám s 3D scénou (místo `hero`), jméno, titul, dostupnost
- *   #profil      velký typografický odstavec (profil) a příběh (případně s portrétem)
+ *   #uvod        celoobrazovkový zaoblený rám s digitálním dvojníkem (Twin.astro), jméno, titul, dostupnost
+ *   #profil      velký typografický odstavec (profil) a příběh
  *   #ukazka      velká zaoblená karta s videem, při scrollu se zvětší
  *   #prace       vybrané práce jako velké karty + odkaz na všechny projekty
  *   #dovednosti  3D objekt (místo `feature`) + dovednosti a zkušenosti
- *   #kontakt     spolupráce (úvazek, místo, nástup) a velká výzva ke kontaktu s 3D objektem (místo `outro`) a běžícím pásem
+ *   #kontakt     spolupráce (úvazek, místo, nástup) a velká výzva ke kontaktu s 3D scénou (místo `hero`) a běžícím pásem
  * Všechny texty v obou jazycích (data-l / T), přepíná se na místě.
  */
 import { getEntry, render, type CollectionEntry } from 'astro:content';
-import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CvLink from '../CvLink.astro';
 import ModelSlot from '../ModelSlot.astro';
 import ProjectCard from '../ProjectCard.astro';
+import Twin from '../Twin.astro';
 import VideoPoster from '../VideoPoster.astro';
 import Icon from '../Icon.astro';
 import T from '../T.astro';
 import type { Lang } from '../../i18n/ui';
-import { localizePath, useTranslations } from '../../i18n/utils';
+import { localizePath, useTranslations, withBase } from '../../i18n/utils';
 import { LANGS, biAttrs, biPath, tt } from '../../i18n/bi';
 import { getProjectPairs, getWork, projectSlug } from '../../lib/projects';
+import { TWIN_RENDER } from '../../lib/twin';
 import { site } from '../../site.config';
 
 interface Props {
@@ -35,10 +36,6 @@ const { main: work, home: featured } = await getWork();
 
 // 5 × --focus-step + --motion-enter = 4,7 s; víc slov by přesáhlo 5 s (WCAG 2.2.2)
 if (site.focus.length > 5) throw new Error('site.focus: nejvýš 5 zaměření (průchod do 5 s)');
-
-// portrét u příběhu: vykreslí se, jen když komponenta v repu existuje
-const portraits = import.meta.glob<{ default: AstroComponentFactory }>('../GazePortrait.astro', { eager: true });
-const Portrait = Object.values(portraits)[0]?.default;
 
 /** Odkazy na práce, které dovednost dokládají (chybějící nebo koncept se vynechá). */
 const proofs = (l: Lang, items: { project: string; label: string }[]) =>
@@ -77,13 +74,15 @@ const chunks = (text: string, max = 7) => {
 ---
 
 <BaseLayout page="home">
+  <!-- render v úvodu je největší prvek první obrazovky (LCP): stahovat přednostně -->
+  <link slot="head" rel="preload" as="image" type="image/webp" href={withBase(TWIN_RENDER.src)} fetchpriority="high" />
   <!-- křivka vykreslovaná s posunem (src/scripts/spline.ts přes scroll-fx.ts); čistě ozdobná,
        bez JS a s omezeným pohybem skrytá -->
   <div class="spline" data-spline data-probe-skip aria-hidden="true" hidden></div>
-  <!-- ============ 1. Úvod: 3D scéna v zaobleném rámu ============ -->
+  <!-- ============ 1. Úvod: digitální dvojník v zaobleném rámu ============ -->
   <section id="uvod" class="hero" aria-labelledby="hero-name">
     <div class="hero-frame">
-      <ModelSlot slot="hero" lang={lang} label={tt('hero.sceneLabel')} />
+      <Twin lang={lang} class="hero-twin" />
       <div class="hero-content">
         <p class="hero-kicker label"><T k="hero.kicker" /></p>
         <h1 class="hero-name" id="hero-name">
@@ -132,11 +131,11 @@ const chunks = (text: string, max = 7) => {
             </p>
           ))
         }
-        <div class:list={['story', { 'story--portrait': Portrait }]}>
+        <div class="story">
+          <h2 class="story-title" data-reveal>
+            <T v={{ cs: about.cs.d.storyTitle, en: about.en.d.storyTitle }} />
+          </h2>
           <div class="story-text">
-            <h2 class="story-title" data-reveal>
-              <T v={{ cs: about.cs.d.storyTitle, en: about.en.d.storyTitle }} />
-            </h2>
             {LANGS.map((l) => {
               const Content = about[l].Content;
               return (
@@ -152,11 +151,6 @@ const chunks = (text: string, max = 7) => {
               </a>
             </p>
           </div>
-          {Portrait && (
-            <div class="story-portrait">
-              <Portrait lang={lang} />
-            </div>
-          )}
         </div>
       </div>
     </div>
@@ -285,7 +279,7 @@ const chunks = (text: string, max = 7) => {
       </div>
       <div class="contact-card">
         <div class="contact-stage">
-          <ModelSlot slot="outro" lang={lang} label={tt('contact.sceneLabel')} />
+          <ModelSlot slot="hero" lang={lang} label={tt('contact.sceneLabel')} />
         </div>
         <div class="contact-content">
           <p class="label"><T k="contact.label" /></p>
@@ -369,11 +363,15 @@ const chunks = (text: string, max = 7) => {
     height: 100%;
     border-radius: var(--radius-l);
     overflow: hidden;
-    background: var(--color-surface);
+    /* za hlavou barva pozadí renderu, ke krajům přechází do barvy karet webu */
+    background:
+      radial-gradient(75% 95% at 72% 62%, var(--color-render) 45%, transparent),
+      radial-gradient(60% 60% at 0% 0%, rgb(0 154 255 / 0.12), transparent 70%),
+      var(--color-surface);
     isolation: isolate;
   }
 
-  .hero-frame :global(.model-slot) {
+  .hero-frame > :global(.hero-twin) {
     position: absolute;
     inset: 0;
   }
@@ -383,7 +381,6 @@ const chunks = (text: string, max = 7) => {
     z-index: 2;
     left: clamp(1.25rem, 4vw, 3.5rem);
     right: clamp(1.25rem, 4vw, 3.5rem);
-    /* výš text nesmí: vlevo dole je klidová zóna 3D scény (src/three/scenes/hero.ts, inCalmZone) */
     bottom: clamp(1.25rem, 4vw, 2.5rem);
     pointer-events: none;
   }
@@ -452,7 +449,7 @@ const chunks = (text: string, max = 7) => {
 
   /* titul a „Dělám …“ leží přes sebe v jednom místě s pevnou výškou podle nejdelší varianty
      obou jazyků (jeden řádek, na úzkém displeji dva) – během animace se nic neposune.
-     Písmo aspoň 24 px: modrá na záři scény má AA pro velký text (check:contrast). */
+     Písmo aspoň 24 px: modrá má na pozadí úvodu AA pro velký text (check:contrast). */
   .hero-focus {
     display: grid;
     overflow: hidden;
@@ -567,7 +564,7 @@ const chunks = (text: string, max = 7) => {
     pointer-events: auto;
   }
 
-  /* vpravo dole je „Posuňte dolů“ a tělesa 3D scény */
+  /* vpravo dole je „Posuňte dolů“ */
   @media (min-width: 40.01rem) {
     .hero-meta {
       max-width: 62%;
@@ -585,7 +582,6 @@ const chunks = (text: string, max = 7) => {
     height: 3rem;
     padding-inline: 1rem 1.25rem;
     border-radius: var(--radius-full);
-    /* bez backdrop-filter: rozmazání nad běžící 3D scénou by se počítalo v každém snímku */
     background: rgb(25 29 40 / 0.8);
     font-size: var(--fs-small);
     font-weight: 600;
@@ -641,13 +637,41 @@ const chunks = (text: string, max = 7) => {
   }
 
   @media (max-width: 40rem) {
-    .hero-content {
-      bottom: 6.5rem;
-    }
-
     .hero-scroll {
       left: clamp(1.25rem, 4vw, 3.5rem);
       right: auto;
+    }
+  }
+
+  /* na výšku (telefon, tablet): hlava dostane místo, které zbude nad textem – nikdy se nekryjí */
+  @media (max-width: 40rem), (max-aspect-ratio: 1/1) {
+    .hero-frame {
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      background:
+        radial-gradient(120% 60% at 50% 32%, var(--color-render) 45%, transparent),
+        var(--color-surface);
+    }
+
+    .hero-frame > :global(.hero-twin) {
+      position: relative;
+      inset: auto;
+      grid-area: 1 / 1;
+      margin-block: 0.5rem -1.5rem;
+    }
+
+    .hero-content {
+      position: relative;
+      inset: auto;
+      grid-area: 2 / 1;
+      min-width: 0;
+      margin: 0 clamp(1.25rem, 4vw, 3.5rem) clamp(1.25rem, 4vw, 2.5rem);
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .hero-content {
+      margin-bottom: 6.5rem;
     }
   }
 
@@ -677,8 +701,19 @@ const chunks = (text: string, max = 7) => {
     text-wrap: balance;
   }
 
+  /* nadpis vlevo, text vpravo – příběh vyplní celou šířku sloupce */
   .story {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    align-items: start;
+    gap: clamp(1.25rem, 2.5vw, 2rem) clamp(2rem, 5vw, 5rem);
     margin-top: clamp(3.5rem, 8vw, 7rem);
+  }
+
+  @media (max-width: 52rem) {
+    .story {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .story-title {
@@ -690,28 +725,12 @@ const chunks = (text: string, max = 7) => {
   .story .prose {
     display: grid;
     gap: 0.9em;
-    max-width: 40rem;
-    margin-top: clamp(1.25rem, 2.5vw, 2rem);
     font-size: clamp(1.125rem, 1.5vw, 1.375rem);
     line-height: 1.5;
   }
 
   .story-more {
     margin-top: clamp(1.5rem, 3vw, 2.5rem);
-  }
-
-  /* s portrétem (src/components/GazePortrait.astro) dva sloupce, bez něj jen text */
-  .story--portrait {
-    display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    align-items: center;
-    gap: clamp(2rem, 5vw, 5rem);
-  }
-
-  @media (max-width: 52rem) {
-    .story--portrait {
-      grid-template-columns: 1fr;
-    }
   }
 
   /* ---------- 3. ukázka ---------- */
@@ -1000,8 +1019,8 @@ const chunks = (text: string, max = 7) => {
   .contact-card {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    min-height: clamp(36rem, 80svh, 52rem);
+    /* stejně vysoká jako rám úvodu: scéna má stejné místo a kompozici jako dřív tam */
+    min-height: clamp(32.5rem, calc(100svh - 1.5rem), 68.5rem);
     border-radius: var(--radius-l);
     overflow: hidden;
     background: var(--color-surface);
@@ -1014,15 +1033,36 @@ const chunks = (text: string, max = 7) => {
     z-index: 0;
   }
 
+  /* statický fallback (bez WebGL): koule vpravo, mimo text */
+  .contact-stage :global(.orb--a) {
+    width: 30%;
+    left: 58%;
+    top: 18%;
+  }
+
+  .contact-stage :global(.orb--b) {
+    width: 16%;
+    left: 80%;
+    top: 52%;
+  }
+
+  .contact-stage :global(.orb--c) {
+    left: 44%;
+    top: 12%;
+  }
+
+  /* text vlevo dole: tam je klidová zóna scény (src/three/scenes/hero.ts, inCalmZone) */
   .contact-content {
     position: relative;
     z-index: 1;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: end;
     gap: 1.5rem;
+    max-width: 66%;
     padding: clamp(1.75rem, 5vw, 4.5rem);
-    padding-bottom: calc(clamp(1.75rem, 5vw, 4.5rem) + 4.5rem);
+    padding-right: 0;
+    padding-bottom: calc(clamp(1.75rem, 3vw, 3rem) + 4.5rem);
     pointer-events: none;
   }
 
@@ -1031,11 +1071,10 @@ const chunks = (text: string, max = 7) => {
   }
 
   .contact-title {
-    font-size: clamp(2.25rem, 5.6vw, 5.75rem);
+    font-size: clamp(2.25rem, 4.6vw, 5rem);
     font-weight: 600;
     line-height: 0.98;
     letter-spacing: -0.05em;
-    max-width: 14ch;
   }
 
   .contact-actions {
@@ -1060,13 +1099,9 @@ const chunks = (text: string, max = 7) => {
   }
 
   @media (max-width: 52rem) {
-    .contact-card {
-      grid-template-columns: 1fr;
-      align-content: end;
-    }
-
     .contact-content {
-      justify-content: end;
+      max-width: none;
+      padding-right: clamp(1.75rem, 5vw, 4.5rem);
     }
   }
 

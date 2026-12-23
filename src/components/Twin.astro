@@ -1,0 +1,68 @@
+---
+/**
+ * Digitální dvojník v úvodu: statický render, okraje měkce přecházejí do pozadí rámu.
+ * Vyplní rodiče; velikost obrázku podle místa, nejvýš jeho skutečné rozlišení (src/lib/twin.ts).
+ * Je to největší prvek první obrazovky (LCP): bez data-img (nečeká skrytý na skript),
+ * s předností; přednačtení je v <head> úvodní stránky (HomePage.astro).
+ */
+import type { Lang } from '../i18n/ui';
+import { withBase } from '../i18n/utils';
+import { biAttrs, tt } from '../i18n/bi';
+import { TWIN_RENDER } from '../lib/twin';
+
+interface Props {
+  lang: Lang;
+  class?: string;
+}
+const { lang, class: className } = Astro.props;
+---
+
+<div class:list={['twin', className]} data-twin style={`--twin-max:${TWIN_RENDER.width}px`}>
+  <img
+    class="twin-render"
+    src={withBase(TWIN_RENDER.src)}
+    width={TWIN_RENDER.width}
+    height={TWIN_RENDER.height}
+    loading="eager"
+    decoding="async"
+    fetchpriority="high"
+    {...biAttrs(lang, { alt: tt('hero.twinAlt') })}
+  />
+</div>
+
+<style>
+  .twin {
+    display: grid;
+    align-items: end;
+    justify-items: end;
+    container-type: size;
+    pointer-events: none;
+  }
+
+  /* počítač: hlava vpravo, ramena odcházejí pod spodní hranu rámu */
+  .twin-render {
+    --_side: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+    width: min(var(--twin-max), 56cqw, 100cqh - 3rem);
+    height: auto;
+    aspect-ratio: 1;
+    margin-right: clamp(0px, 5cqw, 8rem);
+    -webkit-mask: var(--_side), linear-gradient(to bottom, transparent, #000 9%);
+    mask: var(--_side), linear-gradient(to bottom, transparent, #000 9%);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+
+  /* na výšku (telefon, tablet): hlava nad textem, krk mizí do tmy za jménem */
+  @media (max-width: 40rem), (max-aspect-ratio: 1/1) {
+    .twin {
+      justify-items: center;
+    }
+
+    .twin-render {
+      width: min(var(--twin-max), 112cqw, 100cqh);
+      margin-right: 0;
+      -webkit-mask-image: var(--_side), linear-gradient(to bottom, transparent, #000 9%, #000 76%, transparent);
+      mask-image: var(--_side), linear-gradient(to bottom, transparent, #000 9%, #000 76%, transparent);
+    }
+  }
+</style>
