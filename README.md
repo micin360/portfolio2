@@ -20,7 +20,7 @@ z `micin360/portfolio` – dvojí údržba je vědomé rozhodnutí.
 Sekce úvodní stránky v pořadí (`src/lib/nav.ts`, komponenta `src/components/pages/HomePage.astro`):
 
 1. **`#uvod`** – celoobrazovkový zaoblený rám s interaktivní 3D scénou (místo `hero`), jméno a titul.
-2. **`#profil`** – velký typografický odstavec (profil), slova se odhalují při posunu.
+2. **`#profil`** – velký typografický odstavec (profil), po úsecích se rozsvítí při posunu.
 3. **`#ukazka`** – velká zaoblená karta s videem (Custom Cloth solver), při posunu se zvětší;
    YouTube se načte až po kliknutí.
 4. **`#prace`** – vybrané práce jako velké karty se štítky + odkaz na všechny projekty
@@ -71,10 +71,23 @@ Slovník rozhraní: `src/i18n/ui.ts`.
 Vlastní CSS bez UI frameworku (`src/styles/`). Barvy majitele: `#191D28`, `#212837`,
 `#69788C`, `#FFFFFF`, `#009AFF`, `#FF005B` (`src/styles/tokens.css`).
 
-Pohyb: odhalení při vstupu do viewportu (`src/scripts/motion.ts`, IntersectionObserver,
-jen opacity a clip-path), zvětšení karty videa přes CSS scroll-driven animace
-(bez podpory zůstane karta v plné velikosti), plynulý posun jen pro myš
-(`src/scripts/smooth-scroll.ts`). `prefers-reduced-motion` vypne animace i plynulý posun.
+Pohyb (jen opacity a transform, nic nemění rozvržení; pravidla a tokeny v
+**[docs/animace.md](docs/animace.md)**, tokeny v `src/styles/tokens.css`):
+
+- odhalení při vstupu do viewportu – `src/scripts/motion.ts` (IntersectionObserver s předstihem,
+  krátké odstupňování prvků, které vjedou naráz, `will-change` jen kolem animace);
+- zvětšení karty videa a běžící pás v kontaktu podle polohy stránky – `src/scripts/scroll-fx.ts`
+  (pasivní posluchač posunu + requestAnimationFrame, jen transform; na telefonu karta dojede
+  na plnou šířku; pás se sám nehýbe, jede jen s posunem – WCAG 2.2.2). CSS
+  `animation-timeline: view()` se nepoužívá: minifikátor ho sloučí do zkratky `animation`,
+  kterou Chrome zahodí;
+- obrázky `img[data-img]` se ukážou až po dekódování (inline skript v `BaseLayout.astro`);
+- 3D místa se připojují po načtení v klidu a s předstihem (`ModelSlot.astro`);
+  diagnostika: `?3d=off` v adrese 3D nepřipojí (zůstane statický obrázek);
+- plynulý posun jen pro myš (`src/scripts/smooth-scroll.ts`).
+
+`prefers-reduced-motion` vypne animace i plynulý posun (karta videa rovnou v plné velikosti).
+Na dotyku nemají pevné prvky `backdrop-filter` (rozmazání by se při posunu počítalo v každém snímku).
 
 ## Pravidla pro vzhled a ovládání
 

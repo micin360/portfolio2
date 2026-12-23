@@ -126,14 +126,27 @@ const year = new Date().getFullYear();
     line-height: 1.15;
     text-decoration: none;
     overflow-wrap: anywhere;
-    background: linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat;
-    transition: background-size var(--dur-m) var(--ease-out);
     width: fit-content;
+    position: relative;
+  }
+
+  /* podtržení při hoveru: transform (scaleX), ne background-size */
+  .mail::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--motion-small) var(--ease-standard);
   }
 
   @media (hover: hover) {
-    .mail:hover {
-      background-size: 100% 2px;
+    .mail:hover::after {
+      transform: scaleX(1);
     }
   }
 

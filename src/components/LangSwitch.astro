@@ -65,9 +65,8 @@ const attrs = biAttrs(lang, {
     height: 3rem;
     padding: 0.25rem;
     border-radius: var(--radius-full);
-    background: rgb(33 40 55 / 0.82);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    /* na dotyku bez backdrop-filter (pevná lišta, rozmazání v každém snímku posunu) */
+    background: rgb(33 40 55 / 0.94);
     box-shadow: inset 0 0 0 1px var(--color-line);
     color: var(--color-text-2);
     font-size: 0.8125rem;
@@ -76,6 +75,14 @@ const attrs = biAttrs(lang, {
     text-decoration: none;
     -webkit-user-select: none;
     user-select: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .lang-switch {
+      background: rgb(33 40 55 / 0.82);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
   }
 
   /* jezdec pod aktivním jazykem */
@@ -89,7 +96,7 @@ const attrs = biAttrs(lang, {
     width: calc(50% - 0.25rem);
     border-radius: var(--radius-full);
     background: var(--color-text);
-    transition: translate var(--dur-m) var(--ease-out);
+    transition: translate var(--motion-small) var(--ease-standard);
   }
 
   :global(html[lang='en']) .lang-switch::after {
@@ -105,7 +112,7 @@ const attrs = biAttrs(lang, {
     border-radius: inherit;
     background: var(--color-text);
     opacity: 0;
-    transition: opacity var(--dur-s) linear;
+    transition: opacity var(--motion-state) var(--ease-standard);
   }
 
   @media (hover: hover) {
@@ -126,7 +133,7 @@ const attrs = biAttrs(lang, {
   .opt {
     text-align: center;
     line-height: 1;
-    transition: color var(--dur-m) var(--ease-out);
+    transition: color var(--motion-small) var(--ease-standard);
   }
 
   :global(html[lang='cs']) .opt--cs,

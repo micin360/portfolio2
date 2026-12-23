@@ -10,7 +10,17 @@ Experimentální verze portfolia; obsah je zkopírovaný z `micin360/portfolio`
 - Žádné `env(safe-area-inset-*)` (Chrome na Androidu v prvním snímku vrací nenulový inset).
 - Pevné prvky (lišta) mají pevné rozměry; nic se po načtení nesmí objevit tak, aby posunulo obsah (CLS 0).
 - Nic neskrývat do doběhnutí skriptu; co závisí na JS, řídit přes třídu `html.js` / `html.motion`
-  (animace jen přes opacity, clip-path a transform – ne rozměry).
+  (animace jen přes opacity a transform – ne rozměry, ne velké clip-path/filter/stíny).
+- Pohyb podle `docs/animace.md` (hlídá `tests/motion.spec.ts`):
+  - doby, křivky, dráhy a odstupy jen z tokenů v `src/styles/tokens.css` (`--motion-*`, `--ease-*`,
+    `--stagger`, `--reveal-y*`), žádné vlastní ms ani cubic-bezier;
+  - animuje se jen `opacity` a `transform` (ne rozměry, `filter`, stíny, `background-size`, velký `clip-path`);
+  - nabíhání s plynulým rozjezdem i dojezdem; větší prvek / delší dráha = delší trvání; průhlednost
+    doběhne dřív než pohyb; sousední prvky po sobě (`--stagger`, nejvýš 4 kroky);
+  - spouštění přes IntersectionObserver s předstihem; při posunu nečíst rozvržení (jeden pasivní
+    posluchač + rAF, rozměry jen při změně velikosti); `will-change` jen krátce kolem animace;
+  - těžká práce (3D) v klidu a s předstihem, ne při posunu; na dotyku žádný `backdrop-filter` na pevných prvcích;
+  - `prefers-reduced-motion`: nic se neskrývá ani nehýbe; nic se samo nehýbe déle než 5 s (WCAG 2.2.2).
 - Plynulý scroll (Lenis) jen pro myš; dotyk, kotvy, klávesnice a čtečky zůstávají nativní.
 - Výjimka jen s důvodem: `/* check:ui allow <hover|focus|safe-area>: důvod */`.
 - Nový ovladač → řádek v `CONTROLS` v `tests/ui.spec.ts`; nová sekce úvodní stránky → `src/lib/nav.ts`.

@@ -34,11 +34,31 @@
   --header-h: 4.5rem;
   --max-w: 100rem;
 
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --dur-s: 180ms;
-  --dur-m: 420ms;
-  --dur-l: 900ms;
+  /* ---------- pohyb – jediné místo pro doby, křivky a dráhy (docs/animace.md) ----------
+     Material 3: standard cubic-bezier(0.2, 0, 0, 1), emphasized decelerate / accelerate.
+     Větší prvek a delší dráha = delší trvání; průhlednost doběhne dřív než pohyb
+     (text je čitelný dřív, než animace skončí). */
+  /* plynulý rozjezd i dojezd: stavové změny a nabíhání prvků s krátkou dráhou */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  /* vstup s dlouhou dráhou zpoza masky / okraje (M3 emphasized decelerate) */
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+  /* odchod (M3 emphasized accelerate) – kratší než vstup */
+  --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
+  /* stavová vrstva (hover, stisk), barva (M3 short3) */
+  --motion-state: 150ms;
+  /* malý prvek / krátká dráha, odchod; průhlednost textu při nabíhání (M3 medium2) */
+  --motion-small: 300ms;
+  /* nabíhání textu; průhlednost velkých prvků (M3 long2) */
+  --motion-enter: 500ms;
+  /* nabíhání velkých prvků (karty, obrázky, panel menu) (M3 extra-long1) */
+  --motion-enter-lg: 700ms;
+  /* nejdelší dráha: jméno v úvodu vyjíždí zpoza masky (M3 extra-long3) */
+  --motion-hero: 900ms;
+  /* odstup mezi sousedními prvky, které nabíhají spolu (nejvýš 4 kroky) */
+  --stagger: 60ms;
+  /* dráha nabíhání: text, velké prvky */
+  --reveal-y: clamp(0.75rem, 1.4vw, 1.125rem);
+  --reveal-y-lg: clamp(1.25rem, 2.6vw, 2rem);
 
   --focus-ring: 3px solid var(--color-primary);
 

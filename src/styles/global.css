@@ -241,7 +241,7 @@ html[lang='en'] [data-l='cs'] {
   border-radius: inherit;
   background: var(--_layer);
   opacity: 0;
-  transition: opacity var(--dur-s) linear;
+  transition: opacity var(--motion-state) var(--ease-standard);
 }
 
 @media (hover: hover) {
@@ -312,37 +312,91 @@ html[lang='en'] [data-l='cs'] {
 /* ---------- odhalení při vstupu do viewportu ----------
    Skrývá se jen s třídou html.motion, kterou přidá src/scripts/motion.ts
    (a hned označí, co už je vidět). Bez JS, s prefers-reduced-motion
-   nebo než skript doběhne, je všechno vidět. Jen opacity + clip-path:
-   rozměry ani poloha prvků se nemění (žádný posun rozvržení). */
+   nebo než skript doběhne, je všechno vidět.
+   Pravidla a tokeny: docs/animace.md. Jen opacity + transform (kompozitor);
+   transform nemění rozvržení. Plynulý rozjezd i dojezd (--ease-standard),
+   průhlednost doběhne dřív než pohyb (text je čitelný dřív), velký prvek
+   (data-reveal="lg") má delší dráhu i trvání. Odstupňování (--reveal-d)
+   počítá skript pro prvky, které vjedou spolu (--stagger, nejvýš 4 kroky).
+   will-change jen krátce kolem animace (.is-near → do konce přechodu). */
 html.motion [data-reveal] {
+  --_y: var(--reveal-y);
   transition:
-    opacity var(--dur-l) var(--ease-out),
-    clip-path var(--dur-l) var(--ease-out);
-  transition-delay: calc(var(--reveal-i, 0) * 70ms);
+    opacity var(--motion-small) var(--ease-standard),
+    transform var(--motion-enter) var(--ease-standard);
+  transition-delay: var(--reveal-d, 0ms);
+}
+
+html.motion [data-reveal='lg'] {
+  --_y: var(--reveal-y-lg);
+  transition-duration: var(--motion-enter), var(--motion-enter-lg);
 }
 
 html.motion [data-reveal]:not(.is-in) {
   opacity: 0;
-  clip-path: inset(0 0 100% 0);
+  transform: translate3d(0, var(--_y), 0);
 }
 
-/* po odhalení ořez daleko za okraji – nic (ani obrys fokusu) se neořízne */
-html.motion [data-reveal].is-in {
-  clip-path: inset(-4rem);
+/* první snímky po spuštění skriptu: skrýt bez přechodu */
+html.motion-init :is([data-reveal], .words, .words .w) {
+  transition: none !important;
 }
 
-/* slova velkých odstavců: každé slovo vyjede zespodu (maska), ne posunem prvku */
-.words .w {
-  display: inline-block;
+html.motion :is([data-reveal], .words).is-near {
+  will-change: opacity, transform;
+}
+
+/* náhled ve velké kartě se při nabíhání jemně „usadí“ (1,06 → 1) – delší a pomalejší
+   než karta (follow through); jen transform obrázku uvnitř ořezu karty */
+html.motion [data-reveal='lg'] img[data-img] {
+  transition:
+    opacity var(--motion-enter) var(--ease-standard),
+    scale var(--motion-enter-lg) var(--ease-standard),
+    transform var(--motion-hero) var(--ease-standard);
+  transition-delay: 0ms, 0ms, var(--reveal-d, 0ms);
+}
+
+html.motion [data-reveal='lg']:not(.is-in) img {
+  transform: scale(1.06);
+}
+
+/* velké odstavce: pár úseků (po větných členech) se po sobě rozsvítí, odstavec
+   jako celek krátce vyjede; inline úseky, jen opacity */
+html.motion .words {
+  transition: transform var(--motion-enter) var(--ease-standard);
+  transition-delay: var(--reveal-d, 0ms);
+}
+
+html.motion .words:not(.is-in) {
+  transform: translate3d(0, var(--reveal-y), 0);
+}
+
+html.motion .words .w {
+  transition: opacity var(--motion-enter) var(--ease-standard);
+  transition-delay: calc(var(--reveal-d, 0ms) + var(--i, 0) * var(--stagger));
 }
 
 html.motion .words:not(.is-in) .w {
   opacity: 0.12;
 }
 
-html.motion .words .w {
-  transition: opacity 600ms var(--ease-out);
-  transition-delay: calc(var(--i, 0) * 18ms);
+/* ---------- obrázky ----------
+   img[data-img] se ukáže až po stažení a dekódování (inline skript na konci
+   <body> v BaseLayout.astro – běží vždy s HTML, nečeká na moduly) – velký
+   obrázek neproblikne po částech uprostřed animace. Místo drží pevné rozměry
+   (width/height, poměr stran) a pozadí rodiče. Co je při spuštění skriptu už
+   načtené, se ukáže hned. Bez JS a s omezeným pohybem se nic neskrývá. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js img[data-img] {
+    /* scale: zvětšení náhledu při hoveru myší (karty, galerie) */
+    transition:
+      opacity var(--motion-enter) var(--ease-standard),
+      scale var(--motion-enter-lg) var(--ease-standard);
+  }
+
+  html.js img[data-img]:not(.is-loaded) {
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

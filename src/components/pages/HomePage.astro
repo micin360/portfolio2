@@ -41,8 +41,23 @@ for (const l of LANGS) {
   about[l] = { d: entry.data, Content, t: useTranslations(l) };
 }
 
-/** Rozdělí text na slova pro postupné odhalení (span.w s pořadím). */
-const words = (text: string) => text.split(/\s+/).filter(Boolean);
+/**
+ * Rozdělí odstavec na krátké úseky (po větných členech, nejvýš ~7 slov) pro postupné
+ * odhalení. Úseků je jen pár (ne stovky uzlů po slovech) a animuje se jen opacity.
+ */
+const chunks = (text: string, max = 7) => {
+  const out: string[] = [];
+  let cur: string[] = [];
+  for (const w of text.split(/\s+/).filter(Boolean)) {
+    cur.push(w);
+    if (cur.length >= max || /[,.;:!?–—]$/.test(w)) {
+      out.push(cur.join(' '));
+      cur = [];
+    }
+  }
+  if (cur.length) out.push(cur.join(' '));
+  return out;
+};
 ---
 
 <BaseLayout page="home">
@@ -73,9 +88,9 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean);
         {
           LANGS.map((l) => (
             <p class="statement words" data-l={l}>
-              {words(about[l].d.lead).map((w, i) => (
+              {chunks(about[l].d.lead).map((w, i) => (
                 <Fragment>
-                  <span class="w" style={`--i:${i}`}>
+                  <span class="w" style={`--i:${Math.min(i, 8)}`}>
                     {w}
                   </span>{' '}
                 </Fragment>
@@ -108,7 +123,7 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean);
         <h2 class="label" id="reel-title"><T k="reel.label" /></h2>
         <p class="muted reel-caption"><T k="reel.caption" /></p>
       </div>
-      <div class="reel-card">
+      <div class="reel-card" data-reel>
         <VideoPoster
           lang={lang}
           url={site.reel.url}
@@ -167,8 +182,8 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean);
           LANGS.map((l) => (
             <div data-l={l} class="feature-lists">
               <dl class="skills">
-                {about[l].d.skillGroups.map((g, i) => (
-                  <div class="skill" data-reveal style={`--reveal-i:${i % 3}`}>
+                {about[l].d.skillGroups.map((g) => (
+                  <div class="skill" data-reveal>
                     <dt>{g.name}</dt>
                     <dd>{g.items}</dd>
                   </div>
@@ -210,7 +225,7 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean);
           </div>
         </div>
         <div class="marquee" aria-hidden="true" data-probe-skip>
-          <div class="marquee-track">
+          <div class="marquee-track" data-marquee>
             {
               Array.from({ length: 2 }).map(() => (
                 <span class="marquee-group">
@@ -229,6 +244,10 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean);
     </div>
   </section>
 </BaseLayout>
+
+<script>
+  import '../../scripts/scroll-fx';
+</script>
 
 <style>
   /* ---------- 1. úvod ---------- */
@@ -287,27 +306,30 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean);
   /* nástup jména čistě v CSS (stejně s JS i bez něj; jen vzhled, ne rozvržení) */
   @media (prefers-reduced-motion: no-preference) {
     .hero-name .line > span {
-      animation: rise 1100ms var(--ease-out) both;
+      /* dlouhá dráha zpoza masky: vstupní křivka (začátek je skrytý pod maskou) */
+      animation: rise var(--motion-hero) var(--ease-enter) both;
     }
 
     .hero-name .line:nth-child(2) > span {
-      animation-delay: 90ms;
+      animation-delay: var(--stagger);
     }
 
+    /* doprovodné texty navazují po jménu (overlapping action) */
     .hero-title,
     .hero-kicker,
     .hero-scroll {
-      animation: fade 900ms 300ms var(--ease-out) both;
+      animation: fade var(--motion-enter) calc(var(--stagger) * 4) var(--ease-standard) both;
     }
   }
 
+  /* řádek vyjede zespodu (maskou je overflow řádku) – jen transform a opacity */
   @keyframes rise {
     from {
-      clip-path: inset(100% 0 0 0);
+      transform: translate3d(0, 105%, 0);
       opacity: 0;
     }
     to {
-      clip-path: inset(-10% 0 0 0);
+      transform: none;
       opacity: 1;
     }
   }
@@ -342,9 +364,8 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean);
     height: 3rem;
     padding-inline: 1rem 1.25rem;
     border-radius: var(--radius-full);
-    background: rgb(25 29 40 / 0.6);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+    /* bez backdrop-filter: rozmazání nad běžící 3D scénou by se počítalo v každém snímku */
+    background: rgb(25 29 40 / 0.8);
     font-size: var(--fs-small);
     font-weight: 600;
     text-decoration: none;
@@ -372,7 +393,8 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean);
 
   @media (prefers-reduced-motion: no-preference) {
     .hero-scroll-dot::after {
-      animation: wheel 1.8s var(--ease-in-out) infinite;
+      /* jen 2 opakování (3,6 s): nic se samo nehýbe déle než 5 s (WCAG 2.2.2) */
+      animation: wheel 1.8s var(--ease-standard) 2;
     }
   }
 
@@ -476,31 +498,19 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean);
   .reel-card {
     border-radius: var(--radius-l);
     overflow: hidden;
-    transform-origin: 50% 0;
+    transform-origin: 50% 50%;
   }
 
-  /* karta se při průjezdu viewportem zvětší (CSS scroll-driven animace –
-     bez JS, stejně při prvním vykreslení; jen transform, žádný posun rozvržení) */
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      .reel-card {
-        animation: reel-grow linear both;
-        animation-timeline: view();
-        animation-range: entry 0% cover 45%;
-      }
+  /* telefon: karta dojede na plnou šířku obrazovky (začíná zmenšená s okraji) */
+  @media (max-width: 47.99rem) {
+    .reel-card {
+      margin-inline: calc(-1 * var(--pad));
     }
   }
 
-  @keyframes reel-grow {
-    from {
-      scale: 0.84;
-      border-radius: calc(var(--radius-l) * 2);
-    }
-    to {
-      scale: 1;
-      border-radius: var(--radius-l);
-    }
-  }
+  /* Zvětšení při posunu řídí src/scripts/scroll-fx.ts (jen `scale`, poloha stránky,
+     pasivní posluchač + rAF). Bez JS a s prefers-reduced-motion zůstane karta
+     v plné velikosti. */
 
   .reel-note {
     margin-top: 0.875rem;
@@ -764,9 +774,8 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean);
     align-items: center;
     overflow: hidden;
     border-top: 1px solid var(--color-line);
-    background: rgb(25 29 40 / 0.45);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
+    /* bez backdrop-filter: rozmazání nad 3D scénou a běžícím pásem by se počítalo v každém snímku */
+    background: rgb(25 29 40 / 0.78);
     pointer-events: none;
   }
 
@@ -775,17 +784,8 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean);
     width: max-content;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .marquee-track {
-      animation: marquee 28s linear infinite;
-    }
-  }
-
-  @keyframes marquee {
-    to {
-      translate: -50% 0;
-    }
-  }
+  /* pás jede jen s posunem stránky (src/scripts/scroll-fx.ts), sám se nehýbe –
+     WCAG 2.2.2; bez JS a s omezeným pohybem stojí */
 
   .marquee-group {
     display: flex;
