@@ -71,12 +71,14 @@ Slovník rozhraní: `src/i18n/ui.ts`.
 Vlastní CSS bez UI frameworku (`src/styles/`). Barvy majitele: `#191D28`, `#212837`,
 `#69788C`, `#FFFFFF`, `#009AFF`, `#FF005B` (`src/styles/tokens.css`).
 
-Pohyb (jen opacity a transform, nic nemění rozvržení):
+Pohyb (jen opacity a transform, nic nemění rozvržení; pravidla a tokeny v
+**[docs/animace.md](docs/animace.md)**, tokeny v `src/styles/tokens.css`):
 
 - odhalení při vstupu do viewportu – `src/scripts/motion.ts` (IntersectionObserver s předstihem,
   krátké odstupňování prvků, které vjedou naráz, `will-change` jen kolem animace);
-- zvětšení karty videa podle polohy stránky – `src/scripts/reel.ts` (pasivní posluchač posunu
-  + requestAnimationFrame, `scale`; na telefonu karta dojede na plnou šířku). CSS
+- zvětšení karty videa a běžící pás v kontaktu podle polohy stránky – `src/scripts/scroll-fx.ts`
+  (pasivní posluchač posunu + requestAnimationFrame, jen transform; na telefonu karta dojede
+  na plnou šířku; pás se sám nehýbe, jede jen s posunem – WCAG 2.2.2). CSS
   `animation-timeline: view()` se nepoužívá: minifikátor ho sloučí do zkratky `animation`,
   kterou Chrome zahodí;
 - obrázky `img[data-img]` se ukážou až po dekódování (inline skript v `BaseLayout.astro`);

@@ -10,7 +10,8 @@
  * - Spouští IntersectionObserver s malým předstihem (kousek pod spodním okrajem),
  *   žádný posluchač posunu, žádné čtení rozvržení při posunu.
  * - Prvky, které vjedou v jednom snímku, dostanou krátké odstupňování
- *   (--reveal-d, nejvýš 4 kroky po 70 ms) – ne desítky animací naráz.
+ *   (--reveal-d, nejvýš 4 kroky po --stagger z tokens.css) – ne desítky animací naráz.
+ * Pravidla a tokeny: docs/animace.md.
  * - will-change (.is-near) jen krátce: nastaví se, když se prvek blíží
  *   (o něco dřív než odhalení), a zruší po doběhnutí přechodu.
  * prefers-reduced-motion: nic se neskrývá ani neanimuje.
@@ -18,7 +19,7 @@
 const root = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
-const STEP_MS = 70;
+/** Nejvýš tolik kroků odstupňování v jedné dávce (pak už se nečeká déle). */
 const MAX_STEPS = 4;
 
 function init() {
@@ -26,6 +27,7 @@ function init() {
   if (!els.length || reduce.matches || !('IntersectionObserver' in window)) return;
 
   // nejdřív všechno přečíst, pak zapisovat (žádné střídání čtení/zápisu rozvržení)
+  const STEP_MS = parseFloat(getComputedStyle(root).getPropertyValue('--stagger')) || 60;
   const vh = window.innerHeight;
   const visible = els.map((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().top < vh);
   const later: HTMLElement[] = [];

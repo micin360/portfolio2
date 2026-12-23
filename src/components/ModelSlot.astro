@@ -194,7 +194,7 @@ const modelUrl = hasModel ? withBase(`/models/${slot}.glb`) : undefined;
     height: 100% !important;
     z-index: 1;
     opacity: 0;
-    transition: opacity 900ms var(--ease-out);
+    transition: opacity var(--motion-enter-lg) var(--ease-standard);
   }
 
   .model-slot:is([data-slot-state='placeholder'], [data-slot-state='model']) :global(canvas) {
@@ -209,7 +209,7 @@ const modelUrl = hasModel ? withBase(`/models/${slot}.glb`) : undefined;
       radial-gradient(120% 90% at 50% 110%, rgb(0 154 255 / 0.28), transparent 60%),
       radial-gradient(80% 70% at 85% 0%, rgb(255 0 91 / 0.16), transparent 65%),
       var(--color-surface);
-    transition: opacity 900ms var(--ease-out);
+    transition: opacity var(--motion-enter-lg) var(--ease-standard);
   }
 
   .model-slot:is([data-slot-state='placeholder'], [data-slot-state='model']) .model-fallback .orb {
@@ -219,7 +219,7 @@ const modelUrl = hasModel ? withBase(`/models/${slot}.glb`) : undefined;
   .orb {
     position: absolute;
     border-radius: 50%;
-    transition: opacity 900ms var(--ease-out);
+    transition: opacity var(--motion-enter-lg) var(--ease-standard);
   }
 
   /* lesklá modrá koule */

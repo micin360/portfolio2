@@ -241,7 +241,7 @@ html[lang='en'] [data-l='cs'] {
   border-radius: inherit;
   background: var(--_layer);
   opacity: 0;
-  transition: opacity var(--dur-s) linear;
+  transition: opacity var(--motion-state) var(--ease-standard);
 }
 
 @media (hover: hover) {
@@ -313,30 +313,39 @@ html[lang='en'] [data-l='cs'] {
    Skrývá se jen s třídou html.motion, kterou přidá src/scripts/motion.ts
    (a hned označí, co už je vidět). Bez JS, s prefers-reduced-motion
    nebo než skript doběhne, je všechno vidět.
-   Jen opacity + transform (kompozitor, bez překreslování velkých ploch);
-   transform nemění rozvržení (žádný posun obsahu). Krátká dráha, plynulý dojezd.
-   Odstupňování (--reveal-d) počítá skript pro prvky, které vjedou současně.
+   Pravidla a tokeny: docs/animace.md. Jen opacity + transform (kompozitor);
+   transform nemění rozvržení. Plynulý rozjezd i dojezd (--ease-standard),
+   průhlednost doběhne dřív než pohyb (text je čitelný dřív), velký prvek
+   (data-reveal="lg") má delší dráhu i trvání. Odstupňování (--reveal-d)
+   počítá skript pro prvky, které vjedou spolu (--stagger, nejvýš 4 kroky).
    will-change jen krátce kolem animace (.is-near → do konce přechodu). */
 html.motion [data-reveal] {
+  --_y: var(--reveal-y);
   transition:
-    opacity 700ms var(--ease-reveal),
-    transform 900ms var(--ease-reveal);
+    opacity var(--motion-small) var(--ease-standard),
+    transform var(--motion-enter) var(--ease-standard);
   transition-delay: var(--reveal-d, 0ms);
+}
+
+html.motion [data-reveal='lg'] {
+  --_y: var(--reveal-y-lg);
+  transition-duration: var(--motion-enter), var(--motion-enter-lg);
 }
 
 html.motion [data-reveal]:not(.is-in) {
   opacity: 0;
-  transform: translate3d(0, var(--reveal-y), 0);
+  transform: translate3d(0, var(--_y), 0);
 }
 
 html.motion :is([data-reveal], .words).is-near {
   will-change: opacity, transform;
 }
 
-/* velké odstavce: pár úseků (po větných členech) se rozsvítí postupně, odstavec
+/* velké odstavce: pár úseků (po větných členech) se po sobě rozsvítí, odstavec
    jako celek krátce vyjede; inline úseky, jen opacity */
 html.motion .words {
-  transition: transform 900ms var(--ease-reveal);
+  transition: transform var(--motion-enter) var(--ease-standard);
+  transition-delay: var(--reveal-d, 0ms);
 }
 
 html.motion .words:not(.is-in) {
@@ -344,8 +353,8 @@ html.motion .words:not(.is-in) {
 }
 
 html.motion .words .w {
-  transition: opacity 700ms var(--ease-reveal);
-  transition-delay: calc(var(--i, 0) * 90ms);
+  transition: opacity var(--motion-enter) var(--ease-standard);
+  transition-delay: calc(var(--reveal-d, 0ms) + var(--i, 0) * var(--stagger));
 }
 
 html.motion .words:not(.is-in) .w {
@@ -362,8 +371,8 @@ html.motion .words:not(.is-in) .w {
   html.js img[data-img] {
     /* scale: zvětšení náhledu při hoveru myší (karty, galerie) */
     transition:
-      opacity 500ms var(--ease-reveal),
-      scale var(--dur-l) var(--ease-out);
+      opacity var(--motion-enter) var(--ease-standard),
+      scale var(--motion-enter-lg) var(--ease-standard);
   }
 
   html.js img[data-img]:not(.is-loaded) {

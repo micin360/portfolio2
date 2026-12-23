@@ -570,6 +570,9 @@ test.describe('myš a klávesnice (desktop)', () => {
       await page.goto(c.path);
       const target = page.locator(c.target).first();
       await target.scrollIntoViewIfNeeded();
+      // vstupní animace (transform) musí doběhnout, jinak prvek ujede zpod ukazatele
+      await page.waitForTimeout(100);
+      await settle(page);
       await target.hover();
       await page.waitForTimeout(300);
       await settle(page);

@@ -225,7 +225,7 @@ const chunks = (text: string, max = 7) => {
           </div>
         </div>
         <div class="marquee" aria-hidden="true" data-probe-skip>
-          <div class="marquee-track">
+          <div class="marquee-track" data-marquee>
             {
               Array.from({ length: 2 }).map(() => (
                 <span class="marquee-group">
@@ -246,7 +246,7 @@ const chunks = (text: string, max = 7) => {
 </BaseLayout>
 
 <script>
-  import '../../scripts/reel';
+  import '../../scripts/scroll-fx';
 </script>
 
 <style>
@@ -306,17 +306,19 @@ const chunks = (text: string, max = 7) => {
   /* nástup jména čistě v CSS (stejně s JS i bez něj; jen vzhled, ne rozvržení) */
   @media (prefers-reduced-motion: no-preference) {
     .hero-name .line > span {
-      animation: rise 1100ms var(--ease-out) both;
+      /* dlouhá dráha zpoza masky: vstupní křivka (začátek je skrytý pod maskou) */
+      animation: rise var(--motion-hero) var(--ease-enter) both;
     }
 
     .hero-name .line:nth-child(2) > span {
-      animation-delay: 90ms;
+      animation-delay: var(--stagger);
     }
 
+    /* doprovodné texty navazují po jménu (overlapping action) */
     .hero-title,
     .hero-kicker,
     .hero-scroll {
-      animation: fade 900ms 300ms var(--ease-out) both;
+      animation: fade var(--motion-enter) calc(var(--stagger) * 4) var(--ease-standard) both;
     }
   }
 
@@ -391,7 +393,8 @@ const chunks = (text: string, max = 7) => {
 
   @media (prefers-reduced-motion: no-preference) {
     .hero-scroll-dot::after {
-      animation: wheel 1.8s var(--ease-in-out) infinite;
+      /* jen 2 opakování (3,6 s): nic se samo nehýbe déle než 5 s (WCAG 2.2.2) */
+      animation: wheel 1.8s var(--ease-standard) 2;
     }
   }
 
@@ -505,7 +508,7 @@ const chunks = (text: string, max = 7) => {
     }
   }
 
-  /* Zvětšení při posunu řídí src/scripts/reel.ts (jen `scale`, poloha stránky,
+  /* Zvětšení při posunu řídí src/scripts/scroll-fx.ts (jen `scale`, poloha stránky,
      pasivní posluchač + rAF). Bez JS a s prefers-reduced-motion zůstane karta
      v plné velikosti. */
 
@@ -781,17 +784,8 @@ const chunks = (text: string, max = 7) => {
     width: max-content;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .marquee-track {
-      animation: marquee 28s linear infinite;
-    }
-  }
-
-  @keyframes marquee {
-    to {
-      translate: -50% 0;
-    }
-  }
+  /* pás jede jen s posunem stránky (src/scripts/scroll-fx.ts), sám se nehýbe –
+     WCAG 2.2.2; bez JS a s omezeným pohybem stojí */
 
   .marquee-group {
     display: flex;

@@ -172,7 +172,7 @@ const sectionHref = (id: string) => (home ? { cs: `#${id}`, en: `#${id}` } : biP
     border-radius: inherit;
     background: var(--color-text);
     opacity: 0;
-    transition: opacity var(--dur-s) linear;
+    transition: opacity var(--motion-state) var(--ease-standard);
   }
 
   @media (hover: hover) {
@@ -272,16 +272,18 @@ const sectionHref = (id: string) => (home ? { cs: `#${id}`, en: `#${id}` } : biP
     border-radius: var(--radius-l);
     background: var(--color-surface);
     box-shadow: inset 0 0 0 1px var(--color-line);
+    /* nabíhá jen přes opacity a transform (velká plocha – žádný clip-path):
+       krátká dráha shora, vstupní křivka; průhlednost doběhne dřív než pohyb */
     opacity: 0;
-    clip-path: inset(0 0 100% 0 round var(--radius-l));
+    transform: translate3d(0, calc(-1 * var(--reveal-y-lg)), 0);
     transition:
-      opacity var(--dur-m) var(--ease-out),
-      clip-path var(--dur-l) var(--ease-out);
+      opacity var(--motion-small) var(--ease-standard),
+      transform var(--motion-enter-lg) var(--ease-enter);
   }
 
   .menu.is-open .menu-inner {
     opacity: 1;
-    clip-path: inset(0 0 0 0 round var(--radius-l));
+    transform: none;
   }
 
   .menu-top {
@@ -327,7 +329,7 @@ const sectionHref = (id: string) => (home ? { cs: `#${id}`, en: `#${id}` } : biP
     background: var(--color-primary);
     transform: scaleX(0);
     transform-origin: left;
-    transition: transform var(--dur-m) var(--ease-out);
+    transition: transform var(--motion-small) var(--ease-standard);
   }
 
   @media (hover: hover) {
