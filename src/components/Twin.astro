@@ -1,10 +1,18 @@
 ---
 /**
- * Digitální dvojník v úvodu: statický render, okraje měkce přecházejí do pozadí rámu.
- * Vyplní rodiče; velikost obrázku podle místa, nejvýš jeho skutečné rozlišení (src/lib/twin.ts).
- * Je to největší prvek první obrazovky (LCP): bez data-img (nečeká skrytý na skript),
- * s předností; přednačtení je v <head> úvodní stránky (HomePage.astro).
+ * Digitální dvojník v úvodu.
+ *
+ * - Základ je statický render: největší prvek první obrazovky (LCP), bez data-img (nečeká skrytý
+ *   na skript), přednačtený v <head> úvodní stránky. Okraje měkce přecházejí do pozadí rámu,
+ *   velikost podle místa, nejvýš skutečné rozlišení (src/lib/twin.ts).
+ * - Když při buildu existuje public/models/twin.glb, přidá se skript, který přes render v klidu
+ *   vykreslí živý 3D model (src/scripts/twin.ts, src/three/twin/). Bez souboru se nic navíc
+ *   nestahuje a na chybějící model se stránka neptá.
+ * Smlouva na model a návod: docs/dvojnik.md, zkušební stránka /lab/twin/.
  */
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Lang } from '../i18n/ui';
 import { withBase } from '../i18n/utils';
 import { biAttrs, tt } from '../i18n/bi';
@@ -13,22 +21,47 @@ import { TWIN_RENDER } from '../lib/twin';
 interface Props {
   lang: Lang;
   class?: string;
+  /** Zkušební stránka si model spouští sama. */
+  manual?: boolean;
 }
-const { lang, class: className } = Astro.props;
+const { lang, class: className, manual = false } = Astro.props;
+
+// TWIN_PUBLIC_DIR: jen testovací build (scripts/twin-test-build.mjs)
+const file = join(process.env.TWIN_PUBLIC_DIR ?? join(process.cwd(), 'public'), 'models', 'twin.glb');
+const model = existsSync(file)
+  ? `${withBase('/models/twin.glb')}?v=${createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 8)}`
+  : undefined;
+const live = !!model && !manual;
 ---
 
-<div class:list={['twin', className]} data-twin style={`--twin-max:${TWIN_RENDER.width}px`}>
-  <img
-    class="twin-render"
-    src={withBase(TWIN_RENDER.src)}
-    width={TWIN_RENDER.width}
-    height={TWIN_RENDER.height}
-    loading="eager"
-    decoding="async"
-    fetchpriority="high"
-    {...biAttrs(lang, { alt: tt('hero.twinAlt') })}
-  />
+<div
+  class:list={['twin', className]}
+  data-twin
+  data-twin-model={live ? model : undefined}
+  data-twin-file={manual ? model : undefined}
+  style={`--twin-max:${TWIN_RENDER.width}px`}
+>
+  <div class="twin-view" data-twin-view>
+    <img
+      class="twin-render"
+      src={withBase(TWIN_RENDER.src)}
+      width={TWIN_RENDER.width}
+      height={TWIN_RENDER.height}
+      loading="eager"
+      decoding="async"
+      fetchpriority="high"
+      {...biAttrs(lang, { alt: tt('hero.twinAlt') })}
+    />
+  </div>
 </div>
+
+{
+  live && (
+    <script>
+      import '../scripts/twin';
+    </script>
+  )
+}
 
 <style>
   .twin {
@@ -40,16 +73,50 @@ const { lang, class: className } = Astro.props;
   }
 
   /* počítač: hlava vpravo, ramena odcházejí pod spodní hranu rámu */
-  .twin-render {
-    --_side: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+  .twin-view {
+    --_bottom: #000;
+    position: relative;
     width: min(var(--twin-max), 56cqw, 100cqh - 3rem);
-    height: auto;
     aspect-ratio: 1;
     margin-right: clamp(0px, 5cqw, 8rem);
-    -webkit-mask: var(--_side), linear-gradient(to bottom, transparent, #000 9%);
-    mask: var(--_side), linear-gradient(to bottom, transparent, #000 9%);
+  }
+
+  .twin-render,
+  .twin-view :global(.twin-canvas) {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent),
+      linear-gradient(to bottom, transparent, #000 9%, #000 76%, var(--_bottom));
+    mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent),
+      linear-gradient(to bottom, transparent, #000 9%, #000 76%, var(--_bottom));
     -webkit-mask-composite: source-in;
     mask-composite: intersect;
+  }
+
+  .twin-render {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* živý model: širší než čtverec s renderem (VIEW_ASPECT ve stage.ts), aby se vešla ramena;
+     čtverec uprostřed má stejný záběr jako render */
+  .twin-view :global(.twin-canvas) {
+    position: absolute;
+    top: 0;
+    left: -20%;
+    width: 140%;
+    height: 100%;
+    opacity: 0;
+  }
+
+  /* canvas naběhne přes render, ten pak pod ním zmizí; zpět na render se přepíná bez prodlevy */
+  .twin[data-twin-state='ready'] .twin-view :global(.twin-canvas) {
+    opacity: 1;
+    transition: opacity var(--motion-enter-lg) var(--ease-standard);
+  }
+
+  .twin[data-twin-state='ready'] .twin-render {
+    opacity: 0;
+    transition: opacity var(--motion-small) var(--motion-enter-lg) var(--ease-standard);
   }
 
   /* na výšku (telefon, tablet): hlava nad textem, krk mizí do tmy za jménem */
@@ -58,11 +125,10 @@ const { lang, class: className } = Astro.props;
       justify-items: center;
     }
 
-    .twin-render {
+    .twin-view {
+      --_bottom: transparent;
       width: min(var(--twin-max), 112cqw, 100cqh);
       margin-right: 0;
-      -webkit-mask-image: var(--_side), linear-gradient(to bottom, transparent, #000 9%, #000 76%, transparent);
-      mask-image: var(--_side), linear-gradient(to bottom, transparent, #000 9%, #000 76%, transparent);
     }
   }
 </style>

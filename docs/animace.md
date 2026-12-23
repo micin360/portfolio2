@@ -95,6 +95,20 @@ neukazuje: má smysl jen jako doprovod posunu, staticky by byla jen další čá
       slova jsou `aria-hidden` a `data-nosnippet`.
     - Hlídá `tests/focus.spec.ts`; kontrast modré na renderu dvojníka `check:contrast`.
 
+### Živý dvojník v úvodu
+
+17. **Hýbe se, jen když se hýbe návštěvník.** Platí, když je na webu model (`src/three/twin/`):
+    - Oči vyrazí hned (`--motion-state`), hlava se dotočí za nimi (`--motion-enter-lg`) a jen
+      v omezeném rozsahu, výraz se mění za `--motion-enter`, mrknutí trvá `--motion-small`.
+      Rychlosti jsou dojezdy se stejnou konstantou, takže nový cíl nikdy neudělá skok.
+    - Do 5 s od posledního pohybu návštěvníka je klid: pohled se vrátí na něj, další mrknutí už
+      nezačne a smyčka stojí (WCAG 2.2.2). Mimo obraz a na skryté kartě se nepočítá nic.
+    - Nástup: canvas naběhne přes render (`--motion-enter-lg`), render pod ním zmizí
+      (`--motion-small`) a teprve pak se hlava otočí a záběr odjede (`--motion-hero`). První snímek
+      má oči, velikost i natočení jako render (`TWIN_RENDER.frame`), proto bez skoku.
+    - Omezený pohyb: zůstává statický render, model se nestahuje.
+    - Hlídá `tests/twin-model.spec.ts`.
+
 ## Pohybové tokeny (`src/styles/tokens.css`)
 
 | Token | Hodnota | Kdy |

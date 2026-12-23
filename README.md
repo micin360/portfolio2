@@ -45,6 +45,12 @@ objekt; bez WebGL nebo bez JS zůstane statický obrázek z CSS.
 
 **Jak model vyměnit: [docs/3d-modely.md](docs/3d-modely.md).**
 
+**Digitální dvojník v úvodu** (`src/components/Twin.astro`) je statický render, dokud v repozitáři není
+`public/models/twin.glb`. S ním se přes render vykreslí živá hlava, která sleduje kurzor nebo prst, mrká
+a u výzvy ke kontaktu se usměje. Smlouva na model, rozpočet a postup krok za krokem:
+**[docs/dvojnik.md](docs/dvojnik.md)**, kontrola souboru `npm run check:twin`, zkušebna
+`/portfolio2/lab/twin/` (`noindex`, není v navigaci).
+
 Portrét, který se dívá za kurzorem (`src/components/GazePortrait.astro`, návod
 [docs/metahuman-pohled.md](docs/metahuman-pohled.md)), teď na stránce není; komponenta a skripty zůstávají v repozitáři.
 
@@ -146,10 +152,11 @@ Hlídá je CI (`npm run check:ui`, `npm run check:contrast`, Playwright testy):
 Ověřuje se na GitHubu (majitel nechce místní buildy ani snímky obrazovky):
 
 - **CI** (`.github/workflows/ci.yml`, u každého PR): `npm ci`, `npm run check`
-  (check:ui, check:contrast, astro check), `npm run build` s výpisem velikostí,
+  (check:ui, check:contrast, check:twin, astro check), `npm run build` s výpisem velikostí,
   Playwright testy (telefon s Androidem + desktop): `tests/ui.spec.ts` (stránka),
   `tests/content.spec.ts` (obsah: výběr prací, Lab, zakázaná slova, koncepty),
-  `tests/motion.spec.ts` (pohyb), `tests/three.spec.ts` (3D).
+  `tests/motion.spec.ts` (pohyb), `tests/three.spec.ts` (3D), `tests/twin.spec.ts` a `tests/twin-model.spec.ts` (dvojník:
+  render, živý model, kontrola souboru).
 - **Nasazení** (`.github/workflows/deploy.yml`): push do `main` → GitHub Pages.
 
 Místně (jen když je potřeba): `npm ci`, `npm run check`, `npm run build && npm run test:ui`.

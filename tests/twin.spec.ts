@@ -90,6 +90,9 @@ test.describe('dvojník v úvodu: statický render', () => {
       c.width = i.naturalWidth;
       c.height = i.naturalHeight;
       const ctx = c.getContext('2d')!;
+      // průhledný snímek ze zkušebny má za sebou pozadí rámu, černé pruhy zůstanou černé
+      ctx.fillStyle = '#0a0a0f';
+      ctx.fillRect(0, 0, c.width, c.height);
       ctx.drawImage(i, 0, 0);
       const mean = (x: number) => {
         const d = ctx.getImageData(x, 0, 4, 400).data;

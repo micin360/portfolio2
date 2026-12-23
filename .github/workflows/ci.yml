@@ -39,7 +39,7 @@ jobs:
   # zvýraznění po klepnutí, jazyk, detail projektu, odkazy. Viz tests/*.spec.ts.
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -69,4 +69,6 @@ jobs:
         run: npm run build:cv
       - name: Testovací build portrétu s malým atlasem (nenasazuje se)
         run: node scripts/gaze-test-build.mjs
+      - name: Testovací build dvojníka s náhradní hlavou (nenasazuje se)
+        run: node scripts/twin-test-build.mjs
       - run: npx playwright test

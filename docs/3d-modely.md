@@ -10,6 +10,8 @@ se stejným světlem, odlesky, stínem a reakcí na kurzor.
 | `feature` | `public/models/feature.glb` | výrazný objekt u textu uprostřed    |
 | `outro`   | `public/models/outro.glb`   | jen zkušební stránka `/lab/3d/`     |
 
+Hlava v úvodu (`public/models/twin.glb`) má vlastní pravidla: [dvojnik.md](dvojnik.md).
+
 ## Výměna krok za krokem
 
 1. Vyexportuj model jako **binární glTF (`.glb`)** a zkomprimuj ho (viz níže).
