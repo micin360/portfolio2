@@ -180,8 +180,9 @@ async function open(page: Page, info: TestInfo, reduced: boolean) {
   }
   await page.goto('');
   await page.waitForLoadState('load');
-  // první 3D místo (úvod) se připojuje po načtení v klidu – měří se až posun
-  await expect(page.locator('[data-model-slot="hero"]')).toHaveAttribute('data-slot-state', /.+/, { timeout: 30_000 });
+  // skript 3D míst běží (místa samotná se připojují až s posunem) – měří se až posun
+  await expect(page.locator('html')).toHaveAttribute('data-3d-script', '');
+  await page.waitForTimeout(500);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN });
   return cdp;
 }

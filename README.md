@@ -20,18 +20,18 @@ tohoto webu jsou vlastní a udržují se tady.
 
 Sekce úvodní stránky v pořadí (`src/lib/nav.ts`, komponenta `src/components/pages/HomePage.astro`):
 
-1. **`#uvod`** – celoobrazovkový zaoblený rám s interaktivní 3D scénou (místo `hero`), jméno, titul (před ním se za slovem „Dělám“ jednou vystřídají zaměření z `focus` v `src/site.config.ts`),
+1. **`#uvod`** – celoobrazovkový zaoblený rám se statickým renderem digitálního dvojníka (`src/components/Twin.astro`,
+   obrázek `public/images/twin-render.webp`), jméno, titul (před ním se za slovem „Dělám“ jednou vystřídají zaměření z `focus` v `src/site.config.ts`),
    dostupnost a odkaz na práce.
 2. **`#profil`** – velký typografický odstavec (profil), po úsecích se rozsvítí při posunu,
-   a příběh s portrétem, který se dívá za kurzorem (`src/components/GazePortrait.astro`; dokud chybí
-   `public/gaze/`, je tu statický render – návod [docs/metahuman-pohled.md](docs/metahuman-pohled.md)).
+   a příběh (nadpis vlevo, text vpravo).
 3. **`#ukazka`** – velká zaoblená karta s videem (Bota z bublin), při posunu se zvětší;
    YouTube se načte až po kliknutí.
 4. **`#prace`** – 8 prací jako velké karty, střídavě značky a hry + odkaz na všechny projekty
    (výběr a pořadí v `src/site.config.ts` → `home`; všechny hlavní práce jsou ve `work`).
 5. **`#dovednosti`** – 3D objekt (místo `feature`) a dovednosti podle toho, co klient dostane,
    s odkazy na práce, které je dokládají; pod nimi zkušenosti.
-6. **`#kontakt`** – spolupráce (forma, místo, nástup) a velká výzva ke kontaktu s 3D objektem (místo `outro`) a běžícím pásem.
+6. **`#kontakt`** – spolupráce (forma, místo, nástup) a velká výzva ke kontaktu s interaktivní 3D scénou (místo `hero`, dřív v úvodu) a běžícím pásem.
 7. Patička – e-mail, stránky, sítě (`src/content/site/contact.yml` + GitHub).
 
 Lišta: jméno (na úvod), přepínač CZ/EN, „Napište mi“ (e-mail), Menu (celoobrazovkové
@@ -39,11 +39,14 @@ menu v `<dialog>`; bez JS odkaz na navigaci v patičce).
 
 ## 3D modely
 
-Tři místa: `hero`, `feature`, `outro` (komponenta `src/components/ModelSlot.astro`,
-scény v `src/three/`). Když v `public/models/` chybí `<slot>.glb`, vykreslí se zástupný
+Tři místa: `hero` (v kontaktu), `feature` (u dovedností) a `outro` (jen na zkušebně, na stránce není) –
+komponenta `src/components/ModelSlot.astro`, scény v `src/three/`. Když v `public/models/` chybí `<slot>.glb`, vykreslí se zástupný
 objekt; bez WebGL nebo bez JS zůstane statický obrázek z CSS.
 
 **Jak model vyměnit: [docs/3d-modely.md](docs/3d-modely.md).**
+
+Portrét, který se dívá za kurzorem (`src/components/GazePortrait.astro`, návod
+[docs/metahuman-pohled.md](docs/metahuman-pohled.md)), teď na stránce není; komponenta a skripty zůstávají v repozitáři.
 
 Zkušebna všech tří scén: `/portfolio2/lab/3d/` (`src/pages/lab/3d.astro`, `noindex`,
 není v navigaci). Bez GPU (softwarové WebGL) zůstává na webu statický obrázek; na zkušebně

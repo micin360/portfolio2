@@ -1,5 +1,8 @@
 # Portrét, který se dívá na návštěvníka: co vyrenderovat
 
+> Portrét teď na úvodní stránce není: v úvodu je render dvojníka (`src/components/Twin.astro`).
+> Komponenta `GazePortrait.astro` a skripty zůstávají v repozitáři, návod platí, kdyby se vrátil.
+
 Na web nejde žádný 3D model. V Unrealu vyrenderujete **50 obrázků** (45 směrů pohledu a 5 snímků
 mrknutí), skript z nich udělá jeden velký obrázek (atlas) a web podle kurzoru vybírá, který kousek
 ukáže. ZenBlink tedy pracuje jen v Unrealu při renderu, ne v prohlížeči.

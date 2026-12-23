@@ -125,10 +125,11 @@ for (const l of LANGS) {
             }
             if (!ok) return;
             d.classList.add('will-3d');
-            // pojistka: skript 3D míst vůbec nedoběhl (žádné místo nemá stav) → ukázat fallback
+            // pojistka: skript 3D míst se vůbec nespustil → ukázat fallback
+            // (místa pod ohybem čekají na posun, chybějící stav místa proto nic neznamená)
             addEventListener('load', function () {
               setTimeout(function () {
-                if (!document.querySelector('[data-model-slot][data-slot-state]')) d.classList.remove('will-3d');
+                if (!d.hasAttribute('data-3d-script')) d.classList.remove('will-3d');
               }, 8000);
             });
           })();

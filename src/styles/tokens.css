@@ -9,6 +9,8 @@
   --color-bg: #191d28;
   --color-surface: #212837;
   --color-surface-high: #2a3345;
+  /* pozadí renderu dvojníka v úvodu (změřeno ze souboru) */
+  --color-render: #0a0a0f;
   /* obrysy a dekorace (3:1), ne běžný text */
   --color-muted: #69788c;
   --color-text: #ffffff;

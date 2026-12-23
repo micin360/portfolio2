@@ -1,14 +1,14 @@
 # 3D modely na webu – jak je vyměnit
 
-Na webu jsou tři místa pro 3D. Dokud v repozitáři není model, ukazuje každé místo
+Web má tři místa pro 3D. Na úvodní stránce jsou dvě (`hero` a `feature`), `outro` je teď jen na zkušební stránce. Dokud v repozitáři není model, ukazuje každé místo
 zástupný objekt napsaný v kódu (`src/three/scenes/`). Když model nahraješ, zobrazí se místo něj
 se stejným světlem, odlesky, stínem a reakcí na kurzor.
 
 | Místo     | Soubor                     | Kde na webu                         |
 | --------- | -------------------------- | ----------------------------------- |
-| `hero`    | `public/models/hero.glb`    | úvodní celoobrazovková scéna        |
+| `hero`    | `public/models/hero.glb`    | velká scéna u výzvy ke kontaktu     |
 | `feature` | `public/models/feature.glb` | výrazný objekt u textu uprostřed    |
-| `outro`   | `public/models/outro.glb`   | klidná scéna u výzvy ke kontaktu    |
+| `outro`   | `public/models/outro.glb`   | jen zkušební stránka `/lab/3d/`     |
 
 ## Výměna krok za krokem
 
@@ -41,7 +41,7 @@ vůbec nezkouší stahovat. Když model smažeš, vrátí se zástupný objekt.
   bez společného rodiče, případně všechny pod jedním prázdným rodičem) a **nemá animace**,
   stane se každý objekt samostatným tělesem: kurzor/prst je odstrkuje a pružina je vrací
   na místo, kde jsou v modelu. Tak se dá postavit vlastní kompozice místo zástupných těles.
-  Nech volné místo **vlevo dole**, kde je přes scénu jméno a titul (zástupná tělesa tam
+  Nech volné místo **vlevo dole**, kde je přes scénu výzva a tlačítka (zástupná tělesa tam
   také nejsou).
 - Když má jeden objekt nebo animace, chová se jako ostatní místa (celek se natáčí).
 - Rám hero je široký (na šířku obrazovky); kompozice se přeškáluje tak, aby se vešla do
@@ -55,7 +55,7 @@ vůbec nezkouší stahovat. Když model smažeš, vrátí se zástupný objekt.
 | `feature` | do 100 000            | do 2,5 MB       | max. 2048 px                 |
 | `outro`   | do 60 000             | do 1,5 MB       | max. 1024–2048 px            |
 
-Web musí běžet i na telefonu, kde se všechna tři místa střídají. Hladké tvary (zkosené hrany,
+Web musí běžet i na telefonu, kde se místa střídají. Hladké tvary (zkosené hrany,
 subdivision) jsou dobré, ale aplikuj modifikátory a zbytečné dělení na rovných plochách sniž
 (*Decimate → Planar*). Sdílej materiály, kde to jde – každý materiál je další draw call.
 

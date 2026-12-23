@@ -86,8 +86,8 @@ const CONTROLS: Control[] = [
 
 /** Sekce úvodní stránky v pořadí (stejně jako src/lib/nav.ts). */
 const SECTIONS = ['uvod', 'profil', 'ukazka', 'prace', 'dovednosti', 'kontakt'];
-/** Tři místa pro 3D model a sekce, ve kterých jsou. */
-const SLOTS = { hero: 'uvod', feature: 'dovednosti', outro: 'kontakt' } as const;
+/** Místa pro 3D model na úvodní stránce (v pořadí) a sekce, ve kterých jsou. */
+const SLOTS = { feature: 'dovednosti', hero: 'kontakt' } as const;
 
 const DETAIL = 'projects/pcg-foliage/';
 const PAGES = ['', 'projects/', 'lab/', DETAIL];
@@ -955,12 +955,24 @@ test.describe('3D místa', () => {
     expect(errors, errors.join('\n')).toEqual([]);
   });
 
-  test('místo hero se připojí po načtení samo (bez posunu), místa níž až s předstihem', async ({ page }) => {
+  test('nahoře se žádné místo nepřipojuje, scéna v kontaktu až s předstihem před ním', async ({ page }) => {
     await page.goto('');
     await page.waitForLoadState('load');
-    await expect(page.locator('[data-model-slot="hero"]')).toHaveAttribute('data-slot-state', /.+/, { timeout: 20_000 });
-    // outro je daleko pod ohybem: bez posunu se nepřipojuje
-    await expect(page.locator('[data-model-slot="outro"]')).not.toHaveAttribute('data-slot-state', /.+/);
+    await page.waitForTimeout(3000);
+    const contact = page.locator('[data-model-slot="hero"]');
+    for (const slot of Object.keys(SLOTS)) {
+      await expect(page.locator(`[data-model-slot="${slot}"]`)).not.toHaveAttribute('data-slot-state', /.+/);
+    }
+    await contact.scrollIntoViewIfNeeded();
+    await expect(contact).toHaveAttribute('data-slot-state', /.+/, { timeout: 20_000 });
+  });
+
+  test('čekání nahoře stránky pojistku fallbacku nespustí (scéna pak naběhne do klidné plochy)', async ({ page }) => {
+    await blockExternal(page);
+    await page.goto('?3d=software');
+    await page.waitForLoadState('load');
+    await page.waitForTimeout(9000);
+    await expect(page.locator('html')).toHaveClass(/\bwill-3d\b/);
   });
 });
 
@@ -1149,14 +1161,12 @@ test.describe('3D bez probliknutí fallbacku', () => {
     await watchFallback(page);
     await page.goto('?3d=software');
     await expect(page.locator('html')).toHaveClass(/\bwill-3d\b/);
-    const hero = page.locator('[data-model-slot="hero"]');
-    await expect(hero).toHaveAttribute('data-slot-state', /placeholder|model/, { timeout: 60_000 });
-    await expect.poll(() => hero.locator('canvas').evaluate((c) => Number(getComputedStyle(c).opacity)), { timeout: 10_000 }).toBeGreaterThan(0.99);
-    // místa níž: i při posunu k nim fallback neproblikne
-    for (const name of ['feature', 'outro']) {
+    // ani při posunu k místům fallback neproblikne
+    for (const name of Object.keys(SLOTS)) {
       const el = page.locator(`[data-model-slot="${name}"]`);
       await el.scrollIntoViewIfNeeded();
       await expect(el).toHaveAttribute('data-slot-state', /placeholder|model/, { timeout: 60_000 });
+      await expect.poll(() => el.locator('canvas').evaluate((c) => Number(getComputedStyle(c).opacity)), { timeout: 10_000 }).toBeGreaterThan(0.99);
     }
     const w = await fb(page);
     const late = await page.locator('[data-model-slot][data-late]').count();
@@ -1207,6 +1217,7 @@ test.describe('3D bez probliknutí fallbacku', () => {
     await page.goto('?3d=software');
     await expect(page.locator('html')).toHaveClass(/\bwill-3d\b/);
     const hero = page.locator('[data-model-slot="hero"]');
+    await hero.scrollIntoViewIfNeeded();
     await expect(hero).toHaveAttribute('data-slot-state', 'unsupported', { timeout: 20_000 });
     await expect
       .poll(() => hero.locator('.model-fallback').evaluate((f) => Number(getComputedStyle(f).opacity)), { timeout: 5_000 })

@@ -4,7 +4,7 @@
  *   - případové studie (co jsem dělal, jak, technický postup v <details>, vlastní projekt)
  *   - nikde zakázaná slova, starý titul ani zástupné obrázky
  *   - koncepty (draft: true) se nesestaví ani neodkazují, /lab/3d/ se neodkazuje
- *   - úvod drží text v klidové zóně 3D scény, etiketa lahvičky je v kartě celá
+ *   - úvod drží text dole pod tváří, výzva v kontaktu je v klidové zóně 3D scény, etiketa lahvičky je v kartě celá
  *   - tlačítko CV jen se site.cv === true
  */
 import { test, expect, type Page } from '@playwright/test';
@@ -167,7 +167,7 @@ test.describe('výběr prací', () => {
 });
 
 test.describe('úvod', () => {
-  test('dostupnost a odkaz na práce; text zůstává v klidové zóně 3D scény', async ({ page }, info) => {
+  test('dostupnost a odkaz na práce; text zůstává dole a nekryje tvář', async ({ page }, info) => {
     await page.goto('');
     await expect(page.locator('.hero-availability')).toHaveText(
       'Volný pro agentury, grafická i herní studia · Jižní Morava / Brno · nejraději na dálku',
@@ -186,20 +186,71 @@ test.describe('úvod', () => {
           right: (b.right - f.left) / f.width,
           bottom: (b.bottom - f.top) / f.height,
         });
+        // tvář v renderu: podíl obrázku (změřeno ze souboru): ucho 0,18, u brady čelist 0,28; na telefonu končí nad textem
+        const img = r('[data-twin] img');
+        const chin = img.top + img.height * 0.93;
+        const covers = (selector: string, from: number) =>
+          [...document.querySelectorAll(selector)].some((e) => {
+            const range = document.createRange();
+            range.selectNodeContents(e);
+            const t = range.getBoundingClientRect();
+            return t.width > 0 && t.right > img.left + img.width * from && t.top < chin - 8;
+          });
         const a = r('.hero-work');
         const s = r('.hero-scroll');
         return {
           name: rel(r('.hero-name')),
           meta: rel(r('.hero-meta')),
+          faceCovered: covers('.hero-name .line > span', 0.18) || covers('#hero-title', 0.28),
           overlap: a.left < s.right && a.right > s.left && a.top < s.bottom && a.bottom > s.top,
         };
       });
-      // tělesa vynechávají v < 0,14 a u < 0,3 (hero.ts, inCalmZone s rezervou 0,1)
-      expect(g.name.top, `${l || 'cs'}: jméno je nad klidovou zónou`).toBeGreaterThan(0.43);
+      expect(g.name.top, `${l || 'cs'}: jméno je moc vysoko`).toBeGreaterThan(0.43);
+      expect(g.faceCovered, `${l || 'cs'}: jméno nebo titul kryje tvář`).toBe(false);
       expect(g.meta.bottom, 'text přetekl rám').toBeLessThan(1);
-      if (info.project.name === 'desktop') expect(g.meta.right, 'dostupnost je vpravo mimo klidovou zónu').toBeLessThan(0.65);
+      if (info.project.name === 'desktop') expect(g.meta.right, 'dostupnost je moc vpravo').toBeLessThan(0.65);
       expect(g.overlap, 'odkaz na práce se kryje s „Posuňte dolů“').toBe(false);
     }
+  });
+
+  test('kontakt: výzva zůstává v klidové zóně 3D scény', async ({ page }, info) => {
+    const desktop = info.project.name === 'desktop';
+    for (const l of ['', 'en/']) {
+      await page.goto(l);
+      await page.locator('#contact-title').scrollIntoViewIfNeeded();
+      const g = await page.evaluate(() => {
+        const r = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+        const c = r('.contact-card');
+        const x = r('.contact-content');
+        const title = r('#contact-title');
+        const cta = r('.contact-actions');
+        return {
+          top: (title.top - c.top) / c.height,
+          right: (x.right - c.left) / c.width,
+          ctaGap: r('.marquee').top - cta.bottom,
+          height: c.height / innerHeight,
+        };
+      });
+      // tělesa vynechávají v < 0,14 a u < 0,3 (hero.ts, inCalmZone s rezervou 0,1)
+      expect(g.top, `${l || 'cs'}: nadpis je nad klidovou zónou`).toBeGreaterThan(desktop ? 0.43 : 0.4);
+      if (desktop) expect(g.right, 'text je vpravo mimo klidovou zónu').toBeLessThan(0.67);
+      expect(g.ctaGap, 'tlačítka se kryjí s běžícím pásem').toBeGreaterThan(8);
+      expect(g.height, 'scéna má mít stejnou výšku jako dřív v úvodu').toBeGreaterThan(0.95);
+    }
+  });
+
+  test('příběh bez portrétu: nadpis vlevo a text vpravo vyplní sloupec, na telefonu pod sebou', async ({ page }, info) => {
+    await page.goto('');
+    await expect(page.locator('.gaze, [data-gaze]')).toHaveCount(0);
+    const g = await page.evaluate(() => {
+      const r = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      const [body, title, text] = ['.profile-body', '.story-title', '.story-text'].map(r);
+      return { left: title.left - body.left, right: body.right - text.right, beside: text.left >= title.right, topDiff: Math.abs(text.top - title.top) };
+    });
+    expect(Math.abs(g.left)).toBeLessThan(1);
+    expect(Math.abs(g.right), 'vpravo od příběhu je díra').toBeLessThan(1);
+    expect(g.beside).toBe(info.project.name === 'desktop');
+    if (info.project.name === 'desktop') expect(g.topDiff).toBeLessThan(40);
   });
 
   test('příběh, spolupráce a dovednosti s doloženými pracemi', async ({ page }) => {
