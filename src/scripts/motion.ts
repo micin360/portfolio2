@@ -21,13 +21,21 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** Nejvýš tolik kroků odstupňování v jedné dávce (pak už se nečeká déle). */
 const MAX_STEPS = 4;
+/** Klid po posunu, po kterém se dorovnají přeskočené prvky. */
+const SETTLE_MS = 150;
+
+/** Doba z CSS proměnné v ms (Chrome ji může vrátit jako „0.06s“ i „60ms“). */
+const toMs = (v: string) => {
+  const n = parseFloat(v);
+  return /[^m]s\s*$/.test(v) ? n * 1000 : n;
+};
 
 function init() {
   const els = [...document.querySelectorAll<HTMLElement>('[data-reveal], .words')];
   if (!els.length || reduce.matches || !('IntersectionObserver' in window)) return;
 
   // nejdřív všechno přečíst, pak zapisovat (žádné střídání čtení/zápisu rozvržení)
-  const STEP_MS = parseFloat(getComputedStyle(root).getPropertyValue('--stagger')) || 60;
+  const STEP_MS = toMs(getComputedStyle(root).getPropertyValue('--stagger')) || 60;
   const vh = window.innerHeight;
   const visible = els.map((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().top < vh);
   const later: HTMLElement[] = [];
@@ -93,11 +101,37 @@ function init() {
     io.observe(el);
   });
 
+  // Rychlé projetí (švih, skok na kotvu, End): prvek, který přeskočí viewport mezi dvěma
+  // snímky, IntersectionObserver vůbec nenahlásí. Až posun ustane (posluchač jen
+  // nastavuje časovač, nic nečte), jednou se změří zbylé skryté prvky a ty nad
+  // viewportem se ukážou bez animace.
+  let pending = later.length;
+  let timer = 0;
+  const settle = () => {
+    timer = 0;
+    const rest = later.filter((el) => !el.classList.contains('is-in'));
+    pending = rest.length;
+    if (!pending) return removeEventListener('scroll', onScroll);
+    const above = rest.filter((el) => el.getClientRects().length && el.getBoundingClientRect().bottom < 0);
+    for (const el of above) {
+      io.unobserve(el);
+      nearIo.unobserve(el);
+      finish(el);
+      el.classList.add('is-in');
+    }
+  };
+  const onScroll = () => {
+    clearTimeout(timer);
+    timer = window.setTimeout(settle, SETTLE_MS);
+  };
+  if (pending) addEventListener('scroll', onScroll, { passive: true });
+
   // přepnutí na omezený pohyb za běhu: ukázat všechno
   reduce.addEventListener('change', () => {
     if (reduce.matches) {
       io.disconnect();
       nearIo.disconnect();
+      removeEventListener('scroll', onScroll);
       els.forEach((el) => {
         finish(el);
         el.classList.add('is-in');

@@ -119,10 +119,12 @@ async function tokens(page: Page) {
   return page.evaluate(() => {
     const cs = getComputedStyle(document.documentElement);
     const v = (n: string) => cs.getPropertyValue(n).trim();
+    // Chrome může dobu vrátit jako „0.3s“ i „300ms“
+    const ms = (n: string) => (/[^m]s$/.test(v(n)) ? parseFloat(v(n)) * 1000 : parseFloat(v(n)));
     return {
-      durations: ['--motion-small', '--motion-enter', '--motion-enter-lg'].map((n) => parseFloat(v(n))),
+      durations: ['--motion-small', '--motion-enter', '--motion-enter-lg'].map(ms),
       easeStandard: v('--ease-standard').replace(/\s+/g, ''),
-      stagger: parseFloat(v('--stagger')),
+      stagger: ms('--stagger'),
     };
   });
 }
