@@ -54,3 +54,5 @@ async function start() {
 
 if (document.readyState === 'complete') start();
 else addEventListener('load', () => start(), { once: true });
+
+export {};

@@ -48,3 +48,5 @@ function init() {
 }
 
 init();
+
+export {};
