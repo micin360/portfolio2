@@ -52,14 +52,15 @@ export function createFeature(kit: SlotKit): SlotScene {
     },
     twist: (t) => Math.PI * 3 * t,
   });
-  const glass = createMaterial('glass', quality);
-  if (!quality.software) {
+  // hlavní skleněný objekt: transmisi si ponechá i na dotyku (v polovičním rozlišení)
+  const glass = createMaterial('glass', quality, { preferTransmission: true });
+  if (glass.transmission > 0) {
     glass.roughness = 0.05;
     glass.thickness = 0.4;
     glass.attenuationColor = new Color('#9fd3ff');
     glass.attenuationDistance = 0.9;
     glass.iridescence = 0.28;
-    setOptional(glass, 'dispersion', 0.3);
+    if (quality.transmission === 'full') setOptional(glass, 'dispersion', 0.3);
   }
   const knot = new Mesh(glassGeometry, glass);
   spinner.add(knot);

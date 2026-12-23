@@ -90,6 +90,7 @@ async function mountNow(
   options: MountOptions,
   previous: Promise<SlotHandle | null> | undefined,
   superseded: () => boolean,
+  mountedAt: number,
 ): Promise<SlotHandle | null> {
   // předchozí instanci na stejném kontejneru nejdřív úplně uvolnit → nikdy dva canvasy
   if (previous) {
@@ -118,6 +119,7 @@ async function mountNow(
     const handle = await engine.createSlot(container, options, {
       software: webglSupport === 'software',
       cancelled: superseded,
+      mountedAt,
     });
     if (!handle && superseded()) return SUPERSEDED;
     return handle ?? unsupported(container, 'WebGL nejde spustit, zůstává statický obsah.');
@@ -131,9 +133,10 @@ let sequence = 0;
 
 /** Vrátí null, když WebGL nejde vytvořit (nevyhazuje kvůli tomu chybu). */
 export function mountSlot(container: HTMLElement, options: MountOptions): Promise<SlotHandle | null> {
+  const mountedAt = performance.now();
   const token = ++sequence;
   latest.set(container, token);
-  const run = mountNow(container, options, queues.get(container), () => latest.get(container) !== token);
+  const run = mountNow(container, options, queues.get(container), () => latest.get(container) !== token, mountedAt);
   queues.set(container, run);
   return run;
 }
