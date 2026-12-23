@@ -43,7 +43,8 @@ export interface Quality {
   readonly coarse: boolean;
   /**
    * WebGL běží softwarově (bez GPU, např. vypnutá akcelerace nebo headless prohlížeč):
-   * bez MSAA a transmise, jednodušší shadery, DPR ≤ 1 a nejvýš 30 snímků za sekundu.
+   * bez MSAA a transmise, jednodušší shadery, DPR ≤ 1, nejvýš 30 snímků za sekundu
+   * a kreslí se jen při pohybu kurzoru/prstu nebo posunu stránky.
    */
   readonly software: boolean;
   /** Nejkratší interval mezi snímky v ms (0 = podle displeje). */

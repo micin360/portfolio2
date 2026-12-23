@@ -450,16 +450,28 @@ export async function createSlot(
       } else goodWindows = 0;
     };
 
+    let lastTop = Number.NaN;
+    let lastScroll = -Infinity;
     const tick = (now: number): void => {
       raf = 0;
       if (!shouldRun()) return;
       raf = requestAnimationFrame(tick);
-      // softwarové WebGL: v klidu jen pár snímků za sekundu, při pohybu kurzoru/prstu víc
-      const interval = quality.software
-        ? now - tracker.lastInput < 1500
-          ? quality.frameInterval
-          : 1000 / 8
-        : quality.frameInterval;
+      let interval = quality.frameInterval;
+      if (quality.software) {
+        // Softwarové WebGL (bez GPU) kreslí procesorem: kreslíme jen když se něco děje –
+        // při pohybu kurzoru/prstu 30 snímků za sekundu, při posunu stránky 8, v klidu nic.
+        const top = container.getBoundingClientRect().top;
+        if (top !== lastTop) {
+          lastTop = top;
+          lastScroll = now;
+        }
+        if (now - tracker.lastInput < 1500) interval = quality.frameInterval;
+        else if (now - lastScroll < 1500) interval = 1000 / 8;
+        else {
+          last = now;
+          return;
+        }
+      }
       if (interval && now - last < interval - 2) return; // strop snímků
       const ms = now - last;
       last = now;

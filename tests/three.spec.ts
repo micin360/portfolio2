@@ -110,10 +110,11 @@ async function luminanceRange(page: Page, name: Slot): Promise<number> {
 }
 
 test.describe('3D vrstva – zkušební stránka', () => {
-  // softwarové WebGL v CI je pomalé (tři kontexty, transmise) – testy nestojí na rychlosti
-  test.describe.configure({ timeout: 240_000 });
+  // Softwarové WebGL v CI je pomalé a bere procesor: soubor běží sériově (jeden worker),
+  // aby nebrzdil souběžné testy stránky, a testy nestojí na rychlosti.
+  test.describe.configure({ mode: 'serial', timeout: 240_000 });
 
-  test('všechna místa dojdou do stavu placeholder bez chyb, s jedním canvasem a bez posunu rozvržení', async ({
+  test('stavy, jeden canvas, rozvržení, obsah, smyčka jen ve viewportu, dispose a nové připojení', async ({
     page,
   }) => {
     const problems = watchConsole(page);
@@ -125,6 +126,7 @@ test.describe('3D vrstva – zkušební stránka', () => {
     const before = await Promise.all(SLOTS.map((n) => slot(page, n).boundingBox()));
     await waitForStates(page, 'placeholder');
 
+    // právě jeden canvas, správné atributy, vyplňuje kontejner, rozvržení se nepohnulo
     for (const [i, name] of SLOTS.entries()) {
       const container = slot(page, name);
       const canvas = container.locator('canvas');
@@ -138,7 +140,6 @@ test.describe('3D vrstva – zkušební stránka', () => {
       expect(style.position).toBe('absolute');
       expect(style.touchAction).toBe('pan-y');
 
-      // canvas vyplňuje kontejner a rozvržení se nepohnulo
       const box = await container.boundingBox();
       const canvasBox = await canvas.boundingBox();
       expect(box).toEqual(before[i]);
@@ -151,26 +152,40 @@ test.describe('3D vrstva – zkušební stránka', () => {
       await slot(page, name).scrollIntoViewIfNeeded();
       await expect.poll(() => luminanceRange(page, name), { timeout: 15_000 }).toBeGreaterThan(12);
     }
-
     const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
     expect(cls).toBe(0);
-    expect(problems).toEqual([]);
-  });
 
-  test('smyčka běží jen u místa ve viewportu', async ({ page }) => {
-    const problems = watchConsole(page);
-    await installProbes(page);
-    await page.goto(LAB);
-    await waitForStates(page, 'placeholder');
-
-    await slot(page, 'hero').scrollIntoViewIfNeeded();
+    // smyčka běží jen u místa ve viewportu: nahoře je vidět hero, outro je daleko pod ohybem
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(300);
+    const hero = await slot(page, 'hero').boundingBox();
+    if (!hero) throw new Error('hero nemá rozměry');
+    const vh = page.viewportSize()?.height ?? 800;
+    const y = Math.min(vh - 20, hero.y + hero.height / 2);
     await resetDraws(page);
-    await page.waitForTimeout(1500);
+    for (let i = 0; i <= 10; i++) {
+      await page.mouse.move(hero.x + hero.width * (0.2 + i * 0.06), y, { steps: 4 });
+      await page.waitForTimeout(120);
+    }
     const counts = await draws(page);
     expect(counts.hero ?? 0).toBeGreaterThan(0);
     expect(counts.outro ?? 0).toBe(0);
+
+    // dispose() odstraní canvas, opakované mountSlot nenechá dva canvasy
+    const feature = slot(page, 'feature');
+    await page.evaluate(() => {
+      const lab = (window as unknown as { __lab3d: { handles: Record<string, { dispose(): void } | null> } }).__lab3d;
+      lab.handles.feature?.dispose();
+    });
+    await expect(feature.locator('canvas')).toHaveCount(0);
+    await expect(feature).not.toHaveAttribute('data-slot-state', /.+/);
+    await page.evaluate(async () => {
+      const lab = (window as unknown as { __lab3d: { mount(n: string): Promise<unknown> } }).__lab3d;
+      await Promise.all([lab.mount('feature'), lab.mount('feature'), lab.mount('feature')]);
+    });
+    await expect(feature).toHaveAttribute('data-slot-state', 'placeholder', { timeout: 60_000 });
+    await expect(feature.locator('canvas')).toHaveCount(1);
+
     expect(problems).toEqual([]);
   });
 
@@ -208,28 +223,6 @@ test.describe('3D vrstva – zkušební stránka', () => {
     await page.goto(LAB);
     await waitForStates(page, 'unsupported');
     for (const name of SLOTS) await expect(slot(page, name).locator('canvas')).toHaveCount(0);
-    expect(problems).toEqual([]);
-  });
-
-  test('dispose() odstraní canvas a opakované mountSlot nenechá dva canvasy', async ({ page }) => {
-    const problems = watchConsole(page);
-    await page.goto(LAB);
-    await waitForStates(page, 'placeholder');
-    const feature = slot(page, 'feature');
-
-    await page.evaluate(() => {
-      const lab = (window as unknown as { __lab3d: { handles: Record<string, { dispose(): void } | null> } }).__lab3d;
-      lab.handles.feature?.dispose();
-    });
-    await expect(feature.locator('canvas')).toHaveCount(0);
-    await expect(feature).not.toHaveAttribute('data-slot-state', /.+/);
-
-    await page.evaluate(async () => {
-      const lab = (window as unknown as { __lab3d: { mount(n: string): Promise<unknown> } }).__lab3d;
-      await Promise.all([lab.mount('feature'), lab.mount('feature'), lab.mount('feature')]);
-    });
-    await expect(feature).toHaveAttribute('data-slot-state', 'placeholder', { timeout: 60_000 });
-    await expect(feature.locator('canvas')).toHaveCount(1);
     expect(problems).toEqual([]);
   });
 
