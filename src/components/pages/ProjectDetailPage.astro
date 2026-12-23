@@ -1,8 +1,8 @@
 ---
 /**
  * Detail projektu (/projects/<slug>/, /en/projects/<slug>/).
- * Úvod se štítky a velkým názvem, velký zaoblený náhled, text, videa
- * („až po kliknutí“), galerie, nástroje a odkazy, na konci další projekt.
+ * Krátká případová studie: název a jedna věta, náhled, „Co jsem dělal“, „Jak“, technický
+ * postup v <details>, nástroje, videa („až po kliknutí“), galerie, na konci další projekt.
  * Nese obě jazykové verze (data-l), média jen jednou.
  */
 import { getEntry, render } from 'astro:content';
@@ -13,7 +13,7 @@ import VideoPoster from '../VideoPoster.astro';
 import type { Lang } from '../../i18n/ui';
 import { formatDate, localizePath, useTranslations, withBase } from '../../i18n/utils';
 import { LANGS, biAttrs, type Bi } from '../../i18n/bi';
-import { getProjectPairs, projectSlug, type Project } from '../../lib/projects';
+import { getWork, projectSlug, type Project } from '../../lib/projects';
 
 interface Props {
   project: Project;
@@ -32,6 +32,10 @@ for (const l of LANGS) {
   urls[l] = ok ? localizePath(l, `/projects/${slug}/`) : `${localizePath(l, '/')}#prace`;
 }
 
+// hlavní práce a Lab mají vlastní pořadí i cíl tlačítka Zpět
+const { main, lab } = await getWork();
+const inLab = lab.some((p) => projectSlug(p.cs) === slug);
+
 const versions = await Promise.all(
   LANGS.map(async (l) => {
     const entry = entries[l];
@@ -47,11 +51,12 @@ const both = <K extends 'title' | 'description' | 'thumbnailAlt'>(key: K): Bi =>
 const shared = project.data;
 const title = both('title');
 
-// další projekt v pořadí výpisu (za posledním první)
-const pairs = await getProjectPairs();
+// další projekt v pořadí stejného výpisu (za posledním první)
+const pairs = inLab ? lab : main;
 const idx = pairs.findIndex((p) => projectSlug(p.cs) === slug);
 const next = pairs[(idx + 1) % pairs.length];
 const nextSlug = projectSlug(next.cs);
+const nextThumb = next.cs.data.thumbnailSmall ?? next.cs.data.thumbnail;
 ---
 
 <BaseLayout title={title} description={both('description')} urls={urls} image={shared.thumbnail} page="detail">
@@ -61,9 +66,9 @@ const nextSlug = projectSlug(next.cs);
         versions.map(({ l, t, d }) => (
           <div data-l={l} class="head-inner">
             <p class="back">
-              <a class="btn btn--ghost" href={`${localizePath(l, '/')}#prace`}>
+              <a class="btn btn--ghost" href={inLab ? localizePath(l, '/lab/') : `${localizePath(l, '/')}#prace`}>
                 <Icon name="arrowBack" />
-                {t('project.back')}
+                {t(inLab ? 'project.backLab' : 'project.back')}
               </a>
             </p>
             <ul class="tags" aria-label={t('project.type')}>
@@ -73,9 +78,10 @@ const nextSlug = projectSlug(next.cs);
               {d.disciplines.map((x) => (
                 <li class="tag">{t(`discipline.${x}`)}</li>
               ))}
+              <li class="tag" data-origin>{d.client ? `${t('project.client')}: ${d.client}` : t('project.own')}</li>
             </ul>
             <h1>{d.title}</h1>
-            <p class="lead">{d.description}</p>
+            <p class="lead">{d.lead || d.description}</p>
             {d.date && (
               <p class="date muted">
                 <span class="visually-hidden">{t('project.date')}: </span>
@@ -87,30 +93,49 @@ const nextSlug = projectSlug(next.cs);
       }
     </header>
 
-    <div class="wrap">
-      <figure class="cover">
-        <img
-          src={withBase(shared.thumbnail)}
-          {...biAttrs(lang, { alt: both('thumbnailAlt') })}
-          width="1600"
-          height="1000"
-          fetchpriority="high"
-          decoding="async"
-        />
-      </figure>
-    </div>
+    {shared.thumbnail && (
+      <div class="wrap">
+        <figure class:list={['cover', { 'cover--portrait': shared.portrait }]}>
+          <img
+            src={withBase(shared.thumbnail)}
+            {...biAttrs(lang, { alt: both('thumbnailAlt') })}
+            width={shared.portrait ? 900 : 1600}
+            height={shared.portrait ? 1600 : 1000}
+            fetchpriority="high"
+            decoding="async"
+          />
+        </figure>
+      </div>
+    )}
 
     {
       versions.map(({ l, t, Content, d, hasBody }) => (
         <div class="wrap layout" data-l={l}>
           <div class="main">
+            {d.note && <p class="note">{d.note}</p>}
+            {d.did.length > 0 && (
+              <section aria-labelledby={`did-title-${l}`}>
+                <h2 class="label" id={`did-title-${l}`}>{t('project.did')}</h2>
+                <ul class="did">
+                  {d.did.map((x) => (
+                    <li>{x}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {d.how && (
+              <section aria-labelledby={`how-title-${l}`}>
+                <h2 class="label" id={`how-title-${l}`}>{t('project.how')}</h2>
+                <p class="how">{d.how}</p>
+              </section>
+            )}
             {hasBody && (
-              <section aria-labelledby={`about-title-${l}`}>
-                <h2 class="label" id={`about-title-${l}`}>{t('project.about')}</h2>
+              <details class="tech">
+                <summary>{t('project.tech')}</summary>
                 <div class="prose">
                   <Content />
                 </div>
-              </section>
+              </details>
             )}
           </div>
 
@@ -198,17 +223,20 @@ const nextSlug = projectSlug(next.cs);
           <span class="label" id="next-label"><T k="project.next" /></span>
           <span class="next-title"><T v={{ cs: next.cs.data.title, en: next.en.data.title }} /></span>
         </span>
-        <span class="next-media">
-          <img
-            src={withBase(next.cs.data.thumbnailSmall ?? next.cs.data.thumbnail)}
-            alt=""
-            width="800"
-            height="500"
-            loading="lazy"
-            decoding="async"
-            data-img
-          />
-        </span>
+        {nextThumb && (
+          <span class="next-media">
+            <img
+              src={withBase(nextThumb)}
+              alt=""
+              width="800"
+              height="500"
+              loading="lazy"
+              decoding="async"
+              data-img
+              style={next.cs.data.thumbnailPosition ? `object-position: ${next.cs.data.thumbnailPosition}` : undefined}
+            />
+          </span>
+        )}
         <span class="next-go" aria-hidden="true"><Icon name="arrowForward" /></span>
       </a>
     </nav>
@@ -259,6 +287,16 @@ const nextSlug = projectSlug(next.cs);
     object-fit: cover;
   }
 
+  /* obrázek na výšku: celý, bez ořezu (malý render se nezvětšuje přes celou šířku) */
+  .cover--portrait {
+    aspect-ratio: auto;
+    height: min(80svh, 52rem);
+  }
+
+  .cover--portrait img {
+    object-fit: contain;
+  }
+
   .layout {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
@@ -280,6 +318,78 @@ const nextSlug = projectSlug(next.cs);
 
   .full {
     grid-column: 1 / -1;
+  }
+
+  .main {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(2rem, 4vw, 3rem);
+  }
+
+  .note {
+    max-width: 62ch;
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius-s);
+    background: var(--color-surface);
+    line-height: 1.5;
+  }
+
+  .did {
+    display: grid;
+    gap: 0.375rem;
+    padding-left: 1.25em;
+    font-size: clamp(1.0625rem, 1.2vw, 1.25rem);
+  }
+
+  .did li::marker {
+    color: var(--color-accent-text);
+  }
+
+  .how {
+    max-width: 62ch;
+    font-size: clamp(1.0625rem, 1.2vw, 1.25rem);
+    line-height: 1.6;
+  }
+
+  /* technické detaily: rozbalí se až na kliknutí */
+  .tech {
+    max-width: 62ch;
+    border-block: 1px solid var(--color-line);
+  }
+
+  .tech summary {
+    position: relative;
+    padding: 1rem 0.5rem;
+    border-radius: var(--radius-s);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .tech summary::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--color-text);
+    opacity: 0;
+    transition: opacity var(--motion-state) var(--ease-standard);
+  }
+
+  @media (hover: hover) {
+    .tech summary:hover::before {
+      opacity: 0.08;
+    }
+  }
+
+  .tech summary:active::before {
+    opacity: 0.14;
+  }
+
+  .tech .prose {
+    padding: 0.5rem 0.5rem 1.5rem;
+    color: var(--color-text-2);
+    font-size: var(--fs-body);
+    overflow-wrap: anywhere;
   }
 
   .prose {

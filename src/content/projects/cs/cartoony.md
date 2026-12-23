@@ -1,18 +1,15 @@
 ---
-title: "Cartoony"
-description: "Kreslená (cartoony) postavička prasátka v Blenderu."
+title: "Prasátko"
+description: "Kreslená 3D postavička prasátka, hodí se jako maskot nebo postava do animace."
+did:
+  - "Modelování postavičky"
+  - "Finální render"
+how: "Postavička má jednoduché kulaté tvary, velké uši a výrazný čumák. Celou jsem ji vytvořil v Blenderu."
 order: 16
 types: [blender]
 disciplines: [characters, modelling]
 tools: ["Blender"]
-tags: []
 thumbnail: /images/projects/cartoony-1.webp
 thumbnailSmall: /images/projects/cartoony-1-thumb.webp
 thumbnailAlt: "Kreslená hlava růžovofialového prasátka"
-gallery: []
-videos: []
-links: []
-featured: false
 ---
-
-Stylizovaná 3D postavička v kresleném (cartoony) stylu – hlava růžovofialového prasátka, vytvořená v Blenderu.

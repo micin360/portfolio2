@@ -1,5 +1,6 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import type { Lang } from '../i18n/ui';
+import { site } from '../site.config';
 
 export type Project = CollectionEntry<'projects'>;
 
@@ -12,12 +13,14 @@ export function projectLang(entry: Project): Lang {
   return entry.id.split('/')[0] as Lang;
 }
 
-/** Publikované projekty daného jazyka: podle `order`, pak od nejnovějšího. */
+/**
+ * Publikované projekty daného jazyka: podle `order`, pak od nejnovějšího.
+ * `draft: true` v kterémkoli jazyce schová obě verze.
+ */
 export async function getProjects(lang: Lang): Promise<Project[]> {
-  const all = await getCollection(
-    'projects',
-    (p) => projectLang(p) === lang && !p.data.draft,
-  );
+  const every = await getCollection('projects');
+  const drafts = new Set(every.filter((p) => p.data.draft).map(projectSlug));
+  const all = every.filter((p) => projectLang(p) === lang && !drafts.has(projectSlug(p)));
   const orderOf = (p: Project) => p.data.order ?? Number.POSITIVE_INFINITY;
   const timeOf = (p: Project) => p.data.date?.valueOf() ?? 0;
   return all.sort(
@@ -38,6 +41,16 @@ export async function getProjectPairs(): Promise<ProjectPair[]> {
     ...cs.map((p) => ({ cs: p, en: enBySlug.get(projectSlug(p)) ?? p })),
     ...en.filter((p) => !csSlugs.has(projectSlug(p))).map((p) => ({ cs: p, en: p })),
   ];
+}
+
+/** Hlavní práce v pořadí ze `site.work` a ostatní projekty (Lab) podle `order`. */
+export async function getWork(): Promise<{ main: ProjectPair[]; lab: ProjectPair[] }> {
+  const pairs = await getProjectPairs();
+  const bySlug = new Map(pairs.map((p) => [projectSlug(p.cs), p]));
+  return {
+    main: site.work.flatMap((s) => bySlug.get(s) ?? []),
+    lab: pairs.filter((p) => !site.work.includes(projectSlug(p.cs))),
+  };
 }
 
 /** Je video na výšku? Ruční nastavení má přednost, jinak YouTube Shorts = na výšku. */

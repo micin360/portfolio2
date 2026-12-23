@@ -1,32 +1,36 @@
 ﻿# portfolio2
 
-Experimentální verze osobního portfolia Martina Luskače – jednostránkový „zážitkový“
+Portfolio Martina Luskače – 3D, motion a grafika pro značky. Jednostránkový „zážitkový“
 web s 3D scénami, plynulým posunem a velkou typografií.
 
 **Adresa:** https://micin360.github.io/portfolio2/ (nasazuje se pushem do `main`)
 · Současný web: https://micin360.github.io/portfolio/ (repo `micin360/portfolio`, beze změny)
 
-Obsah (profil, zkušenosti, dovednosti, projekty, obrázky, kontakty) je zkopírovaný
-z `micin360/portfolio` – dvojí údržba je vědomé rozhodnutí.
+Obrázky a technické popisy projektů pocházejí z `micin360/portfolio`; texty a struktura
+tohoto webu jsou vlastní a udržují se tady.
 
 ## Stránky a sekce
 
 | Adresa | Co je na ní |
 | --- | --- |
 | `/portfolio2/`, `/portfolio2/en/` | úvodní stránka (sekce níže) |
-| `/portfolio2/projects/` | všechny projekty |
-| `/portfolio2/projects/<slug>/` | detail projektu (text, videa, galerie, další projekt) |
+| `/portfolio2/projects/` | 10 hlavních prací a odkaz na Lab |
+| `/portfolio2/lab/` | cvičení, techniky a nástroje (vše, co není mezi hlavními pracemi) |
+| `/portfolio2/projects/<slug>/` | krátká případová studie (co to je, co jsem dělal, jak, technický postup, nástroje, videa, galerie) |
 
 Sekce úvodní stránky v pořadí (`src/lib/nav.ts`, komponenta `src/components/pages/HomePage.astro`):
 
-1. **`#uvod`** – celoobrazovkový zaoblený rám s interaktivní 3D scénou (místo `hero`), jméno a titul.
-2. **`#profil`** – velký typografický odstavec (profil), po úsecích se rozsvítí při posunu.
-3. **`#ukazka`** – velká zaoblená karta s videem (Custom Cloth solver), při posunu se zvětší;
+1. **`#uvod`** – celoobrazovkový zaoblený rám s interaktivní 3D scénou (místo `hero`), jméno, titul,
+   dostupnost a odkaz na práce.
+2. **`#profil`** – velký typografický odstavec (profil), po úsecích se rozsvítí při posunu,
+   a příběh. Když existuje `src/components/GazePortrait.astro`, ukáže se vedle příběhu.
+3. **`#ukazka`** – velká zaoblená karta s videem (Bota z bublin), při posunu se zvětší;
    YouTube se načte až po kliknutí.
-4. **`#prace`** – vybrané práce jako velké karty se štítky + odkaz na všechny projekty
-   (výběr v `src/site.config.ts` → `featured`).
-5. **`#dovednosti`** – 3D objekt (místo `feature`) a dovednosti se zkušenostmi.
-6. **`#kontakt`** – velká výzva ke kontaktu s 3D objektem (místo `outro`) a běžícím pásem.
+4. **`#prace`** – prvních 6 hlavních prací jako velké karty + odkaz na všechny projekty
+   (pořadí a počet v `src/site.config.ts` → `work`, `homeCount`).
+5. **`#dovednosti`** – 3D objekt (místo `feature`) a dovednosti podle toho, co klient dostane,
+   s odkazy na práce, které je dokládají; pod nimi zkušenosti.
+6. **`#kontakt`** – spolupráce (forma, místo, nástup) a velká výzva ke kontaktu s 3D objektem (místo `outro`) a běžícím pásem.
 7. Patička – e-mail, stránky, sítě (`src/content/site/contact.yml` + GitHub).
 
 Lišta: jméno (na úvod), přepínač CZ/EN, „Napište mi“ (e-mail), Menu (celoobrazovkové
@@ -55,8 +59,37 @@ Slovník rozhraní: `src/i18n/ui.ts`.
 
 - projekty: `src/content/projects/{cs,en}/<slug>.md` (stejný název souboru v obou jazycích),
   obrázky v `public/images/projects/`
-- profil, zkušenosti, dovednosti: `src/content/about/{cs,en}.md`
+- profil, příběh, zkušenosti, dovednosti: `src/content/about/{cs,en}.md`
 - sítě: `src/content/site/contact.yml`; e-mail, GitHub, video v ukázce a výběr prací: `src/site.config.ts`
+- tlačítko „Stáhnout CV“: v `src/site.config.ts` přepnout `cv` na `true`, až budou na webu soubory
+  `/cv/martin-luskac-cv.pdf` a `/cv/martin-luskac-cv-en.pdf`
+
+### Pole projektu
+
+| Pole | Co do něj patří |
+| --- | --- |
+| `title` | název pro lidi, ne název techniky |
+| `description` | jedna věta: co to je a k čemu by se to hodilo (`lead` = delší znění na detailu, volitelné) |
+| `did` | „Co jsem dělal“ – role v odrážkách |
+| `how` | „Jak“ – 2–4 srozumitelné věty |
+| `note` | upřesnění, které musí být vidět (neoficiální koncept, bez spojení se značkou) |
+| `client` | jméno klienta; prázdné = štítek „Vlastní projekt“ |
+| `thumbnail` | hlavní obrázek; bez něj je z projektu textová karta (žádné zástupné obrázky) |
+| `thumbnailPosition` | výřez v kartě 16 : 10, např. `"50% 66%"` |
+| `portrait` | `true` = obrázek na výšku, na detailu se ukáže celý |
+| `draft` | `true` = projekt se nikde nesestaví ani neodkáže (stačí v jednom jazyce) |
+| tělo souboru | technické detaily, na webu v rozbalovacím „Technický postup“ |
+
+### Jak přidat klientskou zakázku
+
+1. Zkopírujte `src/content/projects/cs/sablona-zakazky.md` i `src/content/projects/en/sablona-zakazky.md`
+   pod stejným novým názvem v obou jazycích (název souboru = adresa projektu).
+2. Vyplňte texty a do `client` napište jméno klienta. Uvádějte jen to, co klient dovolil zveřejnit.
+3. Obrázky dejte do `public/images/projects/` (náhled 1600 px široký + menší `-thumb` 800 px)
+   a doplňte `thumbnail`, `thumbnailSmall`, `thumbnailAlt`, případně `gallery` a `videos`.
+4. Dokud je v souboru `draft: true`, projekt na webu není. Až bude hotový, řádek smažte.
+5. Má-li patřit mezi hlavní práce, přidejte název souboru do `work` v `src/site.config.ts`
+   na požadované místo. Jinak se objeví na `/lab/`. Počet prací hlídá `WORK` v `tests/content.spec.ts`.
 
 ## Technologie a licence
 
@@ -107,7 +140,8 @@ Ověřuje se na GitHubu (majitel nechce místní buildy ani snímky obrazovky):
 - **CI** (`.github/workflows/ci.yml`, u každého PR): `npm ci`, `npm run check`
   (check:ui, check:contrast, astro check), `npm run build` s výpisem velikostí,
   Playwright testy (telefon s Androidem + desktop): `tests/ui.spec.ts` (stránka),
-  `tests/three.spec.ts` (3D).
+  `tests/content.spec.ts` (obsah: výběr prací, Lab, zakázaná slova, koncepty),
+  `tests/motion.spec.ts` (pohyb), `tests/three.spec.ts` (3D).
 - **Nasazení** (`.github/workflows/deploy.yml`): push do `main` → GitHub Pages.
 
 Místně (jen když je potřeba): `npm ci`, `npm run check`, `npm run build && npm run test:ui`.

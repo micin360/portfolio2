@@ -1,11 +1,16 @@
 ---
-title: "Metahuman, Niagara, Set dressing, rendering"
-description: "Noční scéna v Unreal Engine osvětlená ohněm – postava z Metahuman s pochodní, kůň a hořící okolí."
+title: "Muž s pochodní"
+description: "Noční scéna osvětlená ohněm s mužem, koněm a pochodní, jaká se hodí do traileru nebo jako hlavní vizuál ke hře."
+did:
+  - "Postava v MetaHuman"
+  - "Oheň a kouř v Niagara"
+  - "Výprava scény"
+  - "Finální rendery"
+how: "Postavu jsem vytvořil v MetaHuman a zasadil ji do noční scény v Unreal Enginu. Oheň a kouř jsou efekty z Niagary. Vznikly tři záběry: muž s koněm, muž s pochodní a detail tváře."
 order: 3
 types: [unreal]
 disciplines: [characters, environments]
 tools: ["Unreal Engine", "MetaHuman", "Niagara"]
-tags: []
 thumbnail: /images/projects/metahuman-niagara-set-dressing-2.webp
 thumbnailSmall: /images/projects/metahuman-niagara-set-dressing-2-thumb.webp
 thumbnailAlt: "Vousatý muž drží hořící pochodeň v kouři a záři ohně"
@@ -16,11 +21,6 @@ gallery:
   - src: /images/projects/metahuman-niagara-set-dressing-3.webp
     thumb: /images/projects/metahuman-niagara-set-dressing-3-thumb.webp
     alt: "Detail tváře muže osvětlené pochodní"
-videos: []
-links: []
-featured: false
 ---
 
-Noční scéna v Unreal Engine osvětlená ohněm: postava z Metahuman s hořící pochodní, kůň a hořící okolí v kouři.
-
-Scéna spojuje postavu z Metahuman, efekty v Niagara, set dressing prostředí a rendering.
+Scéna spojuje postavu z MetaHuman, efekty v Niagara, set dressing prostředí a rendering v Unreal Enginu.

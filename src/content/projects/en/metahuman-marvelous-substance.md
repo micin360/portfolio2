@@ -1,11 +1,16 @@
 ---
-title: "Metahuman, Marvelous Designer, Substance Painter practice"
-description: "An outfit made in Marvelous Designer, details sculpted in Blender, textured in Substance Painter, character from the MetaHuman editor."
+title: "Man with a Crossbow"
+description: "An older man in a custom-made costume, a process that suits game characters and digital fashion."
+did:
+  - "Outfit in Marvelous Designer"
+  - "Details in Blender"
+  - "Textures in Substance Painter"
+  - "MetaHuman character"
+how: "I put the outfit together from patterns in Marvelous Designer, much like real clothes are sewn. I added details in Blender and made the textures in Substance Painter. The character comes from the MetaHuman editor."
 order: 5
 types: [unreal]
 disciplines: [characters, shading]
 tools: ["Marvelous Designer", "Blender", "Substance Painter", "MetaHuman"]
-tags: []
 thumbnail: /images/projects/metahuman-marvelous-substance-1.webp
 thumbnailSmall: /images/projects/metahuman-marvelous-substance-1-thumb.webp
 thumbnailAlt: "An older man in a waistcoat and shirt holding a crossbow in a dark scene"
@@ -22,9 +27,6 @@ gallery:
   - src: /images/projects/metahuman-marvelous-substance-5.webp
     thumb: /images/projects/metahuman-marvelous-substance-5-thumb.webp
     alt: "Finished character in a waistcoat, striped trousers and tall boots"
-videos: []
-links: []
-featured: false
 ---
 
 Outfit created in Marvelous Designer; further details added by sculpting in Blender. Textured in SPP (using material IDs from Marvelous Designer). Character created in the MetaHuman editor.

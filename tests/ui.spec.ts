@@ -60,6 +60,25 @@ const CONTROLS: Control[] = [
     focus: '.title a:visible',
     ring: { within: '.title a:visible', pseudo: '::before' },
   },
+  { name: 'odkaz na práce v úvodu', path: '', target: '.hero-work', layer: { within: null, pseudo: '::before' } },
+  {
+    name: 'karta projektu (Lab)',
+    path: 'lab/',
+    target: '[data-lab-list="studies"] .project-card',
+    layer: { within: null, pseudo: '::after' },
+    focus: '.title a:visible',
+    ring: { within: '.title a:visible', pseudo: '::before' },
+  },
+  {
+    name: 'textová karta (Lab)',
+    path: 'lab/',
+    target: '[data-lab-list="tools"] .project-card',
+    layer: { within: null, pseudo: '::after' },
+    focus: '.title a:visible',
+    ring: { within: '.title a:visible', pseudo: '::before' },
+  },
+  { name: 'odkaz na Lab', path: 'projects/', target: '[data-lab-link]', layer: { within: null, pseudo: '::before' } },
+  { name: 'Technický postup', path: 'projects/pcg-foliage/', target: '.tech summary', layer: { within: null, pseudo: '::before' } },
   { name: 'další projekt', path: 'projects/pcg-foliage/', target: '.next-card', layer: { within: null, pseudo: '::before' } },
 ];
 
@@ -69,11 +88,11 @@ const SECTIONS = ['uvod', 'profil', 'ukazka', 'prace', 'dovednosti', 'kontakt'];
 const SLOTS = { hero: 'uvod', feature: 'dovednosti', outro: 'kontakt' } as const;
 
 const DETAIL = 'projects/pcg-foliage/';
-const PAGES = ['', 'projects/', DETAIL];
+const PAGES = ['', 'projects/', 'lab/', DETAIL];
 const LANGS = ['', 'en/'];
 
-const EN_TAGLINE = 'Designer & Marketing Specialist';
-const CS_TAGLINE = 'Designér & marketingový specialista';
+const EN_TAGLINE = '3D, motion and graphics for brands';
+const CS_TAGLINE = '3D, motion a grafika pro značky';
 
 /* ------------------------------------------------------------------ */
 /* Pomocné funkce                                                      */
@@ -301,7 +320,7 @@ test.describe('sekce úvodní stránky', () => {
     await expect(page.locator('#hero-title')).toHaveText(CS_TAGLINE, { useInnerText: true });
     await expect(page.locator('#profil .statement:visible')).toHaveCount(1);
     await expect(page.locator('#ukazka .video-poster')).toHaveCount(1);
-    expect(await page.locator('#prace .project-card').count()).toBeGreaterThanOrEqual(4);
+    await expect(page.locator('#prace .project-card')).toHaveCount(6);
     await expect(page.locator('#prace a[href="/portfolio2/projects/"]').first()).toBeAttached();
     expect(await page.locator('#dovednosti .skill:visible').count()).toBeGreaterThan(0);
     await expect(page.locator('#kontakt a[href^="mailto:"]').first()).toBeVisible();
@@ -1248,10 +1267,10 @@ test.describe('detail projektu', () => {
 });
 
 test.describe('výpis projektů', () => {
-  test('všechny projekty, počet odpovídá, karty vedou na detail', async ({ page }) => {
+  test('hlavní projekty, počet odpovídá, karty vedou na detail', async ({ page }) => {
     await page.goto('projects/');
     const n = await page.locator('[data-project-list] > li').count();
-    expect(n).toBeGreaterThan(10);
+    expect(n).toBe(10);
     await expect(page.locator('#projects-title .count')).toContainText(String(n));
     const hrefs = await page.locator('[data-project-list] .title a:visible').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
     expect(hrefs).toHaveLength(n);

@@ -16,7 +16,7 @@ interface Props {
   description?: Bi;
   /** Adresa téže stránky v jednotlivých jazycích (výchozí: stejná cesta s /en/ nebo bez). */
   urls?: Partial<Record<Lang, string>>;
-  image?: string;
+  image?: string | null;
   /** Stránka se nemá indexovat (404) – bez canonical, hreflang a úpravy adresy při přepnutí jazyka. */
   noindex?: boolean;
   /** Typ stránky (třída na <body>). */
@@ -37,7 +37,7 @@ const langs = Object.keys(languages) as Lang[];
 const altUrls = Object.fromEntries(
   langs.map((l) => [l, urls[l] ?? translatePath(Astro.url, l)]),
 ) as Record<Lang, string>;
-const ogImage = new URL(withBase(image ?? '/og-default.jpg'), Astro.site);
+const ogImage = new URL(withBase(image ?? (lang === 'en' ? '/og-default-en.jpg' : '/og-default.jpg')), Astro.site);
 
 const htmlAttrs: Record<string, string> = { 'data-built-lang': lang };
 for (const l of LANGS) {

@@ -1,8 +1,8 @@
 # Pokyny pro agenty
 
 Statický web (Astro), base `/portfolio2`, čeština + angličtina (přepínání na místě).
-Experimentální verze portfolia; obsah je zkopírovaný z `micin360/portfolio`
-(dvojí údržbu majitel vědomě přijal). Podrobnosti v `README.md`.
+Portfolio pro studia a agentury: 3D, motion a grafika pro značky. Texty projektů: pole a návod
+v `README.md`; tvrdit jen to, co majitel potvrdil (všechno jsou zatím vlastní projekty). Podrobnosti v `README.md`.
 
 ## Pravidla pro vzhled a ovládání (hlídá CI)
 

@@ -1,25 +1,27 @@
 ---
 /**
  * Úvodní stránka. Sekce v pořadí (viz src/lib/nav.ts):
- *   #uvod        celoobrazovkový zaoblený rám s 3D scénou (místo `hero`), jméno a titul
- *   #profil      velký typografický odstavec (profil)
+ *   #uvod        celoobrazovkový zaoblený rám s 3D scénou (místo `hero`), jméno, titul, dostupnost
+ *   #profil      velký typografický odstavec (profil) a příběh (případně s portrétem)
  *   #ukazka      velká zaoblená karta s videem, při scrollu se zvětší
  *   #prace       vybrané práce jako velké karty + odkaz na všechny projekty
  *   #dovednosti  3D objekt (místo `feature`) + dovednosti a zkušenosti
- *   #kontakt     velká výzva ke kontaktu s 3D objektem (místo `outro`) a běžícím pásem
+ *   #kontakt     spolupráce (úvazek, místo, nástup) a velká výzva ke kontaktu s 3D objektem (místo `outro`) a běžícím pásem
  * Všechny texty v obou jazycích (data-l / T), přepíná se na místě.
  */
 import { getEntry, render, type CollectionEntry } from 'astro:content';
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import CvLink from '../CvLink.astro';
 import ModelSlot from '../ModelSlot.astro';
 import ProjectCard from '../ProjectCard.astro';
 import VideoPoster from '../VideoPoster.astro';
 import Icon from '../Icon.astro';
 import T from '../T.astro';
 import type { Lang } from '../../i18n/ui';
-import { useTranslations } from '../../i18n/utils';
+import { localizePath, useTranslations } from '../../i18n/utils';
 import { LANGS, biAttrs, biPath, tt } from '../../i18n/bi';
-import { getProjectPairs, projectSlug } from '../../lib/projects';
+import { getProjectPairs, getWork, projectSlug } from '../../lib/projects';
 import { site } from '../../site.config';
 
 interface Props {
@@ -29,7 +31,19 @@ const { lang } = Astro.props;
 
 const pairs = await getProjectPairs();
 const bySlug = new Map(pairs.map((p) => [projectSlug(p.cs), p]));
-const featured = site.featured.flatMap((s) => bySlug.get(s) ?? []);
+const { main: work } = await getWork();
+const featured = work.slice(0, site.homeCount);
+
+// portrét u příběhu: vykreslí se, jen když komponenta v repu existuje
+const portraits = import.meta.glob<{ default: AstroComponentFactory }>('../GazePortrait.astro', { eager: true });
+const Portrait = Object.values(portraits)[0]?.default;
+
+/** Odkazy na práce, které dovednost dokládají (chybějící nebo koncept se vynechá). */
+const proofs = (l: Lang, items: { project: string; label: string }[]) =>
+  items.flatMap(({ project, label }) => {
+    const pair = bySlug.get(project);
+    return pair ? [{ href: localizePath(l, `/projects/${project}/`), label: label || pair[l].data.title }] : [];
+  });
 const reelPair = bySlug.get(site.reel.project);
 
 type AboutData = CollectionEntry<'about'>['data'];
@@ -75,6 +89,10 @@ const chunks = (text: string, max = 7) => {
           <span class="line"><span>Luskač</span></span>
         </h1>
         <p class="hero-title" id="hero-title"><T k="hero.title" /></p>
+        <div class="hero-meta">
+          <p class="hero-availability"><T k="hero.availability" /></p>
+          <a class="btn btn--primary hero-work" href="#prace"><T k="hero.work" /></a>
+        </div>
       </div>
       <a class="hero-scroll" href="#profil">
         <span class="hero-scroll-dot" aria-hidden="true"></span>
@@ -101,19 +119,31 @@ const chunks = (text: string, max = 7) => {
             </p>
           ))
         }
-        <div class="profile-foot" data-reveal>
-          {LANGS.map((l) => {
-            const Content = about[l].Content;
-            return (
-              <div class="prose muted" data-l={l}>
-                <Content />
-              </div>
-            );
-          })}
-          <a class="btn btn--ghost" href="#dovednosti">
-            <T k="profile.more" />
-            <Icon name="arrowForward" />
-          </a>
+        <div class:list={['story', { 'story--portrait': Portrait }]}>
+          <div class="story-text">
+            <h2 class="story-title" data-reveal>
+              <T v={{ cs: about.cs.d.storyTitle, en: about.en.d.storyTitle }} />
+            </h2>
+            {LANGS.map((l) => {
+              const Content = about[l].Content;
+              return (
+                <div class="prose" data-l={l} data-reveal>
+                  <Content />
+                </div>
+              );
+            })}
+            <p class="story-more" data-reveal>
+              <a class="btn btn--ghost" href="#dovednosti">
+                <T k="profile.more" />
+                <Icon name="arrowForward" />
+              </a>
+            </p>
+          </div>
+          {Portrait && (
+            <div class="story-portrait">
+              <Portrait lang={lang} />
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -150,7 +180,7 @@ const chunks = (text: string, max = 7) => {
         </div>
         <a class="btn btn--ghost" {...biAttrs(lang, { href: biPath('/projects/') })}>
           <T k="work.all" />
-          <span class="count">{pairs.length}</span>
+          <span class="count">{work.length}</span>
         </a>
       </div>
       <ul class="work-grid" role="list">
@@ -189,6 +219,17 @@ const chunks = (text: string, max = 7) => {
                   <div class="skill" data-reveal>
                     <dt>{g.name}</dt>
                     <dd>{g.items}</dd>
+                    {proofs(l, g.work).length > 0 && (
+                      <dd class="proof">
+                        <span class="visually-hidden">{about[l].t('feature.proof')}: </span>
+                        {proofs(l, g.work).map((w) => (
+                          <a href={w.href}>
+                            {w.label}
+                            <Icon name="arrowForward" />
+                          </a>
+                        ))}
+                      </dd>
+                    )}
                   </div>
                 ))}
               </dl>
@@ -199,6 +240,7 @@ const chunks = (text: string, max = 7) => {
                     <span class="exp-period">{x.period}</span>
                     <span class="exp-role">{x.role}</span>
                     {x.org && <span class="exp-org muted">{x.org}</span>}
+                    {x.text && <span class="exp-text">{x.text}</span>}
                   </li>
                 ))}
               </ol>
@@ -209,9 +251,25 @@ const chunks = (text: string, max = 7) => {
     </div>
   </section>
 
-  <!-- ============ 6. Kontakt: velká výzva ============ -->
+  <!-- ============ 6. Kontakt: spolupráce a velká výzva ============ -->
   <section id="kontakt" class="contact" aria-labelledby="contact-title">
     <div class="wrap">
+      <div class="coop" id="spoluprace">
+        <div>
+          <p class="label"><T k="coop.label" /></p>
+          <h2 class="coop-title" data-reveal><T k="coop.title" /></h2>
+        </div>
+        <dl class="coop-list" data-reveal>
+          {
+            (['form', 'place', 'start'] as const).map((k) => (
+              <div>
+                <dt><T k={`coop.${k}`} /></dt>
+                <dd><T k={`coop.${k}Text`} /></dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
       <div class="contact-card">
         <div class="contact-stage">
           <ModelSlot slot="outro" lang={lang} label={tt('contact.sceneLabel')} />
@@ -224,6 +282,7 @@ const chunks = (text: string, max = 7) => {
               <Icon name="mail" />
               <T k="contact.cta" />
             </a>
+            <CvLink lang={lang} />
             <a class="contact-mail" href={`mailto:${site.email}`}>{site.email}</a>
           </div>
         </div>
@@ -310,7 +369,8 @@ const chunks = (text: string, max = 7) => {
     z-index: 2;
     left: clamp(1.25rem, 4vw, 3.5rem);
     right: clamp(1.25rem, 4vw, 3.5rem);
-    bottom: clamp(5.5rem, 10vh, 7rem);
+    /* výš text nesmí: vlevo dole je klidová zóna 3D scény (src/three/scenes/hero.ts, inCalmZone) */
+    bottom: clamp(1.25rem, 4vw, 2.5rem);
     pointer-events: none;
   }
 
@@ -349,6 +409,7 @@ const chunks = (text: string, max = 7) => {
 
     /* doprovodné texty navazují po jménu (overlapping action) */
     .hero-title,
+    .hero-meta,
     .hero-kicker,
     .hero-scroll {
       animation: fade var(--motion-enter) calc(var(--stagger) * 4) var(--ease-standard) both;
@@ -378,12 +439,36 @@ const chunks = (text: string, max = 7) => {
 
   .hero-title {
     margin-top: 1.25rem;
-    max-width: 22ch;
+    max-width: 34ch;
     font-size: clamp(1.25rem, 2.4vw, 2rem);
     font-weight: 400;
     line-height: 1.2;
     letter-spacing: -0.02em;
     color: var(--color-text);
+  }
+
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    margin-top: 1rem;
+  }
+
+  .hero-availability {
+    font-size: clamp(0.875rem, 1.1vw, 1rem);
+    line-height: 1.5;
+  }
+
+  .hero-work {
+    pointer-events: auto;
+  }
+
+  /* vpravo dole je „Posuňte dolů“ a tělesa 3D scény */
+  @media (min-width: 40.01rem) {
+    .hero-meta {
+      max-width: 62%;
+    }
   }
 
   .hero-scroll {
@@ -489,24 +574,40 @@ const chunks = (text: string, max = 7) => {
     text-wrap: balance;
   }
 
-  .profile-foot {
-    display: grid;
-    grid-template-columns: minmax(0, 36rem) auto;
-    align-items: end;
-    justify-content: space-between;
-    gap: 2rem;
-    margin-top: clamp(2.5rem, 5vw, 4.5rem);
+  .story {
+    margin-top: clamp(3.5rem, 8vw, 7rem);
   }
 
-  .profile-foot .prose {
+  .story-title {
+    font-size: var(--fs-h2);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+  }
+
+  .story .prose {
     display: grid;
-    gap: 1em;
+    gap: 0.9em;
+    max-width: 40rem;
+    margin-top: clamp(1.25rem, 2.5vw, 2rem);
+    font-size: clamp(1.125rem, 1.5vw, 1.375rem);
+    line-height: 1.5;
+  }
+
+  .story-more {
+    margin-top: clamp(1.5rem, 3vw, 2.5rem);
+  }
+
+  /* s portrétem (src/components/GazePortrait.astro) dva sloupce, bez něj jen text */
+  .story--portrait {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(2rem, 5vw, 5rem);
   }
 
   @media (max-width: 52rem) {
-    .profile-foot {
+    .story--portrait {
       grid-template-columns: 1fr;
-      justify-items: start;
     }
   }
 
@@ -674,6 +775,28 @@ const chunks = (text: string, max = 7) => {
     line-height: 1.5;
   }
 
+  .skill .proof {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+  }
+
+  .proof a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.75rem;
+    color: var(--color-primary);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  @media (hover: hover) {
+    .proof a:hover {
+      text-decoration: underline;
+    }
+  }
+
   .exp-title {
     margin-top: clamp(2rem, 4vw, 3rem);
     font-size: var(--fs-label);
@@ -696,7 +819,7 @@ const chunks = (text: string, max = 7) => {
     color: var(--color-text-2);
     font-size: var(--fs-small);
     font-variant-numeric: tabular-nums;
-    grid-row: span 2;
+    grid-row: span 3;
     padding-top: 0.15em;
   }
 
@@ -706,6 +829,11 @@ const chunks = (text: string, max = 7) => {
 
   .exp-org {
     font-size: var(--fs-small);
+  }
+
+  .exp-text {
+    max-width: 44ch;
+    line-height: 1.5;
   }
 
   @media (max-width: 36rem) {
@@ -721,6 +849,49 @@ const chunks = (text: string, max = 7) => {
   /* ---------- 6. kontakt ---------- */
   .contact {
     padding-bottom: 0.75rem;
+  }
+
+  .coop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    align-items: end;
+    gap: clamp(1.5rem, 4vw, 4rem);
+    padding-block: clamp(2rem, 5vw, 4rem) clamp(2.5rem, 6vw, 5rem);
+  }
+
+  .coop-title {
+    margin-top: 1rem;
+    font-size: clamp(1.75rem, 3.4vw, 3.25rem);
+    letter-spacing: -0.04em;
+  }
+
+  .coop-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem var(--gap);
+  }
+
+  .coop-list dt {
+    color: var(--color-text-2);
+    font-size: var(--fs-small);
+  }
+
+  .coop-list dd {
+    margin-top: 0.25rem;
+    line-height: 1.45;
+  }
+
+  @media (max-width: 52rem) {
+    .coop {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 36rem) {
+    .coop-list {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
   }
 
   .contact-card {
@@ -757,11 +928,11 @@ const chunks = (text: string, max = 7) => {
   }
 
   .contact-title {
-    font-size: var(--fs-h1);
+    font-size: clamp(2.25rem, 5.6vw, 5.75rem);
     font-weight: 600;
-    line-height: 0.95;
+    line-height: 0.98;
     letter-spacing: -0.05em;
-    max-width: 12ch;
+    max-width: 14ch;
   }
 
   .contact-actions {

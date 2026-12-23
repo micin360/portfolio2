@@ -1,11 +1,15 @@
 ---
-title: "Boiling water"
-description: "Boiling water done two ways – Liquid sim and Shader nodes."
+title: "Boiling Water"
+description: "Water boiling in a pot, done two ways, a fit for food or cookware commercials."
+did:
+  - "Liquid simulation"
+  - "Water surface made with a material"
+  - "Final renders"
+how: "The first version is a liquid simulation. The second only imitates the surface with a moving pattern in the material and needs no simulation."
 order: 15
 types: [blender]
 disciplines: [simulation, shading]
 tools: ["Blender", "Liquid sim", "Shader Editor"]
-tags: []
 thumbnail: /images/projects/boiling-water-1.webp
 thumbnailSmall: /images/projects/boiling-water-1-thumb.webp
 thumbnailAlt: "Boiling water in a metal pot, close-up"
@@ -13,11 +17,8 @@ gallery:
   - src: /images/projects/boiling-water-2.webp
     thumb: /images/projects/boiling-water-2-thumb.webp
     alt: "Bubbling water surface in a metal pot by a window"
-videos: []
-links: []
-featured: false
 ---
 
-Using a Liquid sim.
+First version: Liquid sim.
 
-Using Shader nodes – I offset two Voronoi noises and use the result as a displacement map.
+Second version: Shader nodes – I offset two Voronoi noises and use the result as a displacement map.
