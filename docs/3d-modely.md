@@ -119,47 +119,6 @@ akcelerace v prohlížeči) se 3D záměrně nespouští a zůstane statický ob
 stránce jde vykreslení vynutit adresou `/portfolio2/lab/3d/?3d=software`, jen vybraná místa
 přes `?slots=hero,outro`.
 
-## Výkon na telefonu a měření
-
-Každé místo volí úroveň kvality podle zařízení (štítek je v atributu `data-slot-quality`
-kontejneru a v přehledu `?perf=1`):
-
-| Úroveň    | DPR (start / strop) | Sklo                                                          | Snímky                     | Tělesa v hero |
-| --------- | ------------------- | ------------------------------------------------------------- | -------------------------- | ------------- |
-| `desktop` | 2 / 2               | transmise (lom světla) u všeho skla                            | podle displeje             | 26            |
-| `touch`   | 1,25 / 1,5          | transmise jen u uzlu ve feature (poloviční rozlišení), ostatní sklo levné: odlesky prostředí + fresnel | max. 60, při posunu stránky 30 | 20 |
-| `… low`   | max. 1,25           | na dotyku všude levné sklo, na počítači jako `touch`             | jako výše                  | 16            |
-
-- **Spouštění** je rozdělené do krátkých kroků (kontext WebGL, studio, geometrie, shadery,
-  zahřívací snímek, vložení canvasu). Každý krok běží ve vlastní úloze, až stránka nejede
-  a hlavní vlákno má volnou chvíli, a nikdy souběžně s krokem jiného místa.
-- **Shadery** se kompilují předem (s `KHR_parallel_shader_compile` mimo hlavní vlákno),
-  včetně variant pro průchod transmise. Canvas se ukáže až po zahřívacím snímku.
-- **Snímek** se kreslí jen u místa ve viewportu. Poloha místa se nečte v každém snímku:
-  ukládá se a obnovuje z `IntersectionObserver`, `ResizeObserver` a pasivního posluchače `scroll`.
-- **Adaptivní DPR**: při pomalých snímcích se rozlišení sníží (na dotyku po 20 snímcích,
-  po třech výrazně pomalých snímcích hned), při rezervě se zase zvýší.
-- Model (`.glb`) se sklem s transmisí dostane na telefonu transmisi v polovičním rozlišení.
-  Na telefonu proto šetři hlavně se skleněnými materiály a počtem objektů se sklem.
-
-### Přehled `?perf=1`
-
-`/portfolio2/lab/3d/?perf=1` ukáže u každého místa velkým písmem:
-
-- **FPS** – vykreslené snímky za poslední sekundu (`(posun)` = právě se posouvá stránka),
-- **snímek ø / p95** – průměr a 95. percentil intervalu mezi snímky v ms; **CPU** – kolik z toho
-  zabral JavaScript a příprava snímku,
-- **DPR** – aktuální poměr pixelů a strop,
-- úroveň kvality (`desktop`, `touch`, případně `low`),
-- **dlouhé úlohy** – úlohy hlavního vlákna nad 50 ms během spouštění místa (od `mountSlot`
-  do prvního snímku; mohou do nich spadat i kroky jiných míst) a celkem na stránce
-  (jen Chrome, jiné prohlížeče je nehlásí),
-- **start → 1. snímek** – ms od `mountSlot` do prvního viditelného snímku; pod tím menším
-  písmem délky jednotlivých kroků spouštění.
-
-Úroveň pro telefon jde na počítači porovnat přes `?quality=touch` (a naopak `?quality=desktop`).
-Bez `?perf=1` se přehled ani jeho kód nenačítá.
-
 ## Licence
 
 Zástupné objekty, studio (environment) i veškerý kód v `src/three/` jsou napsané pro tento web
