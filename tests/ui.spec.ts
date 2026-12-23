@@ -944,6 +944,136 @@ test.describe('3D místa', () => {
 });
 
 /* ------------------------------------------------------------------ */
+/* Křivka vykreslovaná s posunem                                       */
+/* ------------------------------------------------------------------ */
+
+/** Stav křivky: průběh, začátek a konec (vůči <main>) a kde mají být podle sekcí. */
+async function splineState(page: Page) {
+  return page.evaluate(() => {
+    const top = (el: HTMLElement) => {
+      let y = 0;
+      for (let n: HTMLElement | null = el; n; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
+      return y;
+    };
+    const s = document.querySelector<HTMLElement>('[data-spline]')!;
+    const main = document.querySelector<HTMLElement>('main')!;
+    const profil = document.querySelector<HTMLElement>('#profil')!;
+    const end = document.querySelector<HTMLElement>('#prace .work-all')!;
+    return {
+      hidden: s.hidden,
+      progress: Number(s.dataset.progress ?? 'NaN'),
+      from: Number(s.dataset.from ?? 'NaN'),
+      to: Number(s.dataset.to ?? 'NaN'),
+      profilTop: top(profil) - top(main),
+      endTop: top(end) - top(main),
+      endBottom: top(end) - top(main) + end.offsetHeight,
+      chunks: s.querySelectorAll('svg').length,
+      overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  });
+}
+
+/** Posune okamžitě na y a počká, až se průběh křivky ustálí (dojezd). */
+async function splineAt(page: Page, y: number) {
+  await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+  let prev = -1;
+  for (let i = 0; i < 40; i++) {
+    await page.waitForTimeout(100);
+    const p = (await splineState(page)).progress;
+    if (p === prev) return p;
+    prev = p;
+  }
+  return prev;
+}
+
+/** Křivka sedí na sekce: začíná u #profil a končí u tlačítka „Všechny projekty“. */
+function expectFits(s: Awaited<ReturnType<typeof splineState>>, label: string) {
+  expect(Math.abs(s.from - (s.profilTop + 8)), `${label}: začátek křivky není u #profil`).toBeLessThanOrEqual(2);
+  expect(s.to, `${label}: konec křivky nad tlačítkem`).toBeGreaterThanOrEqual(s.endTop - 20);
+  expect(s.to, `${label}: konec křivky pod tlačítkem`).toBeLessThanOrEqual(s.endBottom);
+  expect(s.chunks, `${label}: křivka není rozdělená na úseky`).toBeGreaterThan(3);
+}
+
+test.describe('křivka při posunu', () => {
+  test('průběh 0 → mezi → 1, při posunu zpět klesá; CLS 0, bez přetečení, konzole bez chyb', async ({ page }) => {
+    await watchShifts(page);
+    const errors = collectErrors(page);
+    await blockExternal(page);
+    await page.goto('');
+    await page.waitForLoadState('load');
+    await page.waitForTimeout(300);
+    const s0 = await splineState(page);
+    expect(s0.hidden, 'křivka se neukázala').toBe(false);
+    expectFits(s0, 'po načtení');
+    const vh = page.viewportSize()!.height;
+    const geo = await page.evaluate(() => {
+      const top = (el: HTMLElement) => {
+        let y = 0;
+        for (let n: HTMLElement | null = el; n; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
+        return y;
+      };
+      const r = document.querySelector<HTMLElement>('[data-reel]')!;
+      const w = document.querySelector<HTMLElement>('#prace')!;
+      return { reel: top(r) + r.offsetHeight / 2, workEnd: top(w) + w.offsetHeight };
+    });
+    expect(await splineAt(page, 0), 'na začátku stránky má být průběh 0').toBe(0);
+    const mid = await splineAt(page, geo.reel - vh * 0.62);
+    expect(mid, 'uprostřed (u karty videa)').toBeGreaterThan(0);
+    expect(mid).toBeLessThan(1);
+    expect(await splineAt(page, geo.workEnd), 'na konci úseku').toBe(1);
+    const back = await splineAt(page, geo.reel - vh * 0.62);
+    expect(back, 'při posunu zpět průběh klesá').toBeLessThan(1);
+    expect(Math.abs(back - mid)).toBeLessThan(0.02);
+    expect(await splineAt(page, 0)).toBe(0);
+    const s1 = await splineState(page);
+    expect(s1.overflowX, 'vodorovný posuvník').toBeLessThanOrEqual(0);
+    const shifts = await page.evaluate(() => (window as any).__shifts as { value: number }[]);
+    expect(shifts.reduce((a, e) => a + e.value, 0), 'posun rozvržení').toBe(0);
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+
+  test('po změně velikosti okna a po přepnutí jazyka se křivka přepočítá', async ({ page }) => {
+    await page.goto('');
+    await page.waitForLoadState('load');
+    expectFits(await splineState(page), 'po načtení');
+    const vp = page.viewportSize()!;
+    await page.setViewportSize({ width: Math.round(vp.width * 0.8), height: vp.height });
+    await page.waitForTimeout(400);
+    const r = await splineState(page);
+    expectFits(r, 'po změně velikosti');
+    expect(r.overflowX, 'vodorovný posuvník').toBeLessThanOrEqual(0);
+    await page.setViewportSize(vp);
+    await page.waitForTimeout(400);
+    const before = await splineState(page);
+    await page.locator('[data-lang-switch]').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await page.waitForTimeout(400);
+    const after = await splineState(page);
+    expectFits(after, 'po přepnutí jazyka');
+    // jiná délka textu → jiná výška sekcí → jiný konec křivky
+    if (after.endTop !== before.endTop) expect(after.to).not.toBe(before.to);
+  });
+
+  test('s prefers-reduced-motion se křivka neukazuje', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('');
+    await page.waitForLoadState('load');
+    await page.waitForTimeout(300);
+    const s = await splineState(page);
+    expect(s.hidden).toBe(true);
+    expect(s.chunks).toBe(0);
+  });
+
+  test.describe('bez JavaScriptu', () => {
+    test.use({ javaScriptEnabled: false });
+    test('křivka se neukazuje', async ({ page }) => {
+      await page.goto('');
+      await expect(page.locator('[data-spline]')).toBeHidden();
+    });
+  });
+});
+
+/* ------------------------------------------------------------------ */
 /* 3D bez probliknutí ozdobného fallbacku                              */
 /* ------------------------------------------------------------------ */
 

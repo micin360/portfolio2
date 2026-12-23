@@ -28,6 +28,16 @@ stránkou se 4× zpomaleným CPU) a `tests/ui.spec.ts`.
 5. **Žádný posun rozvržení (CLS 0).** Obrázky mají pevné `width`/`height` a `decoding="async"`
    a ukážou se až po dekódování. Transformace rozvržení nemění.
 
+**Výjimka: čára vykreslovaná při posunu (`stroke-dashoffset`).** Jen pro křivku
+`src/scripts/spline.ts` a za těchto podmínek: křivka je rozdělená na krátké samostatné
+`<svg>` úseky (nejvýš ~220 px na výšku), `stroke-dashoffset` se mění jen u úseku s hrotem,
+takže prohlížeč překresluje jen malou plochu kolem hrotu. Hotové a skryté úseky se nepřekreslují.
+Při posunu se nečte rozvržení. Tvar a délka se počítají jen při změně velikosti nebo jazyka.
+Žádná vrstva přes celou obrazovku nad 3D scénami. Křivka je za sekcemi a pod textem je
+ztlumená (`--spline-dim`, hlídá `check:contrast`). S `prefers-reduced-motion` a bez JS se
+neukazuje: má smysl jen jako doprovod posunu, staticky by byla jen další čára za textem
+(a bez JS nejde tvar spočítat z rozvržení).
+
 ### Principy animace (Disney / *The Illusion of Life*, převedené na rozhraní)
 
 6. **Slow in / slow out → křivka.** Nic nezačíná ani nekončí skokem: nabíhání má plynulý

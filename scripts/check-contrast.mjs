@@ -30,6 +30,23 @@ const pairs = [
   ['on-accent', 'accent', LARGE],
 ];
 
+// Křivka při posunu (src/scripts/spline.ts): pod textem jen ztlumená (--spline-dim) – text
+// musí mít kontrast i nad touto směsí (modrá i akcent na pozadí stránky).
+const dim = parseFloat(css.match(/--spline-dim:\s*([0-9.]+)/)?.[1] ?? 'NaN');
+const mix = (fg, bg, a) => {
+  const h = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const [f, b] = [h(fg), h(bg)];
+  return '#' + f.map((v, i) => Math.round(v * a + b[i] * (1 - a)).toString(16).padStart(2, '0')).join('');
+};
+if (!Number.isFinite(dim)) {
+  console.error('✗ chybí --spline-dim');
+  process.exit(1);
+}
+for (const line of ['primary', 'accent']) {
+  colors[`spline-${line}`] = mix(colors[line], colors.bg, dim);
+  for (const fg of ['text', 'text-2']) pairs.push([fg, `spline-${line}`, TEXT]);
+}
+
 let failed = 0;
 for (const [fg, bg, min] of pairs) {
   if (!colors[fg] || !colors[bg]) {
