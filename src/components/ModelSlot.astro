@@ -1,0 +1,225 @@
+---
+/**
+ * Místo pro 3D model (`hero`, `feature`, `outro`).
+ *
+ * - Rozměry určuje CSS rodiče (kontejner vyplní 100 % × 100 %) – nic neposkočí.
+ * - Pod canvasem je statický fallback v barvách majitele: vidět bez JS,
+ *   bez WebGL, s omezeným pohybem i než se scéna načte.
+ * - 3D modul (src/three/index.ts, `mountSlot`) se načte líně, až když se místo
+ *   blíží viewportu. Modul sám vloží <canvas aria-hidden="true"> a na kontejner
+ *   zapisuje `data-slot-state` (loading → placeholder | model | unsupported);
+ *   canvas nabíhá přes opacity.
+ * - Vlastní model: `public/models/<slot>.glb`. Existence se zjišťuje při buildu,
+ *   adresa se předá jen když soubor existuje (žádný dotaz na chybějící soubor
+ *   → žádná chyba 404 v konzoli). Jinak modul vykreslí zástupný objekt.
+ *   Návod: docs/3d-modely.md.
+ */
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Lang } from '../i18n/ui';
+import { withBase } from '../i18n/utils';
+import { biAttrs, type Bi } from '../i18n/bi';
+
+export type SlotName = 'hero' | 'feature' | 'outro';
+
+interface Props {
+  slot: SlotName;
+  lang: Lang;
+  /** popis pro čtečky (role="img") */
+  label: Bi;
+  class?: string;
+}
+const { slot, lang, label, class: className } = Astro.props;
+const hasModel = existsSync(join(process.cwd(), 'public', 'models', `${slot}.glb`));
+const modelUrl = hasModel ? withBase(`/models/${slot}.glb`) : undefined;
+---
+
+<div
+  class:list={['model-slot', `model-slot--${slot}`, className]}
+  data-model-slot={slot}
+  data-model-url={modelUrl}
+  role="img"
+  {...biAttrs(lang, { 'aria-label': label })}
+>
+  <div class="model-fallback" aria-hidden="true">
+    <span class="orb orb--a"></span>
+    <span class="orb orb--b"></span>
+    <span class="orb orb--c"></span>
+  </div>
+</div>
+
+<script>
+  /**
+   * Líné připojení 3D modulu. import.meta.glob: dokud modul v repu není,
+   * build projde a zůstane statický fallback.
+   */
+  type SlotHandle = { dispose(): void };
+  type ThreeModule = {
+    mountSlot(
+      container: HTMLElement,
+      options: { slot: string; modelUrl?: string },
+    ): Promise<SlotHandle | null>;
+  };
+
+  const loader = Object.values(import.meta.glob('../three/index.ts'))[0] as
+    | (() => Promise<ThreeModule>)
+    | undefined;
+  const slots = [...document.querySelectorAll<HTMLElement>('[data-model-slot]')];
+
+  async function mount(el: HTMLElement) {
+    if (!loader) return;
+    try {
+      const mod = await loader();
+      const handle = await mod.mountSlot(el, {
+        slot: el.dataset.modelSlot!,
+        modelUrl: el.dataset.modelUrl || undefined,
+      });
+      if (!handle && !el.dataset.slotState) el.dataset.slotState = 'unsupported';
+    } catch (err) {
+      // 3D je jen ozdoba – při chybě zůstane fallback
+      el.dataset.slotState = 'unsupported';
+      console.warn('[3D] místo se nepodařilo připojit:', el.dataset.modelSlot, err);
+    }
+  }
+
+  if (loader && slots.length && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          io.unobserve(e.target);
+          mount(e.target as HTMLElement);
+        }
+      },
+      { rootMargin: '60% 0px' },
+    );
+    // až po načtení stránky – 3D nesoupeří s obsahem o síť ani o první vykreslení
+    const start = () => slots.forEach((s) => io.observe(s));
+    if (document.readyState === 'complete') start();
+    else addEventListener('load', start, { once: true });
+  }
+</script>
+
+<style>
+  .model-slot {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: inherit;
+    contain: layout paint;
+    /* barva, se kterou canvas splyne (= základ statického fallbacku) */
+    --slot-bg: var(--color-surface);
+  }
+
+  /* canvas vkládá 3D modul; nabíhá, až je scéna vykreslená */
+  .model-slot :global(canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 900ms var(--ease-out);
+  }
+
+  .model-slot:is([data-slot-state='placeholder'], [data-slot-state='model']) :global(canvas) {
+    opacity: 1;
+  }
+
+  /* ---------- statický fallback ---------- */
+  .model-fallback {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(120% 90% at 50% 110%, rgb(0 154 255 / 0.28), transparent 60%),
+      radial-gradient(80% 70% at 85% 0%, rgb(255 0 91 / 0.16), transparent 65%),
+      var(--color-surface);
+    transition: opacity 900ms var(--ease-out);
+  }
+
+  .model-slot:is([data-slot-state='placeholder'], [data-slot-state='model']) .model-fallback .orb {
+    opacity: 0;
+  }
+
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    transition: opacity 900ms var(--ease-out);
+  }
+
+  /* lesklá modrá koule */
+  .orb--a {
+    width: 34%;
+    aspect-ratio: 1;
+    left: 22%;
+    top: 30%;
+    background:
+      radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.9) 0 4%, rgb(255 255 255 / 0) 18%),
+      radial-gradient(circle at 40% 35%, #4db5ff 0%, #009aff 38%, #00315a 100%);
+    box-shadow:
+      0 40px 80px -20px rgb(0 0 0 / 0.55),
+      inset -12px -18px 40px rgb(0 0 0 / 0.35);
+  }
+
+  /* matná růžovočervená */
+  .orb--b {
+    width: 20%;
+    aspect-ratio: 1;
+    left: 58%;
+    top: 22%;
+    background:
+      radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.55) 0 3%, rgb(255 255 255 / 0) 22%),
+      radial-gradient(circle at 40% 35%, #ff4d85 0%, #ff005b 45%, #5c0021 100%);
+    box-shadow: 0 30px 60px -18px rgb(0 0 0 / 0.5);
+  }
+
+  /* „skleněná“ */
+  .orb--c {
+    width: 15%;
+    aspect-ratio: 1;
+    left: 60%;
+    top: 58%;
+    background:
+      radial-gradient(circle at 30% 28%, rgb(255 255 255 / 0.85) 0 5%, rgb(255 255 255 / 0) 20%),
+      radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.04), rgb(167 179 194 / 0.35));
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.25),
+      0 24px 50px -16px rgb(0 0 0 / 0.5);
+  }
+
+  .model-slot--feature .orb--a {
+    width: 46%;
+    left: 27%;
+    top: 24%;
+  }
+
+  .model-slot--feature .orb--b {
+    width: 14%;
+    left: 66%;
+    top: 16%;
+  }
+
+  .model-slot--feature .orb--c {
+    left: 18%;
+    top: 62%;
+  }
+
+  .model-slot--outro .orb--a {
+    width: 30%;
+    left: 52%;
+    top: 26%;
+  }
+
+  .model-slot--outro .orb--b {
+    width: 16%;
+    left: 74%;
+    top: 58%;
+  }
+
+  .model-slot--outro .orb--c {
+    left: 44%;
+    top: 62%;
+  }
+</style>

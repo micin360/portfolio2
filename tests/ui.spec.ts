@@ -1,0 +1,890 @@
+/**
+ * Testy chování stránky v prohlížeči (telefon s Androidem + desktop):
+ *   1. konzole bez chyb (běžně, bez WebGL, s prefers-reduced-motion), chybějící .glb
+ *   2. sekce úvodní stránky ve správném pořadí, texty bez JS a bez animací
+ *   3. pevná lišta nezávisí na safe-area insetu
+ *   4. posun rozvržení při načtení (CLS 0) a rozvržení nečeká na skripty
+ *   5. zvýraznění, které po klepnutí „visí“; hover myší a fokus z klávesnice
+ *   6. přepnutí jazyka na místě (bez načtení stránky)
+ *   7. menu, video „až po kliknutí“, klávesnice
+ *   8. detail projektu a návrat, výpis projektů, interní odkazy
+ * 3D scény mají vlastní testy v tests/three.spec.ts.
+ *
+ * Nový ovladač = nový řádek v CONTROLS níže. Nová sekce = src/lib/nav.ts + SECTIONS níže.
+ */
+import { test, expect, type Page, type CDPSession, type ConsoleMessage } from '@playwright/test';
+
+const BASE = '/portfolio2/';
+
+/* ------------------------------------------------------------------ */
+/* Ovladače (jediné místo, kde se přidávají)                           */
+/* ------------------------------------------------------------------ */
+
+interface Control {
+  name: string;
+  /** stránka relativně k /portfolio2/ */
+  path: string;
+  /** prvek, na který se klepe / najíždí myší (první shoda) */
+  target: string;
+  /** stavová vrstva: selektor UVNITŘ cíle (null = cíl sám) a pseudo-element */
+  layer: { within: string | null; pseudo: '::before' | '::after' };
+  /** co dostane fokus z klávesnice (uvnitř cíle; null = cíl sám) */
+  focus?: string | null;
+  /** kde je vidět obrys fokusu (uvnitř cíle; null = cíl sám) a případně na pseudo-elementu */
+  ring?: { within: string | null; pseudo?: '::before' | '::after' };
+  /** jen na desktopu (na telefonu je prvek schovaný) */
+  desktopOnly?: boolean;
+}
+
+const CONTROLS: Control[] = [
+  { name: 'přepínač jazyka', path: '', target: '[data-lang-switch]', layer: { within: null, pseudo: '::before' } },
+  { name: 'jméno v liště', path: '', target: '.brand', layer: { within: null, pseudo: '::before' } },
+  { name: 'tlačítko Menu', path: '', target: '.menu-btn', layer: { within: null, pseudo: '::before' } },
+  { name: 'Napište mi', path: '', target: '.talk', layer: { within: null, pseudo: '::before' }, desktopOnly: true },
+  { name: 'tlačítko (obrysové)', path: '', target: '#profil .btn--ghost', layer: { within: null, pseudo: '::before' } },
+  { name: 'tlačítko (plné)', path: '', target: '.work-all .btn--primary', layer: { within: null, pseudo: '::before' } },
+  {
+    name: 'karta projektu',
+    path: '',
+    target: '.work-grid .project-card',
+    layer: { within: null, pseudo: '::after' },
+    focus: '.title a:visible',
+    ring: { within: '.title a:visible', pseudo: '::before' },
+  },
+  {
+    name: 'karta projektu (výpis)',
+    path: 'projects/',
+    target: '[data-project-list] .project-card',
+    layer: { within: null, pseudo: '::after' },
+    focus: '.title a:visible',
+    ring: { within: '.title a:visible', pseudo: '::before' },
+  },
+  { name: 'další projekt', path: 'projects/pcg-foliage/', target: '.next-card', layer: { within: null, pseudo: '::before' } },
+];
+
+/** Sekce úvodní stránky v pořadí (stejně jako src/lib/nav.ts). */
+const SECTIONS = ['uvod', 'profil', 'ukazka', 'prace', 'dovednosti', 'kontakt'];
+/** Tři místa pro 3D model a sekce, ve kterých jsou. */
+const SLOTS = { hero: 'uvod', feature: 'dovednosti', outro: 'kontakt' } as const;
+
+const DETAIL = 'projects/pcg-foliage/';
+const PAGES = ['', 'projects/', DETAIL];
+const LANGS = ['', 'en/'];
+
+const EN_TAGLINE = 'Designer & Marketing Specialist';
+const CS_TAGLINE = 'Designér & marketingový specialista';
+
+/* ------------------------------------------------------------------ */
+/* Pomocné funkce                                                      */
+/* ------------------------------------------------------------------ */
+
+const isMobile = (name: string) => name === 'android';
+
+/** YouTube se v testech nenačítá (žádné vnější dotazy). */
+async function blockExternal(page: Page) {
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>stub</title>' }),
+  );
+}
+
+/** Sbírá chyby z konzole a nezachycené výjimky. */
+function collectErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('console', (m: ConsoleMessage) => {
+    if (m.type() === 'error') errors.push(`console: ${m.text()}`);
+  });
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('requestfailed', (r) => {
+    // zrušené dotazy (odchod ze stránky, líné obrázky) nejsou chyba
+    if (r.url().startsWith('http://127.0.0.1') && r.failure()?.errorText !== 'net::ERR_ABORTED') {
+      errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`);
+    }
+  });
+  page.on('response', (r) => {
+    if (r.url().startsWith('http://127.0.0.1') && r.status() >= 400) errors.push(`HTTP ${r.status()}: ${r.url()}`);
+  });
+  return errors;
+}
+
+/** Prohlížeč bez WebGL: getContext('webgl'|'webgl2') vrací null. */
+async function disableWebGL(page: Page) {
+  await page.addInitScript(() => {
+    const proto = HTMLCanvasElement.prototype as any;
+    const orig = proto.getContext;
+    proto.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      if (/webgl/i.test(type)) return null;
+      return orig.call(this, type, ...rest);
+    };
+  });
+}
+
+/** Projede stránku až dolů a zpět (spustí líné načítání, odhalení, 3D místa). */
+async function scrollThrough(page: Page) {
+  await page.evaluate(async () => {
+    const step = Math.round(window.innerHeight * 0.8);
+    for (let y = 0; y <= document.documentElement.scrollHeight; y += step) {
+      window.scrollTo({ top: y, behavior: 'instant' });
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
+  await page.waitForTimeout(600);
+}
+
+/** Telefon: média jako na skutečném dotykovém zařízení (hover: none, pointer: coarse). */
+async function touchMedia(cdp: CDPSession) {
+  await cdp.send('Emulation.setEmulatedMedia', {
+    features: [
+      { name: 'hover', value: 'none' },
+      { name: 'any-hover', value: 'none' },
+      { name: 'pointer', value: 'coarse' },
+      { name: 'any-pointer', value: 'coarse' },
+    ],
+  });
+}
+
+/** Průhlednost stavové vrstvy ovladače (vypočtený styl pseudo-elementu). */
+async function layerOpacity(page: Page, c: Control): Promise<number> {
+  const value = await page.evaluate(
+    ({ target, within, pseudo }) => {
+      const t = document.querySelector(target);
+      const el = within ? t?.querySelector(within) : t;
+      if (!el) return 'missing';
+      return getComputedStyle(el, pseudo).opacity;
+    },
+    { target: c.target, within: c.layer.within, pseudo: c.layer.pseudo },
+  );
+  expect(value, `${c.name}: prvek se stavovou vrstvou nenalezen`).not.toBe('missing');
+  return Number(value);
+}
+
+/** Počká, až doběhnou CSS přechody (max. 3 s; nekonečné animace se nečekají). */
+async function settle(page: Page) {
+  await page.evaluate(() =>
+    Promise.race([
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => {
+            const t = a.effect?.getComputedTiming();
+            return t && t.iterations !== Infinity && !(a.timeline && !(a.timeline instanceof DocumentTimeline));
+          })
+          .map((a) => a.finished.catch(() => {})),
+      ),
+      new Promise((r) => setTimeout(r, 3000)),
+    ]),
+  );
+  await page.waitForTimeout(50);
+}
+
+/** Klepnutí bez odchodu ze stránky (odkazy by jinak navigovaly). */
+async function stayOnPage(page: Page) {
+  await page.evaluate(() => document.addEventListener('click', (e) => e.preventDefault(), true));
+}
+
+/** Klepnutí/kliknutí na místě, kde prvek právě je – bez posunu stránky. */
+async function pressInPlace(page: Page, selector: string, mobile: boolean) {
+  const box = (await page.locator(selector).first().boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  if (mobile) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+}
+
+async function fixedBoxes(page: Page) {
+  return page.evaluate(() => {
+    const r = (el: Element | null) => {
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)];
+    };
+    return {
+      header: r(document.querySelector('.site-header')),
+      brand: r(document.querySelector('.brand')),
+      lang: r(document.querySelector('[data-lang-switch]')),
+      menu: r(document.querySelector('.menu-btn')),
+      hero: r(document.querySelector('.hero-frame')),
+    };
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* 1. Konzole bez chyb                                                 */
+/* ------------------------------------------------------------------ */
+
+test.describe('konzole bez chyb', () => {
+  const variants = [
+    { name: 'běžně', webgl: true, reduced: false },
+    { name: 'bez WebGL', webgl: false, reduced: false },
+    { name: 's prefers-reduced-motion', webgl: true, reduced: true },
+  ];
+  for (const v of variants) {
+    for (const lang of LANGS) {
+      for (const p of PAGES) {
+        test(`/${lang}${p} – ${v.name}`, async ({ page }) => {
+          await blockExternal(page);
+          const errors = collectErrors(page);
+          if (!v.webgl) await disableWebGL(page);
+          if (v.reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
+          await page.goto(lang + p);
+          await page.waitForLoadState('load');
+          await scrollThrough(page);
+          expect(errors, errors.join('\n')).toEqual([]);
+        });
+      }
+    }
+  }
+
+  test('bez WebGL zůstane statický fallback 3D míst', async ({ page }) => {
+    await disableWebGL(page);
+    await page.goto('');
+    await page.waitForLoadState('load');
+    await scrollThrough(page);
+    for (const slot of Object.keys(SLOTS)) {
+      const el = page.locator(`[data-model-slot="${slot}"]`);
+      await expect(el.locator('.model-fallback')).toBeVisible();
+      // žádný viditelný canvas
+      const visibleCanvas = await el.evaluate((n) =>
+        [...n.querySelectorAll('canvas')].some((c) => Number(getComputedStyle(c).opacity) > 0),
+      );
+      expect(visibleCanvas, `${slot}: bez WebGL je vidět canvas`).toBe(false);
+    }
+  });
+
+  test('chybějící .glb: žádný dotaz na model, zástupný objekt bez chyby', async ({ page }) => {
+    const errors = collectErrors(page);
+    const glb: string[] = [];
+    page.on('request', (r) => {
+      if (/\.glb(\?|$)/.test(r.url())) glb.push(r.url());
+    });
+    await page.goto('');
+    await page.waitForLoadState('load');
+    await scrollThrough(page);
+    const slots = await page.locator('[data-model-slot]').evaluateAll((els) =>
+      els.map((e) => ({ slot: (e as HTMLElement).dataset.modelSlot, url: (e as HTMLElement).dataset.modelUrl ?? null })),
+    );
+    expect(slots.map((s) => s.slot)).toEqual(Object.keys(SLOTS));
+    // adresa modelu se předá jen pro soubory, které při buildu existovaly – a ty musí jít stáhnout
+    for (const s of slots) {
+      if (!s.url) continue;
+      expect(s.url).toBe(`${BASE}models/${s.slot}.glb`);
+      const res = await page.request.get(s.url);
+      expect(res.ok(), `${s.url} existuje při buildu, ale nejde stáhnout`).toBe(true);
+    }
+    const missing = slots.filter((s) => !s.url).map((s) => `${BASE}models/${s.slot}.glb`);
+    expect(glb.filter((u) => missing.some((m) => u.endsWith(m))), 'dotaz na chybějící model').toEqual([]);
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* 2. Sekce a texty                                                    */
+/* ------------------------------------------------------------------ */
+
+test.describe('sekce úvodní stránky', () => {
+  test('všechny sekce existují ve správném pořadí, 3D místa jsou ve svých sekcích', async ({ page }) => {
+    await page.goto('');
+    const ids = await page.locator('main > section').evaluateAll((els) => els.map((e) => e.id));
+    expect(ids).toEqual(SECTIONS);
+    for (const [slot, section] of Object.entries(SLOTS)) {
+      await expect(page.locator(`#${section} [data-model-slot="${slot}"]`)).toHaveCount(1);
+    }
+    // každá sekce má přístupný název
+    for (const id of SECTIONS) {
+      const labelled = await page.locator(`#${id}`).getAttribute('aria-labelledby');
+      expect(labelled, `#${id} bez aria-labelledby`).toBeTruthy();
+      await expect(page.locator(`[id="${labelled}"]`).first()).toBeAttached();
+    }
+    // pevné pořadí obsahu: jméno a titul, profil, video, karty, dovednosti, výzva, patička
+    await expect(page.locator('#uvod h1')).toHaveText(/Martin\s*Luskač/);
+    await expect(page.locator('#hero-title')).toHaveText(CS_TAGLINE, { useInnerText: true });
+    await expect(page.locator('#profil .statement:visible')).toHaveCount(1);
+    await expect(page.locator('#ukazka .video-poster')).toHaveCount(1);
+    expect(await page.locator('#prace .project-card').count()).toBeGreaterThanOrEqual(4);
+    await expect(page.locator('#prace a[href="/portfolio2/projects/"]').first()).toBeAttached();
+    expect(await page.locator('#dovednosti .skill:visible').count()).toBeGreaterThan(0);
+    await expect(page.locator('#kontakt a[href^="mailto:"]').first()).toBeVisible();
+    await expect(page.locator('footer#paticka')).toHaveCount(1);
+  });
+
+  test('výchozí jazyk je čeština', async ({ page }) => {
+    await page.goto('');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'cs');
+  });
+
+  test('s prefers-reduced-motion je všechno vidět hned (nic se neskrývá)', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('');
+    await page.waitForLoadState('load');
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => document.documentElement.classList.contains('motion'))).toBe(false);
+    const hidden = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-reveal], .words .w')]
+        .filter((e) => e.getClientRects().length && Number(getComputedStyle(e).opacity) < 1)
+        .map((e) => e.className),
+    );
+    expect(hidden).toEqual([]);
+  });
+
+  test('odhalení: obsah pod ohybem se po doscrollování ukáže', async ({ page }) => {
+    await page.goto('');
+    await page.waitForLoadState('load');
+    await scrollThrough(page);
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await page.waitForTimeout(1500);
+    const hidden = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-reveal]')]
+        .filter((e) => e.getClientRects().length && !e.classList.contains('is-in'))
+        .map((e) => e.className),
+    );
+    expect(hidden, 'po projetí stránky zůstalo něco skryté').toEqual([]);
+  });
+});
+
+test.describe('bez JavaScriptu', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('texty jsou vidět, 3D místa ukazují fallback, menu vede na patičku', async ({ page }) => {
+    await page.goto('');
+    // nástup úvodu je čistě CSS animace (s JS i bez něj) – nechat doběhnout
+    await page.waitForTimeout(1600);
+    await expect(page.locator('#hero-title')).toBeVisible();
+    await expect(page.locator('#profil .statement:visible')).toBeVisible();
+    const hidden = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-reveal], .words .w, h1, h2, p')]
+        .filter((e) => e.getClientRects().length && Number(getComputedStyle(e).opacity) < 1)
+        .map((e) => e.tagName + '.' + e.className),
+    );
+    expect(hidden).toEqual([]);
+    for (const slot of Object.keys(SLOTS)) {
+      await expect(page.locator(`[data-model-slot="${slot}"] .model-fallback`)).toBeVisible();
+    }
+    await expect(page.locator('.menu-btn')).toHaveAttribute('href', '#paticka-nav');
+    await page.locator('.menu-btn').click();
+    await expect(page).toHaveURL(/#paticka-nav$/);
+    // video bez JS = odkaz na YouTube
+    await expect(page.locator('#ukazka .video-poster')).toHaveAttribute('href', /^https:\/\/(www\.)?youtu/);
+  });
+
+  test('přepínač jazyka je odkaz na druhou jazykovou adresu', async ({ page }) => {
+    await page.goto('');
+    await expect(page.locator('[data-lang-switch]')).toHaveAttribute('href', `${BASE}en/`);
+    await page.locator('[data-lang-switch]').click();
+    await page.waitForURL(`**${BASE}en/`);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('#hero-title')).toHaveText(EN_TAGLINE, { useInnerText: true });
+    await expect(page.locator('[data-lang-switch]')).toHaveAttribute('href', BASE);
+  });
+
+  test('detail projektu: odkaz na druhou jazykovou verzi', async ({ page }) => {
+    await page.goto(DETAIL);
+    await expect(page.locator('[data-lang-switch]')).toHaveAttribute('href', `${BASE}en/${DETAIL}`);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* 3. Pevná lišta a safe-area inset (telefon)                          */
+/* ------------------------------------------------------------------ */
+
+test.describe('lišta nezávisí na safe-area insetu', () => {
+  test.beforeEach(({}, info) => test.skip(!isMobile(info.project.name), 'jen telefon'));
+
+  for (const lang of LANGS) {
+    for (const p of PAGES) {
+      test(`/${lang}${p}`, async ({ page }) => {
+        await page.goto(lang + p);
+        const cdp = await page.context().newCDPSession(page);
+        const before = await fixedBoxes(page);
+        expect(before.header, 'lišta chybí').not.toBeNull();
+        // dotykové plochy v liště aspoň 48 × 48 px
+        for (const b of [before.brand, before.lang, before.menu]) {
+          expect(b![2]).toBeGreaterThanOrEqual(48);
+          expect(b![3]).toBeGreaterThanOrEqual(48);
+        }
+        await cdp.send('Emulation.setSafeAreaInsetsOverride', {
+          insets: { top: 24, bottom: 34, left: 0, right: 16 },
+        });
+        await page.waitForTimeout(150);
+        const withInset = await fixedBoxes(page);
+        await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
+        expect(withInset, 'lišta se změnila s nenulovým safe-area insetem').toEqual(before);
+      });
+    }
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* 4. Posun rozvržení                                                  */
+/* ------------------------------------------------------------------ */
+
+async function watchShifts(page: Page) {
+  await page.addInitScript(() => {
+    (window as any).__shifts = [];
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as any[]) {
+        (window as any).__shifts.push({
+          value: e.value,
+          sources: (e.sources ?? []).map((s: any) => (s.node?.className || s.node?.nodeName || '?') + ''),
+        });
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+}
+
+test.describe('posun rozvržení při načtení (CLS 0)', () => {
+  test.beforeEach(({}, info) => test.skip(!isMobile(info.project.name), 'jen telefon'));
+
+  const cases = [
+    ...LANGS.flatMap((lang) => PAGES.map((p) => ({ name: `/${lang}${p}`, path: lang + p, saved: null as string | null }))),
+    // uložená angličtina na české adrese: jazyk přepne inline skript ještě před vykreslením
+    { name: '/ s uloženou angličtinou', path: '', saved: 'en' },
+    { name: `/${DETAIL} s uloženou angličtinou`, path: DETAIL, saved: 'en' },
+  ];
+
+  for (const c of cases) {
+    test(c.name, async ({ page }) => {
+      await watchShifts(page);
+      if (c.saved) await page.addInitScript((l) => localStorage.setItem('lang', l), c.saved);
+      const cdp = await page.context().newCDPSession(page);
+      // Headless Chrome bez obrazovky vynechává snímky; screencast vynutí každý snímek.
+      cdp.on('Page.screencastFrame', (f) => {
+        cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
+      });
+      await cdp.send('Page.enable');
+      await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 10, maxWidth: 200, maxHeight: 400, everyNthFrame: 1 });
+      await page.goto(c.path);
+      await page.waitForLoadState('load');
+      // zpomalení až po prvním načtení (písmo a skripty jsou pak v mezipaměti jako u návštěvníka)
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      await cdp.send('Network.enable');
+      await cdp.send('Network.emulateNetworkConditions', {
+        offline: false, latency: 150, downloadThroughput: 200_000, uploadThroughput: 90_000,
+      });
+      await page.reload();
+      await page.waitForLoadState('load');
+      await page.waitForTimeout(2500);
+      const shifts = await page.evaluate(() => (window as any).__shifts as { value: number; sources: string[] }[]);
+      const sum = shifts.reduce((s, e) => s + e.value, 0);
+      expect(sum, `posun rozvržení: ${JSON.stringify(shifts)}`).toBe(0);
+    });
+  }
+});
+
+/**
+ * Na pomalém telefonu se stránka vykreslí dřív, než doběhnou modulové skripty.
+ * Rozvržení bez nich (jen s inline skriptem v <head>) musí být stejné jako po
+ * jejich doběhnutí – jinak se prvek „objeví až skriptem“ a stránka poskočí.
+ * Vynechává se obsah 3D míst (canvas vkládá skript, absolutně) a běžící pás.
+ */
+const LAYOUT_PROBE = () => {
+  const skip = (el: Element) =>
+    el.closest('[data-model-slot] > :not(.model-fallback), [data-model-slot] canvas, [data-probe-skip], svg, iframe, script, style, template, dialog');
+  return [...document.querySelectorAll('body *')]
+    .filter((el) => !skip(el))
+    .map((el) => {
+      const r = el.getBoundingClientRect();
+      const name =
+        el.tagName.toLowerCase() +
+        (el.id ? '#' + el.id : '') +
+        (typeof el.className === 'string' && el.className
+          ? '.' + el.className.trim().split(/\s+/).filter((c) => !c.startsWith('astro-') && c !== 'is-in').slice(0, 2).join('.')
+          : '');
+      return `${name} ${Math.round(r.x + scrollX)},${Math.round(r.y + scrollY)} ${Math.round(r.width)}×${Math.round(r.height)}`;
+    });
+};
+
+test.describe('rozvržení nečeká na skripty', () => {
+  test.beforeEach(({}, info) => test.skip(!isMobile(info.project.name), 'jen telefon'));
+
+  const cases = [
+    ...LANGS.flatMap((lang) => PAGES.map((p) => ({ name: `/${lang}${p}`, path: lang + p, saved: null as string | null }))),
+    { name: '/ s uloženou angličtinou', path: '', saved: 'en' },
+  ];
+
+  for (const c of cases) {
+    test(c.name, async ({ page }) => {
+      if (c.saved) await page.addInitScript((l) => localStorage.setItem('lang', l), c.saved);
+      await page.goto(c.path);
+      await page.waitForLoadState('load');
+      await page.waitForTimeout(400);
+      const full = await page.evaluate(LAYOUT_PROBE);
+
+      // stejná stránka bez modulových skriptů = první snímek na pomalém zařízení
+      await page.route('**/*', async (route) => {
+        if (route.request().resourceType() !== 'document') return route.continue();
+        const res = await route.fetch();
+        const html = (await res.text()).replace(/<script type="module"[\s\S]*?<\/script>/g, '');
+        await route.fulfill({ response: res, body: html });
+      });
+      await page.goto('about:blank');
+      await page.goto(c.path);
+      await page.waitForLoadState('load');
+      await page.waitForTimeout(400);
+      const firstPaint = await page.evaluate(LAYOUT_PROBE);
+      await page.unroute('**/*');
+
+      const diff: string[] = [];
+      for (let i = 0; i < Math.max(full.length, firstPaint.length) && diff.length < 8; i++) {
+        if (full[i] !== firstPaint[i]) diff.push(`před skripty: ${firstPaint[i]}  →  po: ${full[i]}`);
+      }
+      expect(diff, 'rozvržení se po doběhnutí skriptů změní (prvek se ukáže/změní až skriptem)').toEqual([]);
+    });
+  }
+});
+
+/* ------------------------------------------------------------------ */
+/* 5. Stavy ovladačů                                                   */
+/* ------------------------------------------------------------------ */
+
+test.describe('po klepnutí nezůstane zvýraznění (telefon)', () => {
+  test.beforeEach(({}, info) => test.skip(!isMobile(info.project.name), 'jen telefon'));
+
+  for (const c of CONTROLS.filter((x) => !x.desktopOnly)) {
+    test(c.name, async ({ page }) => {
+      const cdp = await page.context().newCDPSession(page);
+      await touchMedia(cdp);
+      await page.goto(c.path);
+      await stayOnPage(page);
+      await page.locator(c.target).first().tap();
+      await page.waitForTimeout(250);
+      await settle(page);
+      expect(await layerOpacity(page, c), `${c.name}: po klepnutí zůstala stavová vrstva`).toBe(0);
+    });
+  }
+});
+
+test.describe('myš a klávesnice (desktop)', () => {
+  test.beforeEach(({}, info) => test.skip(isMobile(info.project.name), 'jen desktop'));
+
+  for (const c of CONTROLS) {
+    test(`${c.name} – hover myší`, async ({ page }) => {
+      await page.goto(c.path);
+      const target = page.locator(c.target).first();
+      await target.scrollIntoViewIfNeeded();
+      await target.hover();
+      await page.waitForTimeout(300);
+      await settle(page);
+      expect(await layerOpacity(page, c), `${c.name}: hover myší nic nezvýraznil`).toBeGreaterThan(0);
+      await page.mouse.move(1, 1); // pryč z ovladače (roh okna)
+      await page.mouse.move(2, 2);
+      await page.waitForTimeout(300);
+      await settle(page);
+      expect(await layerOpacity(page, c), `${c.name}: zvýraznění po odjetí myší nezmizelo`).toBe(0);
+    });
+
+    test(`${c.name} – fokus z klávesnice`, async ({ page }) => {
+      await page.goto(c.path);
+      const target = page.locator(c.target).first();
+      const focusEl = c.focus ? target.locator(c.focus).first() : target;
+      const ringEl = c.ring?.within ? target.locator(c.ring.within).first() : target;
+      await page.keyboard.press('Shift'); // poslední interakce = klávesnice → :focus-visible
+      await focusEl.focus();
+      expect(await focusEl.evaluate((el) => el.matches(':focus-visible'))).toBe(true);
+      const ring = await ringEl.evaluate((el, pseudo) => {
+        const s = getComputedStyle(el, pseudo ?? null);
+        return { style: s.outlineStyle, width: parseFloat(s.outlineWidth) };
+      }, c.ring?.pseudo);
+      expect(ring.style, `${c.name}: fokus z klávesnice nemá viditelný obrys`).not.toBe('none');
+      expect(ring.width).toBeGreaterThan(0);
+    });
+  }
+
+  test('první Tab ukáže „Přeskočit na obsah“ a ten přesune fokus do obsahu', async ({ page }) => {
+    await page.goto('');
+    await page.keyboard.press('Tab');
+    const skip = page.locator('.skip-link');
+    await expect(skip).toBeFocused();
+    const top = await skip.evaluate((el) => el.getBoundingClientRect().top);
+    expect(top).toBeGreaterThanOrEqual(0);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('main#main')).toBeFocused();
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* 6. Jazyk                                                            */
+/* ------------------------------------------------------------------ */
+
+test.describe('přepnutí jazyka na místě', () => {
+  test('texty, lang, title a adresa bez navigace; pozice zůstane; volba přežije reload', async ({ page }, info) => {
+    const mobile = isMobile(info.project.name);
+    await page.goto('');
+    await page.waitForLoadState('load');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'cs');
+    await expect(page.locator('#hero-title')).toHaveText(CS_TAGLINE, { useInnerText: true });
+
+    await page.evaluate(() => {
+      (window as any).__sameDocument = true;
+      document.getElementById('prace')!.scrollIntoView({ behavior: 'instant' });
+    });
+    await page.waitForTimeout(300);
+    const before = await page.evaluate(() => ({
+      top: document.getElementById('prace')!.getBoundingClientRect().top,
+      history: history.length,
+    }));
+    await pressInPlace(page, '[data-lang-switch]', mobile);
+
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('#hero-title')).toHaveText(EN_TAGLINE, { useInnerText: true });
+    const after = await page.evaluate(() => ({
+      same: (window as any).__sameDocument === true,
+      path: location.pathname,
+      history: history.length,
+      title: document.title,
+      titleEn: document.documentElement.dataset.titleEn,
+      desc: document.querySelector('meta[name="description"]')!.getAttribute('content'),
+      descEn: document.documentElement.dataset.descEn,
+      switchLabel: document.querySelector('[data-lang-switch]')!.getAttribute('aria-label'),
+      checked: document.querySelector('[data-lang-switch]')!.getAttribute('aria-checked'),
+      menu: (document.querySelector('.menu-btn') as HTMLElement).innerText.trim(),
+      firstCard: (document.querySelector('#prace .project-card .title a:not([hidden])') as HTMLElement | null)?.closest('[data-l]')?.getAttribute('data-l'),
+    }));
+    expect(after.same, 'přepnutí načetlo novou stránku').toBe(true);
+    expect(after.path).toBe(`${BASE}en/`);
+    expect(after.history, 'adresa se má měnit přes replaceState').toBe(before.history);
+    expect(after.title).toBe(after.titleEn);
+    expect(after.desc).toBe(after.descEn);
+    expect(after.checked).toBe('true');
+    expect(after.switchLabel).toMatch(/Language/);
+    expect(after.menu).toBe('Menu');
+    await expect
+      .poll(async () => Math.abs((await page.evaluate(() => document.getElementById('prace')!.getBoundingClientRect().top)) - before.top), {
+        message: 'sekce Práce se při přepnutí posunula',
+        timeout: 2000,
+      })
+      .toBeLessThanOrEqual(2);
+    // viditelné texty karet jsou anglické
+    await expect(page.locator('#prace .project-card [data-l="en"]').first()).toBeVisible();
+    await expect(page.locator('#prace .project-card [data-l="cs"]').first()).toBeHidden();
+
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('#hero-title')).toHaveText(EN_TAGLINE, { useInnerText: true });
+    expect(new URL(page.url()).pathname).toBe(`${BASE}en/`);
+
+    // zpět do češtiny
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await pressInPlace(page, '[data-lang-switch]', mobile);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'cs');
+    expect(await page.evaluate(() => location.pathname)).toBe(BASE);
+  });
+
+  test('/en/ startuje anglicky, / česky (bez uložené volby)', async ({ page }) => {
+    await page.goto('en/');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('#hero-title')).toHaveText(EN_TAGLINE, { useInnerText: true });
+    await expect(page.locator('[data-lang-switch]')).toHaveAttribute('aria-checked', 'true');
+    await page.goto('');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'cs');
+    await expect(page.locator('#hero-title')).toHaveText(CS_TAGLINE, { useInnerText: true });
+  });
+
+  test('uložená volba má přednost před adresou', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('lang', 'en'));
+    await page.goto('');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('#hero-title')).toHaveText(EN_TAGLINE, { useInnerText: true });
+    expect(new URL(page.url()).pathname).toBe(`${BASE}en/`);
+    await expect(page.locator('[data-lang-switch]')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('[data-lang-switch]')).toHaveAttribute('href', BASE);
+  });
+
+  test('mezerník na přepínači přepne jazyk', async ({ page }) => {
+    await page.goto('');
+    await page.locator('[data-lang-switch]').focus();
+    await page.keyboard.press('Space');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* 7. Menu, video, klávesnice                                          */
+/* ------------------------------------------------------------------ */
+
+test.describe('menu', () => {
+  test('otevře se, Esc zavře a fokus se vrátí na tlačítko', async ({ page }) => {
+    await page.goto('');
+    await page.waitForLoadState('load');
+    await page.keyboard.press('Shift');
+    await page.locator('.menu-btn').focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.locator('dialog#menu');
+    await expect(dialog).toHaveAttribute('open', '');
+    await expect(page.locator('.menu-btn')).toHaveAttribute('aria-expanded', 'true');
+    // fokus je uvnitř menu
+    expect(await page.evaluate(() => !!document.activeElement?.closest('dialog#menu'))).toBe(true);
+    await expect(dialog.locator('.menu-link')).toHaveCount(6);
+    await page.keyboard.press('Escape');
+    await expect(dialog).not.toHaveAttribute('open', '');
+    await expect(page.locator('.menu-btn')).toBeFocused();
+    await expect(page.locator('.menu-btn')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('odkaz v menu zavře menu a dojede na sekci', async ({ page }, info) => {
+    const mobile = isMobile(info.project.name);
+    await page.goto('');
+    await page.waitForLoadState('load');
+    await pressInPlace(page, '.menu-btn', mobile);
+    const dialog = page.locator('dialog#menu');
+    await expect(dialog).toHaveAttribute('open', '');
+    await dialog.locator('.menu-link[href="#kontakt"]').click();
+    await expect(dialog).not.toHaveAttribute('open', '');
+    await expect
+      .poll(() => page.evaluate(() => document.getElementById('kontakt')!.getBoundingClientRect().top), { timeout: 5000 })
+      .toBeLessThan(200);
+  });
+
+  test('na detailu vedou odkazy menu na sekce úvodní stránky', async ({ page }) => {
+    await page.goto(DETAIL);
+    await expect(page.locator('dialog#menu .menu-link').first()).toHaveAttribute('href', `${BASE}#uvod`);
+  });
+});
+
+test.describe('video až po kliknutí', () => {
+  test('před kliknutím žádný iframe ani dotaz na YouTube, po kliknutí iframe na místě', async ({ page }) => {
+    const external: string[] = [];
+    page.on('request', (r) => {
+      if (/youtube|ytimg|vimeo/.test(r.url())) external.push(r.url());
+    });
+    await blockExternal(page);
+    await page.goto('');
+    await page.waitForLoadState('load');
+    await scrollThrough(page);
+    expect(external, 'YouTube se načetlo bez kliknutí').toEqual([]);
+    await expect(page.locator('#ukazka iframe')).toHaveCount(0);
+    const card = page.locator('#ukazka .reel-card');
+    const box = await card.boundingBox();
+    await page.locator('#ukazka .video-poster').click();
+    const frame = page.locator('#ukazka iframe');
+    await expect(frame).toHaveCount(1);
+    await expect(frame).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/.+autoplay=1/);
+    await expect(frame).toHaveAttribute('title', /.+/);
+    const box2 = await card.boundingBox();
+    expect(Math.round(box2!.height), 'karta videa změnila výšku').toBe(Math.round(box!.height));
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* 8. Detail projektu, výpis, odkazy                                   */
+/* ------------------------------------------------------------------ */
+
+test.describe('detail projektu', () => {
+  test('z karty na detail a zpět na #prace, jazyk na místě', async ({ page }, info) => {
+    const mobile = isMobile(info.project.name);
+    await page.goto('');
+    await page.locator('#prace .project-card .title a:visible').first().click();
+    await page.waitForURL(`**${BASE}projects/**`);
+    await expect(page.locator('h1:visible')).toHaveCount(1);
+    const back = page.locator('.back a:visible');
+    await expect(back).toHaveAttribute('href', `${BASE}#prace`);
+    const path = new URL(page.url()).pathname;
+
+    await page.evaluate(() => ((window as any).__sameDocument = true));
+    await pressInPlace(page, '[data-lang-switch]', mobile);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    expect(await page.evaluate(() => (window as any).__sameDocument)).toBe(true);
+    expect(await page.evaluate(() => location.pathname)).toBe(path.replace(BASE, `${BASE}en/`));
+    await expect(page.locator('.back a:visible')).toHaveAttribute('href', `${BASE}en/#prace`);
+    const enTitle = await page.locator('h1:visible').innerText();
+    expect(await page.title()).toContain(enTitle);
+
+    await page.locator('.back a:visible').click();
+    await page.waitForURL((u) => u.pathname + u.hash === `${BASE}en/#prace`);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect
+      .poll(() => page.evaluate(() => document.getElementById('prace')!.getBoundingClientRect().top), { timeout: 5000 })
+      .toBeLessThan(250);
+  });
+
+  test('další projekt vede na jiný detail', async ({ page }) => {
+    await page.goto(DETAIL);
+    const href = await page.locator('.next-card').getAttribute('href');
+    expect(href).toMatch(new RegExp(`^${BASE}projects/[^/]+/$`));
+    expect(href).not.toBe(`${BASE}${DETAIL}`);
+    await page.locator('.next-card').click();
+    await page.waitForURL(`**${href}`);
+    await expect(page.locator('h1:visible')).toHaveCount(1);
+  });
+
+  test('video na detailu se načte až po kliknutí', async ({ page }) => {
+    await blockExternal(page);
+    await page.goto(DETAIL);
+    await expect(page.locator('main iframe')).toHaveCount(0);
+    await page.locator('main .video-poster:visible').first().click();
+    await expect(page.locator('main iframe')).toHaveCount(1);
+  });
+});
+
+test.describe('výpis projektů', () => {
+  test('všechny projekty, počet odpovídá, karty vedou na detail', async ({ page }) => {
+    await page.goto('projects/');
+    const n = await page.locator('[data-project-list] > li').count();
+    expect(n).toBeGreaterThan(10);
+    await expect(page.locator('#projects-title .count')).toContainText(String(n));
+    const hrefs = await page.locator('[data-project-list] .title a:visible').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+    expect(hrefs).toHaveLength(n);
+    for (const h of hrefs) expect(h).toMatch(new RegExp(`^${BASE}projects/[^/]+/$`));
+  });
+});
+
+test.describe('odkazy', () => {
+  test.beforeEach(({}, info) => test.skip(isMobile(info.project.name), 'stačí jednou (desktop)'));
+
+  test('všechny interní odkazy vrací 200 a kotvy existují', async ({ page }) => {
+    test.setTimeout(180_000);
+    const seen = new Set<string>();
+    const queue = [BASE, `${BASE}en/`];
+    const broken: string[] = [];
+    const collect = () =>
+      page.evaluate(() => {
+        const out: string[] = [];
+        for (const el of document.querySelectorAll('a[href], [data-cs-href], [data-en-href], link[rel~="icon"], link[rel="alternate"], link[rel="canonical"], link[rel="preload"]')) {
+          for (const attr of ['href', 'data-cs-href', 'data-en-href']) {
+            const v = el.getAttribute(attr);
+            if (v && !v.startsWith('mailto:')) out.push(new URL(v, location.href).href);
+          }
+        }
+        for (const el of document.querySelectorAll('img[src]')) out.push(new URL(el.getAttribute('src')!, location.href).href);
+        for (const el of document.querySelectorAll('img[srcset]')) {
+          for (const part of el.getAttribute('srcset')!.split(',')) out.push(new URL(part.trim().split(/\s+/)[0], location.href).href);
+        }
+        return out;
+      });
+
+    while (queue.length) {
+      const path = queue.shift()!;
+      if (seen.has(path)) continue;
+      seen.add(path);
+      const res = await page.goto(path);
+      if (!res || res.status() !== 200) {
+        broken.push(`${path}: ${res?.status()}`);
+        continue;
+      }
+      for (const href of await collect()) {
+        const u = new URL(href);
+        const local = u.origin === new URL(page.url()).origin || u.href.startsWith(`https://micin360.github.io${BASE}`);
+        if (!local) continue;
+        const p = u.pathname;
+        if (u.hash && u.hash.length > 1) {
+          const key = `#${p}${u.hash}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            const html = await page.request.get(p).then((r) => (r.ok() ? r.text() : ''));
+            if (!html.includes(`id="${u.hash.slice(1)}"`)) broken.push(`${path} → ${p}${u.hash}: kotva nenalezena`);
+          }
+        }
+        if (/\.[a-z0-9]{2,5}$/i.test(p)) {
+          if (!seen.has(p)) {
+            seen.add(p);
+            const r = await page.request.get(p);
+            if (!r.ok()) broken.push(`${path} → ${p}: ${r.status()}`);
+          }
+        } else if (p.startsWith(BASE) && !seen.has(p)) {
+          queue.push(p);
+        }
+      }
+    }
+    expect(broken).toEqual([]);
+    expect(seen.size).toBeGreaterThan(40);
+  });
+});

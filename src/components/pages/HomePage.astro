@@ -1,0 +1,809 @@
+---
+/**
+ * Úvodní stránka. Sekce v pořadí (viz src/lib/nav.ts):
+ *   #uvod        celoobrazovkový zaoblený rám s 3D scénou (místo `hero`), jméno a titul
+ *   #profil      velký typografický odstavec (profil)
+ *   #ukazka      velká zaoblená karta s videem, při scrollu se zvětší
+ *   #prace       vybrané práce jako velké karty + odkaz na všechny projekty
+ *   #dovednosti  3D objekt (místo `feature`) + dovednosti a zkušenosti
+ *   #kontakt     velká výzva ke kontaktu s 3D objektem (místo `outro`) a běžícím pásem
+ * Všechny texty v obou jazycích (data-l / T), přepíná se na místě.
+ */
+import { getEntry, render, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ModelSlot from '../ModelSlot.astro';
+import ProjectCard from '../ProjectCard.astro';
+import VideoPoster from '../VideoPoster.astro';
+import Icon from '../Icon.astro';
+import T from '../T.astro';
+import type { Lang } from '../../i18n/ui';
+import { useTranslations } from '../../i18n/utils';
+import { LANGS, biAttrs, biPath, tt } from '../../i18n/bi';
+import { getProjectPairs, projectSlug } from '../../lib/projects';
+import { site } from '../../site.config';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+
+const pairs = await getProjectPairs();
+const bySlug = new Map(pairs.map((p) => [projectSlug(p.cs), p]));
+const featured = site.featured.flatMap((s) => bySlug.get(s) ?? []);
+const reelPair = bySlug.get(site.reel.project);
+
+type AboutData = CollectionEntry<'about'>['data'];
+const about = {} as Record<Lang, { d: AboutData; Content: Awaited<ReturnType<typeof render>>['Content']; t: ReturnType<typeof useTranslations> }>;
+for (const l of LANGS) {
+  const entry = await getEntry('about', l);
+  if (!entry) throw new Error(`Chybí src/content/about/${l}.md`);
+  const { Content } = await render(entry);
+  about[l] = { d: entry.data, Content, t: useTranslations(l) };
+}
+
+/** Rozdělí text na slova pro postupné odhalení (span.w s pořadím). */
+const words = (text: string) => text.split(/\s+/).filter(Boolean);
+---
+
+<BaseLayout page="home">
+  <!-- ============ 1. Úvod: 3D scéna v zaobleném rámu ============ -->
+  <section id="uvod" class="hero" aria-labelledby="hero-name">
+    <div class="hero-frame">
+      <ModelSlot slot="hero" lang={lang} label={tt('hero.sceneLabel')} />
+      <div class="hero-content">
+        <p class="hero-kicker label"><T k="hero.kicker" /></p>
+        <h1 class="hero-name" id="hero-name">
+          <span class="line"><span>Martin</span></span>
+          <span class="line"><span>Luskač</span></span>
+        </h1>
+        <p class="hero-title" id="hero-title"><T k="hero.title" /></p>
+      </div>
+      <a class="hero-scroll" href="#profil">
+        <span class="hero-scroll-dot" aria-hidden="true"></span>
+        <T k="hero.scroll" />
+      </a>
+    </div>
+  </section>
+
+  <!-- ============ 2. Profil: velký typografický odstavec ============ -->
+  <section id="profil" class="profile section" aria-labelledby="profile-label">
+    <div class="wrap profile-grid">
+      <h2 class="label" id="profile-label"><T k="profile.label" /></h2>
+      <div class="profile-body">
+        {
+          LANGS.map((l) => (
+            <p class="statement words" data-l={l}>
+              {words(about[l].d.lead).map((w, i) => (
+                <Fragment>
+                  <span class="w" style={`--i:${i}`}>
+                    {w}
+                  </span>{' '}
+                </Fragment>
+              ))}
+            </p>
+          ))
+        }
+        <div class="profile-foot" data-reveal>
+          {LANGS.map((l) => {
+            const Content = about[l].Content;
+            return (
+              <div class="prose muted" data-l={l}>
+                <Content />
+              </div>
+            );
+          })}
+          <a class="btn btn--ghost" href="#dovednosti">
+            <T k="profile.more" />
+            <Icon name="arrowForward" />
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. Ukázka: zaoblená karta s videem, při scrollu roste ============ -->
+  <section id="ukazka" class="reel" aria-labelledby="reel-title">
+    <div class="wrap">
+      <div class="reel-head">
+        <h2 class="label" id="reel-title"><T k="reel.label" /></h2>
+        <p class="muted reel-caption"><T k="reel.caption" /></p>
+      </div>
+      <div class="reel-card">
+        <VideoPoster
+          lang={lang}
+          url={site.reel.url}
+          poster={site.reel.poster}
+          posterAlt={reelPair ? { cs: reelPair.cs.data.thumbnailAlt, en: reelPair.en.data.thumbnailAlt } : tt('reel.title')}
+          title={tt('reel.frameTitle')}
+          vertical={false}
+        />
+      </div>
+      <p class="reel-note muted"><T k="reel.consent" /></p>
+    </div>
+  </section>
+
+  <!-- ============ 4. Vybrané práce ============ -->
+  <section id="prace" class="work section" aria-labelledby="work-title">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="label"><T k="work.label" /></p>
+          <h2 id="work-title" class="section-title" data-reveal><T k="work.title" /></h2>
+        </div>
+        <a class="btn btn--ghost" {...biAttrs(lang, { href: biPath('/projects/') })}>
+          <T k="work.all" />
+          <span class="count">{pairs.length}</span>
+        </a>
+      </div>
+      <ul class="work-grid" role="list">
+        {
+          featured.map((pair, i) => (
+            <li>
+              <ProjectCard pair={pair} lang={lang} index={i} />
+            </li>
+          ))
+        }
+      </ul>
+      <p class="work-all">
+        <a class="btn btn--primary btn--large" {...biAttrs(lang, { href: biPath('/projects/') })}>
+          <T k="work.all" />
+          <Icon name="arrowForward" />
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ 5. Dovednosti: 3D objekt + krátký text ============ -->
+  <section id="dovednosti" class="feature section" aria-labelledby="feature-title">
+    <div class="wrap feature-grid">
+      <div class="feature-stage">
+        <ModelSlot slot="feature" lang={lang} label={tt('feature.sceneLabel')} />
+      </div>
+      <div class="feature-text">
+        <p class="label"><T k="feature.label" /></p>
+        <h2 id="feature-title" class="section-title" data-reveal><T k="feature.title" /></h2>
+        <p class="feature-lead muted" data-reveal><T k="feature.text" /></p>
+        {
+          LANGS.map((l) => (
+            <div data-l={l} class="feature-lists">
+              <dl class="skills">
+                {about[l].d.skillGroups.map((g, i) => (
+                  <div class="skill" data-reveal style={`--reveal-i:${i % 3}`}>
+                    <dt>{g.name}</dt>
+                    <dd>{g.items}</dd>
+                  </div>
+                ))}
+              </dl>
+              <h3 class="label exp-title">{about[l].t('feature.experience')}</h3>
+              <ol class="exp" role="list">
+                {about[l].d.experience.map((x) => (
+                  <li data-reveal>
+                    <span class="exp-period">{x.period}</span>
+                    <span class="exp-role">{x.role}</span>
+                    {x.org && <span class="exp-org muted">{x.org}</span>}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. Kontakt: velká výzva ============ -->
+  <section id="kontakt" class="contact" aria-labelledby="contact-title">
+    <div class="wrap">
+      <div class="contact-card">
+        <div class="contact-stage">
+          <ModelSlot slot="outro" lang={lang} label={tt('contact.sceneLabel')} />
+        </div>
+        <div class="contact-content">
+          <p class="label"><T k="contact.label" /></p>
+          <h2 id="contact-title" class="contact-title" data-reveal><T k="contact.title" /></h2>
+          <div class="contact-actions">
+            <a class="btn btn--primary btn--large" href={`mailto:${site.email}`}>
+              <Icon name="mail" />
+              <T k="contact.cta" />
+            </a>
+            <a class="contact-mail" href={`mailto:${site.email}`}>{site.email}</a>
+          </div>
+        </div>
+        <div class="marquee" aria-hidden="true" data-probe-skip>
+          <div class="marquee-track">
+            {
+              Array.from({ length: 2 }).map(() => (
+                <span class="marquee-group">
+                  {Array.from({ length: 4 }).map(() => (
+                    <span class="marquee-item">
+                      <T k="contact.marquee" />
+                      <span class="marquee-star">✦</span>
+                    </span>
+                  ))}
+                </span>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  /* ---------- 1. úvod ---------- */
+  .hero {
+    height: 100svh;
+    min-height: 34rem;
+    max-height: 70rem;
+    padding: 0.75rem;
+  }
+
+  .hero-frame {
+    position: relative;
+    height: 100%;
+    border-radius: var(--radius-l);
+    overflow: hidden;
+    background: var(--color-surface);
+    isolation: isolate;
+  }
+
+  .hero-frame :global(.model-slot) {
+    position: absolute;
+    inset: 0;
+  }
+
+  .hero-content {
+    position: absolute;
+    z-index: 2;
+    left: clamp(1.25rem, 4vw, 3.5rem);
+    right: clamp(1.25rem, 4vw, 3.5rem);
+    bottom: clamp(5.5rem, 10vh, 7rem);
+    pointer-events: none;
+  }
+
+  .hero-kicker {
+    margin-bottom: 1rem;
+  }
+
+  .hero-name {
+    font-size: var(--fs-display);
+    font-weight: 600;
+    line-height: 0.88;
+    letter-spacing: -0.055em;
+    text-wrap: nowrap;
+  }
+
+  .hero-name .line {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.06em;
+  }
+
+  .hero-name .line > span {
+    display: inline-block;
+  }
+
+  /* nástup jména čistě v CSS (stejně s JS i bez něj; jen vzhled, ne rozvržení) */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-name .line > span {
+      animation: rise 1100ms var(--ease-out) both;
+    }
+
+    .hero-name .line:nth-child(2) > span {
+      animation-delay: 90ms;
+    }
+
+    .hero-title,
+    .hero-kicker,
+    .hero-scroll {
+      animation: fade 900ms 300ms var(--ease-out) both;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      clip-path: inset(100% 0 0 0);
+      opacity: 0;
+    }
+    to {
+      clip-path: inset(-10% 0 0 0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .hero-title {
+    margin-top: 1.25rem;
+    max-width: 22ch;
+    font-size: clamp(1.25rem, 2.4vw, 2rem);
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: var(--color-text);
+  }
+
+  .hero-scroll {
+    position: absolute;
+    z-index: 2;
+    right: clamp(1.25rem, 4vw, 3.5rem);
+    bottom: clamp(1.25rem, 4vw, 2.5rem);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: 3rem;
+    padding-inline: 1rem 1.25rem;
+    border-radius: var(--radius-full);
+    background: rgb(25 29 40 / 0.6);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    font-size: var(--fs-small);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .hero-scroll-dot {
+    position: relative;
+    width: 1.125rem;
+    height: 1.75rem;
+    border-radius: var(--radius-full);
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+
+  .hero-scroll-dot::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0.35rem;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-scroll-dot::after {
+      animation: wheel 1.8s var(--ease-in-out) infinite;
+    }
+  }
+
+  @keyframes wheel {
+    0% {
+      translate: 0 0;
+      opacity: 1;
+    }
+    70% {
+      translate: 0 0.6rem;
+      opacity: 0;
+    }
+    100% {
+      translate: 0 0;
+      opacity: 0;
+    }
+  }
+
+  @media (hover: hover) {
+    .hero-scroll:hover {
+      background: rgb(25 29 40 / 0.85);
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .hero-content {
+      bottom: 6.5rem;
+    }
+
+    .hero-scroll {
+      left: clamp(1.25rem, 4vw, 3.5rem);
+      right: auto;
+    }
+  }
+
+  /* ---------- 2. profil ---------- */
+  .profile-grid {
+    display: grid;
+    grid-template-columns: minmax(8rem, 1fr) 4fr;
+    gap: 1.5rem var(--gap);
+  }
+
+  .profile-grid > .label {
+    align-self: start;
+    padding-top: 0.9em;
+  }
+
+  @media (max-width: 52rem) {
+    .profile-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .statement {
+    font-size: var(--fs-statement);
+    font-weight: 450;
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .profile-foot {
+    display: grid;
+    grid-template-columns: minmax(0, 36rem) auto;
+    align-items: end;
+    justify-content: space-between;
+    gap: 2rem;
+    margin-top: clamp(2.5rem, 5vw, 4.5rem);
+  }
+
+  .profile-foot .prose {
+    display: grid;
+    gap: 1em;
+  }
+
+  @media (max-width: 52rem) {
+    .profile-foot {
+      grid-template-columns: 1fr;
+      justify-items: start;
+    }
+  }
+
+  /* ---------- 3. ukázka ---------- */
+  .reel {
+    padding-bottom: clamp(4rem, 10vw, 9rem);
+  }
+
+  .reel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .reel-caption {
+    max-width: 40ch;
+  }
+
+  .reel-card {
+    border-radius: var(--radius-l);
+    overflow: hidden;
+    transform-origin: 50% 0;
+  }
+
+  /* karta se při průjezdu viewportem zvětší (CSS scroll-driven animace –
+     bez JS, stejně při prvním vykreslení; jen transform, žádný posun rozvržení) */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .reel-card {
+        animation: reel-grow linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 45%;
+      }
+    }
+  }
+
+  @keyframes reel-grow {
+    from {
+      scale: 0.84;
+      border-radius: calc(var(--radius-l) * 2);
+    }
+    to {
+      scale: 1;
+      border-radius: var(--radius-l);
+    }
+  }
+
+  .reel-note {
+    margin-top: 0.875rem;
+    font-size: var(--fs-small);
+  }
+
+  /* ---------- 4. práce ---------- */
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1.5rem;
+    margin-bottom: clamp(2rem, 5vw, 4rem);
+  }
+
+  .section-title {
+    margin-top: 1rem;
+    max-width: 18ch;
+    font-size: var(--fs-h2);
+    letter-spacing: -0.045em;
+  }
+
+  .count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.75rem;
+    height: 1.75rem;
+    padding-inline: 0.4rem;
+    border-radius: var(--radius-full);
+    background: var(--color-surface-high);
+    font-size: var(--fs-label);
+  }
+
+  .work-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(2.5rem, 5vw, 4.5rem) var(--gap);
+  }
+
+  /* Rytmus: každá druhá karta níž (jen na širokém displeji) */
+  @media (min-width: 56rem) {
+    .work-grid > li:nth-child(even) {
+      margin-top: clamp(4rem, 10vw, 9rem);
+    }
+  }
+
+  @media (max-width: 56rem) {
+    .work-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .work-all {
+    display: flex;
+    justify-content: center;
+    margin-top: clamp(3rem, 6vw, 5rem);
+  }
+
+  /* ---------- 5. dovednosti ---------- */
+  .feature-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 5rem);
+    align-items: start;
+  }
+
+  @media (max-width: 56rem) {
+    .feature-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .feature-stage {
+    position: sticky;
+    top: calc(var(--header-h) + 1rem);
+    aspect-ratio: 1;
+    border-radius: var(--radius-l);
+    overflow: hidden;
+    background: var(--color-surface);
+  }
+
+  @media (max-width: 56rem) {
+    .feature-stage {
+      position: relative;
+      top: auto;
+      aspect-ratio: 4 / 3;
+    }
+  }
+
+  .feature-lead {
+    margin-top: 1.5rem;
+    max-width: 38ch;
+    font-size: clamp(1.125rem, 1.5vw, 1.375rem);
+    line-height: 1.45;
+  }
+
+  .skills {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    margin-top: clamp(2rem, 4vw, 3rem);
+    border-radius: var(--radius-m);
+    overflow: hidden;
+    background: var(--color-line);
+  }
+
+  @media (max-width: 36rem) {
+    .skills {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .skill {
+    padding: 1.25rem 1.375rem;
+    background: var(--color-bg);
+  }
+
+  .skill dt {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .skill dd {
+    margin-top: 0.375rem;
+    color: var(--color-text-2);
+    font-size: var(--fs-small);
+    line-height: 1.5;
+  }
+
+  .exp-title {
+    margin-top: clamp(2rem, 4vw, 3rem);
+    font-size: var(--fs-label);
+  }
+
+  .exp {
+    margin-top: 1rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .exp li {
+    display: grid;
+    grid-template-columns: 9rem 1fr;
+    gap: 0.25rem 1rem;
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .exp-period {
+    color: var(--color-text-2);
+    font-size: var(--fs-small);
+    font-variant-numeric: tabular-nums;
+    grid-row: span 2;
+    padding-top: 0.15em;
+  }
+
+  .exp-role {
+    font-weight: 600;
+  }
+
+  .exp-org {
+    font-size: var(--fs-small);
+  }
+
+  @media (max-width: 36rem) {
+    .exp li {
+      grid-template-columns: 1fr;
+    }
+
+    .exp-period {
+      grid-row: auto;
+    }
+  }
+
+  /* ---------- 6. kontakt ---------- */
+  .contact {
+    padding-bottom: 0.75rem;
+  }
+
+  .contact-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    min-height: clamp(36rem, 80svh, 52rem);
+    border-radius: var(--radius-l);
+    overflow: hidden;
+    background: var(--color-surface);
+    isolation: isolate;
+  }
+
+  .contact-stage {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  .contact-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.5rem;
+    padding: clamp(1.75rem, 5vw, 4.5rem);
+    padding-bottom: calc(clamp(1.75rem, 5vw, 4.5rem) + 4.5rem);
+    pointer-events: none;
+  }
+
+  .contact-content :is(a, button) {
+    pointer-events: auto;
+  }
+
+  .contact-title {
+    font-size: var(--fs-h1);
+    font-weight: 600;
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+    max-width: 12ch;
+  }
+
+  .contact-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+    margin-top: 1rem;
+  }
+
+  .contact-mail {
+    color: var(--color-text-2);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+    overflow-wrap: anywhere;
+  }
+
+  @media (hover: hover) {
+    .contact-mail:hover {
+      color: var(--color-text);
+    }
+  }
+
+  @media (max-width: 52rem) {
+    .contact-card {
+      grid-template-columns: 1fr;
+      align-content: end;
+    }
+
+    .contact-content {
+      justify-content: end;
+    }
+  }
+
+  .marquee {
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4.5rem;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    border-top: 1px solid var(--color-line);
+    background: rgb(25 29 40 / 0.45);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    pointer-events: none;
+  }
+
+  .marquee-track {
+    display: flex;
+    width: max-content;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .marquee-track {
+      animation: marquee 28s linear infinite;
+    }
+  }
+
+  @keyframes marquee {
+    to {
+      translate: -50% 0;
+    }
+  }
+
+  .marquee-group {
+    display: flex;
+  }
+
+  .marquee-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding-right: 1.5rem;
+    font-size: 1.5rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    text-transform: uppercase;
+  }
+
+  .marquee-star {
+    color: var(--color-accent);
+  }
+</style>

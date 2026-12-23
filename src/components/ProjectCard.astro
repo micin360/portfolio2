@@ -1,0 +1,187 @@
+---
+/**
+ * Velká zaoblená karta projektu: náhled, štítky, název. Celá karta je klikací
+ * (odkaz v názvu je roztažený přes kartu), fokus z klávesnice dostane odkaz.
+ * Nese obě jazykové verze (data-l).
+ */
+import type { Lang } from '../i18n/ui';
+import { localizePath, useTranslations, withBase } from '../i18n/utils';
+import { LANGS, biAttrs } from '../i18n/bi';
+import { projectSlug, type ProjectPair } from '../lib/projects';
+import Icon from './Icon.astro';
+
+interface Props {
+  pair: ProjectPair;
+  lang: Lang;
+  /** pořadí na stránce – první karty se načítají hned */
+  index?: number;
+  /** velikost: velká (úvodní stránka) nebo menší (výpis) */
+  size?: 'large' | 'small';
+}
+const { pair, lang, index = 99, size = 'large' } = Astro.props;
+const slug = projectSlug(pair[lang]);
+const shared = pair[lang].data;
+const img = withBase(shared.thumbnail);
+const imgSmall = shared.thumbnailSmall ? withBase(shared.thumbnailSmall) : null;
+const isSvg = img.endsWith('.svg');
+---
+
+<article class:list={['project-card', `project-card--${size}`]} data-reveal style={`--reveal-i:${index % 2}`}>
+  <div class="media">
+    <img
+      src={img}
+      srcset={imgSmall && !isSvg ? `${imgSmall} 800w, ${img} 1600w` : undefined}
+      sizes={size === 'large' ? '(min-width: 56rem) 50vw, 100vw' : '(min-width: 56rem) 33vw, (min-width: 36rem) 50vw, 100vw'}
+      width="1600"
+      height="1000"
+      loading={index < 2 ? 'eager' : 'lazy'}
+      decoding="async"
+      {...biAttrs(lang, { alt: { cs: pair.cs.data.thumbnailAlt, en: pair.en.data.thumbnailAlt } })}
+    />
+    <span class="go" aria-hidden="true"><Icon name="arrowForward" /></span>
+  </div>
+  {
+    LANGS.map((l) => {
+      const d = pair[l].data;
+      const t = useTranslations(l);
+      return (
+        <div class="body" data-l={l}>
+          <h3 class="title">
+            <a href={localizePath(l, `/projects/${slug}/`)}>{d.title}</a>
+          </h3>
+          <ul class="tags" aria-label={t('project.type')}>
+            {d.types.map((x) => (
+              <li class="tag tag--accent">{t(`type.${x}`)}</li>
+            ))}
+            {d.disciplines.map((x) => (
+              <li class="tag">{t(`discipline.${x}`)}</li>
+            ))}
+          </ul>
+        </div>
+      );
+    })
+  }
+</article>
+
+<style>
+  .project-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1.125rem;
+  }
+
+  .media {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--radius-l);
+    overflow: hidden;
+    background: var(--color-surface);
+    isolation: isolate;
+  }
+
+  .project-card--small .media {
+    border-radius: var(--radius-m);
+  }
+
+  .media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: scale var(--dur-l) var(--ease-out);
+  }
+
+  /* stavová vrstva přes náhled (hover myší, stisk) */
+  .project-card::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--radius-l);
+    background: var(--color-bg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-m) var(--ease-out);
+  }
+
+  .project-card--small::after {
+    border-radius: var(--radius-m);
+  }
+
+  .go {
+    position: absolute;
+    z-index: 2;
+    right: 1rem;
+    bottom: 1rem;
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 50%;
+    background: var(--color-text);
+    color: var(--color-bg);
+    scale: 0.6;
+    opacity: 0;
+    transition:
+      scale var(--dur-m) var(--ease-out),
+      opacity var(--dur-m) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .project-card:hover .media img {
+      scale: 1.04;
+    }
+
+    .project-card:hover::after {
+      opacity: 0.18;
+    }
+
+    .project-card:hover .go {
+      scale: 1;
+      opacity: 1;
+    }
+  }
+
+  .project-card:active::after {
+    opacity: 0.24;
+  }
+
+  .body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding-inline: 0.25rem;
+  }
+
+  .title {
+    font-size: var(--fs-h3);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+
+  .title a {
+    text-decoration: none;
+  }
+
+  /* celá karta je klikací */
+  .title a::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: var(--radius-l);
+  }
+
+  .title a:focus-visible {
+    outline: none;
+  }
+
+  .title a:focus-visible::before {
+    outline: var(--focus-ring);
+    outline-offset: 4px;
+  }
+</style>

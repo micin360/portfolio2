@@ -1,0 +1,347 @@
+---
+/**
+ * Minimalistická horní lišta: jméno (na úvod), přepínač jazyka, „Napište mi“
+ * a tlačítko Menu. Lišta i všechny její prvky mají pevné rozměry (žádný posun
+ * rozvržení, nezávisí na safe-area insetu).
+ *
+ * Menu: bez JS je tlačítko odkaz na navigaci v patičce, s JS otevře
+ * celoobrazovkové menu (<dialog> – Esc zavře, fokus zůstane uvnitř).
+ */
+import type { Lang } from '../i18n/ui';
+import { localizePath } from '../i18n/utils';
+import { biAttrs, biPath, tt } from '../i18n/bi';
+import { MENU } from '../lib/nav';
+import { site } from '../site.config';
+import T from './T.astro';
+import Icon from './Icon.astro';
+import LangSwitch from './LangSwitch.astro';
+
+interface Props {
+  lang: Lang;
+  altUrls: Record<Lang, string>;
+  /** na úvodní stránce vedou odkazy jen na kotvy */
+  home: boolean;
+}
+const { lang, altUrls, home } = Astro.props;
+const switchHrefs = { cs: altUrls.en, en: altUrls.cs };
+const sectionHref = (id: string) => (home ? { cs: `#${id}`, en: `#${id}` } : biPath('/', `#${id}`));
+---
+
+<header class="site-header">
+  <a class="brand" {...biAttrs(lang, { href: biPath('/'), 'aria-label': tt('nav.homeLink') })}>
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-name">{site.name}</span>
+  </a>
+
+  <div class="actions">
+    <LangSwitch lang={lang} hrefs={switchHrefs} />
+    <a class="btn btn--primary talk" href={`mailto:${site.email}`}><T k="nav.talk" /></a>
+    <a
+      class="btn menu-btn"
+      href="#paticka-nav"
+      aria-haspopup="dialog"
+      aria-controls="menu"
+      data-menu-open
+    >
+      <span class="menu-lines" aria-hidden="true"><span></span><span></span></span>
+      <T k="nav.menu" />
+    </a>
+  </div>
+</header>
+
+<dialog class="menu" id="menu" {...biAttrs(lang, { 'aria-label': tt('nav.label') })} data-lenis-prevent>
+  <div class="menu-inner">
+    <div class="menu-top">
+      <span class="label"><T k="nav.menu" /></span>
+      <button class="btn menu-close" type="button" data-menu-close>
+        <T k="nav.close" />
+      </button>
+    </div>
+    <nav {...biAttrs(lang, { 'aria-label': tt('nav.label') })}>
+      <ol class="menu-list" role="list">
+        {
+          MENU.map((s, i) => (
+            <li>
+              <a class="menu-link" {...biAttrs(lang, { href: sectionHref(s.id) })} data-menu-link>
+                <span class="menu-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                <T k={s.key} />
+              </a>
+            </li>
+          ))
+        }
+        <li>
+          <a class="menu-link" {...biAttrs(lang, { href: biPath('/projects/') })} data-menu-link>
+            <span class="menu-num" aria-hidden="true">{String(MENU.length + 1).padStart(2, '0')}</span>
+            <T k="nav.projects" />
+          </a>
+        </li>
+      </ol>
+    </nav>
+    <p class="menu-mail">
+      <a href={`mailto:${site.email}`}><Icon name="mail" />{site.email}</a>
+    </p>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#menu');
+  const openers = document.querySelectorAll<HTMLAnchorElement>('[data-menu-open]');
+  if (dialog && typeof dialog.showModal === 'function') {
+    let opener: HTMLElement | null = null;
+    const close = () => {
+      if (!dialog.open) return;
+      dialog.classList.remove('is-open');
+      dialog.close();
+    };
+    openers.forEach((el) =>
+      el.addEventListener('click', (e) => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        opener = el;
+        dialog.showModal();
+        requestAnimationFrame(() => dialog.classList.add('is-open'));
+        el.setAttribute('aria-expanded', 'true');
+      }),
+    );
+    dialog.addEventListener('close', () => {
+      dialog.classList.remove('is-open');
+      opener?.setAttribute('aria-expanded', 'false');
+    });
+    dialog.querySelector('[data-menu-close]')?.addEventListener('click', close);
+    // klik na pozadí mimo obsah
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) close();
+    });
+    // odkaz v menu: zavřít a nechat prohlížeč (a plynulý posun) dojet na kotvu
+    dialog.querySelectorAll('[data-menu-link]').forEach((a) => a.addEventListener('click', close));
+  }
+</script>
+
+<style>
+  .site-header {
+    position: fixed;
+    z-index: 50;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--header-h);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-inline: calc(var(--pad) + 0.5rem);
+    pointer-events: none;
+  }
+
+  .site-header > * {
+    pointer-events: auto;
+  }
+
+  .brand {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    height: 3rem;
+    padding-inline: 0.75rem 1.125rem;
+    border-radius: var(--radius-full);
+    background: rgb(33 40 55 / 0.82);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .brand-mark {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 30% 30%, #fff 0 12%, transparent 13%),
+      conic-gradient(from 210deg, var(--color-primary), var(--color-accent), var(--color-primary));
+    flex: none;
+  }
+
+  .brand::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--color-text);
+    opacity: 0;
+    transition: opacity var(--dur-s) linear;
+  }
+
+  @media (hover: hover) {
+    .brand:hover::before {
+      opacity: 0.1;
+    }
+  }
+
+  .brand:active::before {
+    opacity: 0.16;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .menu-btn {
+    --_bg: rgb(33 40 55 / 0.82);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    padding-inline: 1rem 1.25rem;
+  }
+
+  .menu-lines {
+    display: grid;
+    gap: 5px;
+    width: 1rem;
+  }
+
+  .menu-lines span {
+    display: block;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+
+  /* na úzkém displeji: jen jméno, jazyk a menu (e-mail je v menu i v patičce) */
+  @media (max-width: 40rem) {
+    .talk {
+      display: none;
+    }
+
+    .brand-name {
+      display: none;
+    }
+
+    .brand {
+      width: 3rem;
+      padding: 0;
+      justify-content: center;
+    }
+  }
+
+  /* ---------- menu ---------- */
+  .menu {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0.75rem;
+    border: 0;
+    background: transparent;
+    color: var(--color-text);
+    overscroll-behavior: contain;
+  }
+
+  .menu::backdrop {
+    background: rgb(25 29 40 / 0.6);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
+  .menu-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    min-height: 100%;
+    padding: clamp(1.25rem, 4vw, 3rem);
+    border-radius: var(--radius-l);
+    background: var(--color-surface);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    opacity: 0;
+    clip-path: inset(0 0 100% 0 round var(--radius-l));
+    transition:
+      opacity var(--dur-m) var(--ease-out),
+      clip-path var(--dur-l) var(--ease-out);
+  }
+
+  .menu.is-open .menu-inner {
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round var(--radius-l));
+  }
+
+  .menu-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .menu-list {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: auto;
+  }
+
+  .menu-link {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding-block: 0.25rem;
+    font-size: clamp(2.25rem, 7vw, 5.5rem);
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    text-decoration: none;
+  }
+
+  .menu-num {
+    font-size: var(--fs-label);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--color-accent-text);
+    translate: 0 -1.5em;
+  }
+
+  .menu-link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--color-primary);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--dur-m) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .menu-link:hover::after {
+      transform: scaleX(1);
+    }
+  }
+
+  .menu-link:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 4px;
+    border-radius: 0.25rem;
+  }
+
+  .menu-mail a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--color-text-2);
+    text-decoration: none;
+  }
+
+  @media (hover: hover) {
+    .menu-mail a:hover {
+      color: var(--color-text);
+      text-decoration: underline;
+    }
+  }
+</style>

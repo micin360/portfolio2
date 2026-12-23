@@ -1,0 +1,155 @@
+---
+/**
+ * Video z YouTube/Vimeo „až po kliknutí“: do té doby jen místní náhled
+ * (žádný dotaz na YouTube, žádné cookies). Bez JS je to odkaz na video.
+ * S JS se po kliknutí na místě vloží <iframe> s automatickým přehráním.
+ * Rozměry drží poměr stran (16:9, Shorts 9:16) – nic neposkočí.
+ */
+import type { Lang } from '../i18n/ui';
+import { withBase } from '../i18n/utils';
+import { biAttrs, type Bi } from '../i18n/bi';
+import { isVerticalVideo, toEmbedUrl } from '../lib/projects';
+import Icon from './Icon.astro';
+import T from './T.astro';
+
+interface Props {
+  lang: Lang;
+  url: string;
+  poster: string;
+  posterAlt: Bi;
+  /** title pro <iframe> */
+  title: Bi;
+  vertical?: boolean | null;
+  class?: string;
+}
+const { lang, url, poster, posterAlt, title, vertical = null, class: className } = Astro.props;
+const embed = toEmbedUrl(url);
+const tall = isVerticalVideo(url, vertical);
+const src = embed ? `${embed}${embed.includes('?') ? '&' : '?'}autoplay=1&rel=0` : null;
+---
+
+<div class:list={['video', { 'video--tall': tall }, className]}>
+  <a
+    class="video-poster"
+    href={url}
+    target="_blank"
+    rel="noopener"
+    data-video-src={src}
+    {...biAttrs(lang, { 'data-video-title': title })}
+  >
+    <img src={withBase(poster)} width="1600" height="1000" loading="lazy" decoding="async" {...biAttrs(lang, { alt: posterAlt })} />
+    <span class="play">
+      <Icon name="play" />
+      <span class="play-text"><T k="reel.play" /></span>
+    </span>
+  </a>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLAnchorElement>('[data-video-src]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      const src = a.dataset.videoSrc;
+      if (!src || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      const frame = document.createElement('iframe');
+      frame.src = src;
+      frame.title = a.dataset.videoTitle ?? '';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+      frame.allowFullscreen = true;
+      frame.referrerPolicy = 'strict-origin-when-cross-origin';
+      a.replaceWith(frame);
+      frame.focus();
+    });
+  });
+</script>
+
+<style>
+  .video {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    border-radius: inherit;
+    overflow: hidden;
+    background: var(--color-surface);
+  }
+
+  .video--tall {
+    aspect-ratio: 9 / 16;
+    max-height: 80svh;
+    margin-inline: auto;
+  }
+
+  .video :global(iframe),
+  .video-poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .video-poster {
+    display: block;
+    color: var(--color-text);
+  }
+
+  .video-poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: scale var(--dur-l) var(--ease-out);
+  }
+
+  .video-poster::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 40%, rgb(25 29 40 / 0.55));
+  }
+
+  .play {
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    height: 3.75rem;
+    padding-inline: 1.25rem 1.625rem;
+    border-radius: var(--radius-full);
+    background: var(--color-text);
+    color: var(--color-bg);
+    font-weight: 600;
+    white-space: nowrap;
+    transition: scale var(--dur-m) var(--ease-out);
+  }
+
+  .play .icon {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  @media (hover: hover) {
+    .video-poster:hover img {
+      scale: 1.03;
+    }
+
+    .video-poster:hover .play {
+      scale: 1.06;
+    }
+  }
+
+  .video-poster:active .play {
+    scale: 0.97;
+  }
+
+  .video-poster:focus-visible {
+    outline: none;
+  }
+
+  .video-poster:focus-visible .play {
+    outline: var(--focus-ring);
+    outline-offset: 4px;
+  }
+</style>

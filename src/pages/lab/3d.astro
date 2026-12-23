@@ -1,0 +1,245 @@
+---
+/**
+ * Zkušební stránka 3D vrstvy (/portfolio2/lab/3d/, neindexuje se): všechna tři místa
+ * velká pod sebou. Model se předá jen když soubor při buildu existuje – stejně jako na webu
+ * (src/components/ModelSlot.astro). Slouží testům (tests/three.spec.ts) a majiteli k posouzení.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { same } from '../../i18n/bi';
+import { withBase } from '../../i18n/utils';
+
+const slots = [
+  {
+    name: 'hero',
+    title: 'Hero – úvodní scéna',
+    note: 'Zaoblená tělesa (sklo, chrom, saténový kov, matný plast, svítivá modrá, jeden kus v akcentu). Kurzor nebo prst je odstrkuje, pak se vracejí. Vlevo dole zůstává klid pro jméno a titul jako na úvodní stránce.',
+  },
+  {
+    name: 'feature',
+    title: 'Feature – objekt u textu',
+    note: 'Skleněný uzel s proměnlivým průřezem a svítícím vláknem uvnitř. Natáčí se za kurzorem a s posunem stránky.',
+  },
+  {
+    name: 'outro',
+    title: 'Outro – u výzvy ke kontaktu',
+    note: 'Saténový oblázek a tři prstence jako gyroskop. Klidnější, víc světla a odlesku.',
+  },
+].map((slot) => {
+  const file = path.join(process.cwd(), 'public', 'models', `${slot.name}.glb`);
+  const modelUrl = fs.existsSync(file) ? withBase(`/models/${slot.name}.glb`) : undefined;
+  return { ...slot, modelUrl };
+});
+---
+
+<BaseLayout title={same('3D zkušebna')} noindex page="plain">
+  <div class="wrap lab">
+    <header class="lab-intro">
+      <p class="label">Zkušebna 3D</p>
+      <h1>Tři místa pro 3D</h1>
+      <p class="muted">
+        Zástupné objekty, dokud nebudou finální modely. Štítek v rohu ukazuje stav místa:
+        <code>placeholder</code> = zástupný objekt, <code>model</code> = načtený soubor z
+        <code>public/models/</code>. Návod k výměně je v <code>docs/3d-modely.md</code>.
+      </p>
+      <p class="muted">
+        Na počítači bez grafické karty (softwarové WebGL) zůstává statický obsah
+        (<code>unsupported</code>). Vynutit vykreslení jde adresou s <code>?3d=software</code>,
+        jen vybraná místa s <code>?slots=hero,outro</code>.
+      </p>
+    </header>
+
+    {
+      slots.map((slot) => (
+        <section class="lab-section" aria-labelledby={`lab-${slot.name}`}>
+          <div class="lab-head">
+            <h2 id={`lab-${slot.name}`}>{slot.title}</h2>
+            <p class="muted">{slot.note}</p>
+          </div>
+          <div class:list={['lab-frame', `lab-frame--${slot.name}`]}>
+            <div class="lab-slot" data-lab-slot={slot.name} data-model-url={slot.modelUrl}>
+              <div class="lab-fallback" aria-hidden="true" />
+            </div>
+            {slot.name === 'hero' && (
+              <div class="lab-overlay" aria-hidden="true">
+                <p class="label">Portfolio</p>
+                <p class="lab-name">
+                  <span>Martin</span>
+                  <span>Luskač</span>
+                </p>
+                <p class="lab-role">Designér &amp; marketingový specialista</p>
+              </div>
+            )}
+            <span class="lab-state" data-lab-state={slot.name} aria-hidden="true" />
+          </div>
+        </section>
+      ))
+    }
+  </div>
+</BaseLayout>
+
+<script>
+  import type { SlotHandle, SlotName } from '../../three/index';
+
+  type Lab = {
+    handles: Partial<Record<SlotName, SlotHandle | null>>;
+    mount(name: SlotName): Promise<SlotHandle | null>;
+  };
+
+  const containers = new Map<SlotName, HTMLElement>();
+  document.querySelectorAll<HTMLElement>('[data-lab-slot]').forEach((el) => {
+    containers.set(el.dataset.labSlot as SlotName, el);
+  });
+
+  // štítek se stavem v rohu (jen pro zkušebnu)
+  const showState = (el: HTMLElement): void => {
+    const badge = document.querySelector<HTMLElement>(`[data-lab-state="${el.dataset.labSlot}"]`);
+    if (badge) badge.textContent = el.dataset.slotState ?? '';
+  };
+  const observer = new MutationObserver((records) => records.forEach((r) => showState(r.target as HTMLElement)));
+  containers.forEach((el) => observer.observe(el, { attributes: true, attributeFilter: ['data-slot-state'] }));
+
+  const lab: Lab = {
+    handles: {},
+    async mount(name) {
+      const el = containers.get(name);
+      if (!el) return null;
+      const { mountSlot } = await import('../../three/index');
+      const handle = await mountSlot(el, { slot: name, modelUrl: el.dataset.modelUrl || undefined });
+      lab.handles[name] = handle;
+      return handle;
+    },
+  };
+  (window as unknown as { __lab3d: Lab }).__lab3d = lab;
+
+  // ?slots=hero,outro připojí jen vybraná místa (testy, porovnávání)
+  const only = new URLSearchParams(location.search).get('slots')?.split(',').filter(Boolean);
+  containers.forEach((_, name) => {
+    if (!only || only.includes(name)) void lab.mount(name);
+  });
+</script>
+
+<style>
+  .lab {
+    padding-top: calc(var(--header-h) + 3rem);
+    padding-bottom: 6rem;
+  }
+
+  .lab-intro {
+    max-width: 46rem;
+    margin-bottom: 3rem;
+  }
+
+  .lab-intro h1 {
+    margin: 0.75rem 0 1rem;
+    font-size: var(--fs-h2);
+  }
+
+  .muted {
+    color: var(--color-text-2);
+    line-height: 1.6;
+  }
+
+  code {
+    color: var(--color-text);
+  }
+
+  .lab-section {
+    margin-bottom: 5rem;
+  }
+
+  .lab-head {
+    max-width: 46rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .lab-head h2 {
+    margin-bottom: 0.5rem;
+    font-size: var(--fs-h3);
+  }
+
+  .lab-frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-l);
+    isolation: isolate;
+  }
+
+  /* hero: stejný rám jako na úvodní stránce */
+  .lab-frame--hero {
+    height: min(88vh, 60rem);
+    min-height: 30rem;
+    background: var(--color-surface);
+  }
+
+  .lab-frame--feature,
+  .lab-frame--outro {
+    height: min(78vh, 46rem);
+    min-height: 26rem;
+    border: 1px solid var(--color-line);
+  }
+
+  .lab-slot {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .lab-fallback {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(70% 60% at 60% 40%, rgb(0 154 255 / 0.14), transparent 70%),
+      var(--color-bg);
+  }
+
+  .lab-frame--hero .lab-fallback {
+    background:
+      radial-gradient(70% 60% at 60% 40%, rgb(0 154 255 / 0.14), transparent 70%),
+      var(--color-surface);
+  }
+
+  .lab-overlay {
+    position: absolute;
+    z-index: 2;
+    left: clamp(1.25rem, 4vw, 3.5rem);
+    right: clamp(1.25rem, 4vw, 3.5rem);
+    bottom: clamp(3.5rem, 8vh, 5.5rem);
+    pointer-events: none;
+  }
+
+  .lab-name {
+    display: flex;
+    flex-direction: column;
+    margin: 0.75rem 0;
+    font-size: var(--fs-display);
+    font-weight: 600;
+    line-height: 0.88;
+    letter-spacing: -0.055em;
+    text-wrap: nowrap;
+  }
+
+  .lab-role {
+    color: var(--color-text-2);
+    font-size: var(--fs-h3);
+  }
+
+  .lab-state {
+    position: absolute;
+    right: 1rem;
+    bottom: 0.875rem;
+    z-index: 3;
+    /* pevné rozměry: změna textu štítku nesmí posunout rozvržení (CLS) */
+    box-sizing: border-box;
+    width: 7.5rem;
+    height: 1.625rem;
+    overflow: hidden;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--radius-full);
+    background: rgb(25 29 40 / 0.8);
+    color: var(--color-text-2);
+    font: 0.75rem/1.125rem ui-monospace, SFMono-Regular, Menlo, monospace;
+    text-align: center;
+  }
+</style>

@@ -1,0 +1,357 @@
+/* ==========================================================================
+   Globální styly: písmo, reset, rozvržení, sdílené prvky (tlačítka, štítky,
+   karty, odhalení textu). Barvy a rozměry v tokens.css.
+   ========================================================================== */
+@import './tokens.css';
+
+/* Roboto Flex (Google Fonts, SIL Open Font License 1.1 – src/assets/fonts/OFL.txt),
+   proměnná váha, hostované lokálně a přednačtené v <head>. */
+@font-face {
+  font-family: 'Roboto Flex';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 1000;
+  src: url('../assets/fonts/roboto-flex-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
+    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113,
+    U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Roboto Flex';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 1000;
+  src: url('../assets/fonts/roboto-flex-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ---------- reset ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* kotvy i fokus z klávesnice skončí pod horní lištou */
+  scroll-padding-top: calc(var(--header-h) + 1rem);
+  background: var(--color-bg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Lenis (plynulé kolečko myši) si posun řídí sám – nativní plynulé posouvání
+   by se s ním sčítalo. Dotyk, klávesnice a kotvy zůstávají nativní. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+html.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: clip;
+}
+
+img,
+svg,
+video,
+canvas,
+iframe {
+  display: block;
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+a {
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+
+ul[role='list'],
+ol[role='list'] {
+  list-style: none;
+  padding: 0;
+}
+
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* ---------- jazyk ----------
+   Neaktivní jazyk je skrytý podle html[lang], který inline skript v <head>
+   nastaví ještě před vykreslením (viz src/i18n/bi.ts). */
+html[lang='cs'] [data-l='en'],
+html[lang='en'] [data-l='cs'] {
+  display: none !important;
+}
+
+/* ---------- pomocné ---------- */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.wrap {
+  width: 100%;
+  max-width: var(--max-w);
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+
+.section {
+  padding-block: clamp(4rem, 10vw, 9rem);
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-2);
+}
+
+.label::before {
+  content: '';
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: var(--color-accent);
+  flex: none;
+}
+
+.muted {
+  color: var(--color-text-2);
+}
+
+.icon {
+  width: 1.25em;
+  height: 1.25em;
+  fill: currentColor;
+  flex: none;
+}
+
+/* ---------- tlačítka ----------
+   Zaoblená „pilulka“; stavová vrstva přes ::before (hover jen u myši,
+   stisk u všech, fokus přes :focus-visible). */
+.btn {
+  --_bg: var(--color-surface-high);
+  --_fg: var(--color-text);
+  --_layer: var(--color-text);
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 3rem;
+  padding-inline: 1.375rem;
+  border-radius: var(--radius-full);
+  background: var(--_bg);
+  color: var(--_fg);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--_layer);
+  opacity: 0;
+  transition: opacity var(--dur-s) linear;
+}
+
+@media (hover: hover) {
+  .btn:hover::before {
+    opacity: 0.1;
+  }
+}
+
+.btn:active::before {
+  opacity: 0.16;
+}
+
+.btn:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.btn--primary {
+  --_bg: var(--color-primary);
+  --_fg: var(--color-on-primary);
+  --_layer: var(--color-on-primary);
+}
+
+.btn--ghost {
+  --_bg: transparent;
+  box-shadow: inset 0 0 0 1px var(--color-muted);
+}
+
+.btn--large {
+  height: 3.75rem;
+  padding-inline: 2rem;
+  font-size: 1.0625rem;
+}
+
+.btn--icon {
+  width: 3rem;
+  padding: 0;
+}
+
+/* ---------- štítky ---------- */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  list-style: none;
+  padding: 0;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 1.75rem;
+  padding-inline: 0.75rem;
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1px var(--color-muted);
+  color: var(--color-text-2);
+  font-size: var(--fs-label);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.tag--accent {
+  box-shadow: none;
+  background: var(--color-surface-high);
+  color: var(--color-text);
+}
+
+/* ---------- odhalení při vstupu do viewportu ----------
+   Skrývá se jen s třídou html.motion, kterou přidá src/scripts/motion.ts
+   (a hned označí, co už je vidět). Bez JS, s prefers-reduced-motion
+   nebo než skript doběhne, je všechno vidět. Jen opacity + clip-path:
+   rozměry ani poloha prvků se nemění (žádný posun rozvržení). */
+html.motion [data-reveal] {
+  transition:
+    opacity var(--dur-l) var(--ease-out),
+    clip-path var(--dur-l) var(--ease-out);
+  transition-delay: calc(var(--reveal-i, 0) * 70ms);
+}
+
+html.motion [data-reveal]:not(.is-in) {
+  opacity: 0;
+  clip-path: inset(0 0 100% 0);
+}
+
+/* po odhalení ořez daleko za okraji – nic (ani obrys fokusu) se neořízne */
+html.motion [data-reveal].is-in {
+  clip-path: inset(-4rem);
+}
+
+/* slova velkých odstavců: každé slovo vyjede zespodu (maska), ne posunem prvku */
+.words .w {
+  display: inline-block;
+}
+
+html.motion .words:not(.is-in) .w {
+  opacity: 0.12;
+}
+
+html.motion .words .w {
+  transition: opacity 600ms var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 18ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+}
