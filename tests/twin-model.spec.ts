@@ -461,7 +461,8 @@ test.describe('zkušební stránka /lab/twin/', () => {
     const sent: string[] = [];
     page.on('request', (r) => r.method() !== 'GET' && sent.push(r.url()));
     await page.locator('[data-lab-file]').setInputFiles(`${WORK}public/models/twin.glb`);
-    await expect(page.locator('[data-lab-note]')).toContainText('Všechny klouby a tvary jsou na místě', { timeout: 60_000 });
+    await expect(twin(page)).toHaveAttribute('data-twin-state', 'ready', { timeout: 60_000 });
+    await expect(page.locator('[data-lab-note]')).toContainText('Všechny klouby a tvary jsou na místě');
     await expect(page.locator('.twin-canvas')).toHaveCount(1);
     await live(page);
 

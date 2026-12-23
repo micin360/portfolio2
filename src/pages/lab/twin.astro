@@ -110,6 +110,7 @@ const knobs = [
       return;
     }
     setState('loading');
+    note.textContent = 'Načítá se…';
     try {
       const { mountTwin } = await import('../../three/twin/stage');
       const load = async () => {
