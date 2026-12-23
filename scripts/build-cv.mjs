@@ -27,7 +27,9 @@ const server = await serve(dist);
 const browser = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome' });
 let failed = false;
 try {
-  const page = await browser.newPage();
+  // šířka a výška tiskové plochy A4 (okraje 15 a 18 mm v _Cv.astro) – kolik místa ještě zbývá
+  const area = { width: Math.floor((174 / 25.4) * 96), height: Math.floor((267 / 25.4) * 96) };
+  const page = await browser.newPage({ viewport: area });
   for (const { path, file } of PAGES) {
     const res = await page.goto(server.url + path, { waitUntil: 'load' });
     if (!res?.ok()) throw new Error(`${path}: HTTP ${res?.status()}`);
@@ -37,10 +39,11 @@ try {
       return [...document.fonts].filter((f) => f.status === 'loaded').length;
     });
     if (!fonts) throw new Error(`${path}: písmo se nenačetlo`);
+    const used = await page.evaluate(() => document.querySelector('main')?.getBoundingClientRect().height ?? 0);
     const out = join(dist, 'cv', file);
     const pdf = await page.pdf({ path: out, format: 'A4', preferCSSPageSize: true, printBackground: true, tagged: true });
     const pages = pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length ?? 0;
-    console.log(`${file}: ${pages} str., ${Math.round(statSync(out).size / 1024)} kB`);
+    console.log(`${file}: ${pages} str., ${Math.round(statSync(out).size / 1024)} kB, výška ${Math.round((used / area.height) * 100)} % strany`);
     if (pages !== 1) {
       console.error(`build:cv – ${file} má ${pages} str. místo jedné; zkraťte text na ${path}`);
       failed = true;

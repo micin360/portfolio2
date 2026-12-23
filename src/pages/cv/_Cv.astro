@@ -30,30 +30,36 @@ const pdf = { cs: '/cv/martin-luskac-cv.pdf', en: '/cv/martin-luskac-cv-en.pdf' 
 
 const ui = useTranslations(lang);
 const about = (await getEntry('about', lang))!.data;
-const titles = new Map((await getProjects(lang)).map((p) => [projectSlug(p), p.data.title]));
+const slugs = new Set((await getProjects(lang)).map(projectSlug));
 
 /** Jen to, co na webu v této podobě není; zbytek se bere z obsahu webu. */
 const texts = {
   cs: {
+    role: '3D, motion a grafika pro značky a hry',
     region: 'Region',
-    // slug, co na práci je; název bere z projektu, třetí položka ho přepíše
+    // slug, název, co na práci je
     work: [
-      ['cosmetic-bottles', 'produktové rendery v Blenderu; modely, návrh etiket, materiály, světlo'],
-      ['custom-cloth-solver', 'animace v Blenderu; vlastní simulace v Geometry Nodes'],
-      ['button-device', 'Blender; modelování podle předlohy, materiály, světlo, kompozice', 'OP-1 – produktový render'],
-      ['metahuman-niagara-set-dressing', 'noční scéna v Unreal Engine; postava v MetaHuman, oheň a kouř v Niagara'],
+      ['cosmetic-bottles', 'Kosmetické lahvičky', 'produktové rendery v Blenderu; modely, návrh etiket, materiály, světlo'],
+      ['metahuman-marvelous-substance', 'Muž s kuší', 'postava z MetaHuman; oblečení v Marvelous Designeru, detaily v Blenderu, textury v Substance Painteru'],
+      ['cat', 'Kočka z paprsků', 'Blender, Geometry Nodes; paprsky z plochy uprostřed modelu se přizpůsobují jeho tvaru'],
+      ['custom-cloth-solver', 'Bota z bublin', 'animace v Blenderu; vlastní simulace v Geometry Nodes'],
+      ['button-device', 'OP-1 – produktový render', 'Blender; modelování podle předlohy, materiály, světlo, kompozice'],
+      ['metahuman-niagara-set-dressing', 'Muž s pochodní', 'noční scéna v Unreal Engine; postava v MetaHuman, oheň a kouř v Niagara'],
     ],
     education: { title: 'Vzdělání', text: 'Osmileté gymnázium s maturitou, 2007–2016' },
     languages: { title: 'Jazyky', text: 'Angličtina B2' },
     nav: { label: 'Možnosti', back: 'Portfolio', other: 'English', pdf: 'Stáhnout PDF' },
   },
   en: {
+    role: '3D, motion and graphics for brands and games',
     region: 'Region',
     work: [
-      ['cosmetic-bottles', 'product renders in Blender; models, label design, materials, lighting'],
-      ['custom-cloth-solver', 'animation in Blender; a custom simulation in Geometry Nodes'],
-      ['button-device', 'Blender; modelling from a reference, materials, lighting, composition', 'OP-1 – product render'],
-      ['metahuman-niagara-set-dressing', 'night scene in Unreal Engine; MetaHuman character, fire and smoke in Niagara'],
+      ['cosmetic-bottles', 'Cosmetic bottles', 'product renders in Blender; models, label design, materials, lighting'],
+      ['metahuman-marvelous-substance', 'Man with a crossbow', 'MetaHuman character; outfit in Marvelous Designer, details in Blender, textures in Substance Painter'],
+      ['cat', 'Cat made of rays', 'Blender, Geometry Nodes; rays cast from a plane inside the model adapt to its shape'],
+      ['custom-cloth-solver', 'Bubble shoe', 'animation in Blender; a custom simulation in Geometry Nodes'],
+      ['button-device', 'OP-1 – product render', 'Blender; modelling from a reference, materials, lighting, composition'],
+      ['metahuman-niagara-set-dressing', 'Man with a torch', 'night scene in Unreal Engine; MetaHuman character, fire and smoke in Niagara'],
     ],
     education: { title: 'Education', text: 'Eight-year grammar school completed with the maturita (school-leaving exam), 2007–2016' },
     languages: { title: 'Languages', text: 'English B2' },
@@ -61,9 +67,8 @@ const texts = {
   },
 } satisfies Record<Lang, unknown>;
 const t = texts[lang];
-const work = t.work.map(([slug, text, name]) => {
-  const title = name ?? titles.get(slug);
-  if (!title) throw new Error(`CV: projekt ${slug} neexistuje`);
+const work = t.work.map(([slug, title, text]) => {
+  if (!slugs.has(slug)) throw new Error(`CV: projekt ${slug} neexistuje`);
   return { href: absolute(`/projects/${slug}/`), title, text };
 });
 ---
@@ -74,7 +79,7 @@ const work = t.work.map(([slug, text, name]) => {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{`${site.name} – CV`}</title>
-    <meta name="description" content={`${site.name} – ${ui('hero.title')}`} />
+    <meta name="description" content={`${site.name} – ${t.role}`} />
     <meta name="robots" content="noindex" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" href={withBase('/favicon.ico')} sizes="16x16 32x32 48x48" />
@@ -89,7 +94,7 @@ const work = t.work.map(([slug, text, name]) => {
     <main class="sheet">
       <header>
         <h1>{site.name}</h1>
-        <p class="role">{ui('hero.title')}</p>
+        <p class="role">{t.role}</p>
         <p>
           E-mail: <a href={`mailto:${site.email}`}>{site.email}</a><br />
           Web: <a href={web}>{plain(web)}</a><br />
