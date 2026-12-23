@@ -35,7 +35,7 @@ function init() {
   if (!els.length || reduce.matches || !('IntersectionObserver' in window)) return;
 
   // nejdřív všechno přečíst, pak zapisovat (žádné střídání čtení/zápisu rozvržení)
-  const STEP_MS = toMs(getComputedStyle(root).getPropertyValue('--stagger')) || 60;
+  const STEP_MS = toMs(getComputedStyle(root).getPropertyValue('--stagger')) || 69;
   const vh = window.innerHeight;
   const visible = els.map((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().top < vh);
   const later: HTMLElement[] = [];

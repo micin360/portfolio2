@@ -78,20 +78,28 @@ stránkou se 4× zpomaleným CPU) a `tests/ui.spec.ts`.
 | `--motion-enter` | 500 ms (M3 long2) | **pohyb textu** při nabíhání, průhlednost velkých prvků |
 | `--motion-enter-lg` | 700 ms (M3 extra-long1) | **pohyb velkých prvků** (karty prací, panel menu), prolnutí 3D scény, zoom náhledu |
 | `--motion-hero` | 900 ms (M3 extra-long3) | nejdelší dráha: jméno v úvodu vyjíždí zpoza masky; dobíhání náhledu v kartě |
-| `--stagger` | 60 ms | odstup sousedních prvků; nejvýš 4 kroky (240 ms), úseky odstavce po sobě |
-| `--reveal-y` | 0,75–1,125 rem | dráha nabíhání textu (`data-reveal`) |
-| `--reveal-y-lg` | 1,25–2 rem | dráha nabíhání velkých prvků (`data-reveal="lg"`) a panelu menu |
+| `--stagger` | 69 ms | odstup sousedních prvků; nejvýš 4 kroky (276 ms), úseky odstavce po sobě |
+| `--reveal-y` | 0,8625–1,2938 rem (1,61vw) | dráha nabíhání textu (`data-reveal`) |
+| `--reveal-y-lg` | 1,4375–2,3 rem (2,99vw) | dráha nabíhání velkých prvků (`data-reveal="lg"`) a panelu menu |
+| `--reveal-scale` | 1,069 | náhled ve velké kartě se usadí z tohoto měřítka na 1 |
+| `--reel-scale-start` | 0,816 | karta videa na počítači: počáteční měřítko (→ 1 podle posunu) |
+| `--reel-scale-start-narrow` | 0,839 | karta videa na telefonu (pod 48 rem): počáteční měřítko → plná šířka |
+| `--marquee-speed` | 0,4025 | běžící pás: px posunu pásu na 1 px posunu stránky |
+
+Síla efektů (dráhy, měřítka, odstup, rychlost pásu) je od PR #6 o 15 % větší než v PR #5
+(přání majitele: „o 15 % výraznější“). Doby a křivky zůstaly: nejdelší dráha je 2,3 rem
+(asi 37 px) za 700 ms, tedy pořád pomalý, měkký pohyb.
 
 Nabíhání: text (`data-reveal`) = opacity `--motion-small` + transform `--motion-enter`
 po dráze `--reveal-y`. Velký prvek (`data-reveal="lg"`) = opacity `--motion-enter`
 + transform `--motion-enter-lg` po dráze `--reveal-y-lg`. Obojí s křivkou `--ease-standard`.
-Náhled ve velké kartě se navíc jemně „usadí“ (`transform: scale(1.06 → 1)`, `--motion-hero`,
+Náhled ve velké kartě se navíc jemně „usadí“ (`transform: scale(--reveal-scale → 1)`, 1,069 → 1, `--motion-hero`,
 uvnitř ořezu karty) – follow through: obrázek dobíhá o chvíli déle než karta.
 Spouští se s předstihem (6 % výšky pod spodním okrajem), `will-change` se nastaví zhruba
 půl obrazovky předem a zruší po doběhnutí.
 
 Efekty svázané s posunem (karta videa, běžící pás) nemají dobu: jejich stav určuje poloha
-stránky. Karta: `scale` 0,84 → 1 (telefon 0,86 → 1 na plnou šířku) s plynulým dojezdem.
+stránky. Karta: `scale` 0,816 → 1 (telefon 0,839 → 1 na plnou šířku; tokeny `--reel-scale-start*`) s plynulým dojezdem.
 
 ## Jak přidat animaci
 

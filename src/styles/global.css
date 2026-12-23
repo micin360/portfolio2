@@ -346,7 +346,7 @@ html.motion :is([data-reveal], .words).is-near {
   will-change: opacity, transform;
 }
 
-/* náhled ve velké kartě se při nabíhání jemně „usadí“ (1,06 → 1) – delší a pomalejší
+/* náhled ve velké kartě se při nabíhání jemně „usadí“ (--reveal-scale → 1) – delší a pomalejší
    než karta (follow through); jen transform obrázku uvnitř ořezu karty */
 html.motion [data-reveal='lg'] img[data-img] {
   transition:
@@ -357,7 +357,7 @@ html.motion [data-reveal='lg'] img[data-img] {
 }
 
 html.motion [data-reveal='lg']:not(.is-in) img {
-  transform: scale(1.06);
+  transform: scale(var(--reveal-scale));
 }
 
 /* velké odstavce: pár úseků (po větných členech) se po sobě rozsvítí, odstavec
