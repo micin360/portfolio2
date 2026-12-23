@@ -41,13 +41,14 @@ async function start() {
     e.preventDefault();
     const offset = -(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0);
     history.pushState(history.state, '', a.hash);
+    // fokus hned (bez posunu), jako u nativní kotvy; posun dojede plynule
+    if (!target.matches('a, button, input, [tabindex]')) target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
     lenis.scrollTo(target, {
       offset: id === 'main' || id === 'uvod' ? 0 : offset,
       duration: 1.2,
-      onComplete: () => {
-        if (!target.matches('a, button, input, [tabindex]')) target.setAttribute('tabindex', '-1');
-        target.focus({ preventScroll: true });
-      },
+      // i když je posun právě zastavený (zavírané menu)
+      force: true,
     });
   });
 }

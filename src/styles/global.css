@@ -63,10 +63,6 @@ html.lenis.lenis-smooth {
   scroll-behavior: auto !important;
 }
 
-html.lenis.lenis-stopped {
-  overflow: clip;
-}
-
 body {
   min-height: 100vh;
   display: flex;
