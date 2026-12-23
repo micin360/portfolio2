@@ -285,4 +285,62 @@ test.describe('3D vrstva – zkušební stránka', () => {
     expect(await swipe(box.x + box.width / 2, startY, 260)).toBeGreaterThan(80);
     expect(problems).toEqual([]);
   });
+
+  test('přehled výkonu jen s ?perf=1: čísla u místa, žádná kompilace v prvním snímku', async ({ page }) => {
+    const problems = watchConsole(page);
+    await page.goto('lab/3d/?3d=software&slots=hero&perf=1');
+    await waitForStates(page, 'placeholder', ['hero']);
+    const panel = page.locator('[data-perf-panel="hero"]');
+    await expect(panel).toBeVisible();
+    await expect(panel).toHaveAttribute('data-first-frame-ms', /^\d+$/, { timeout: 10_000 });
+    await expect(panel).toContainText('DPR');
+    await expect(panel).toContainText('start → 1. snímek');
+    // všechny shadery předem zkompilované (jinak první snímek blokuje hlavní vlákno)
+    await expect(panel).toHaveAttribute('data-first-frame-programs', '0');
+    // ostatní místa se nepřipojila, přehled mají jen připojená
+    await expect(page.locator('[data-perf-panel]')).toHaveCount(1);
+    expect(problems).toEqual([]);
+  });
+
+  test('bez ?perf=1 se přehled ani jeho modul nenačte', async ({ page }) => {
+    const problems = watchConsole(page);
+    const requests: string[] = [];
+    page.on('request', (r) => requests.push(r.url()));
+    await page.goto(LAB_HERO);
+    await waitForStates(page, 'placeholder', ['hero']);
+    await page.waitForTimeout(500);
+    await expect(page.locator('[data-perf-panel]')).toHaveCount(0);
+    expect(requests.filter((u) => /\/perf\.[\w-]+\.js/.test(u))).toEqual([]);
+    expect(problems).toEqual([]);
+  });
+
+  test('úroveň kvality podle vstupu: telefon = touch, počítač = desktop, ?quality= ji přepíše', async ({
+    page,
+    browserName,
+  }, testInfo) => {
+    test.skip(browserName !== 'chromium', 'emulace médií přes CDP je jen v Chromiu');
+    const problems = watchConsole(page);
+    const touch = !!testInfo.project.use.hasTouch;
+    if (touch) {
+      // jako skutečný telefon: hover: none, pointer: coarse
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setEmulatedMedia', {
+        features: [
+          { name: 'hover', value: 'none' },
+          { name: 'any-hover', value: 'none' },
+          { name: 'pointer', value: 'coarse' },
+          { name: 'any-pointer', value: 'coarse' },
+        ],
+      });
+    }
+    await page.goto(LAB_HERO);
+    await waitForStates(page, 'placeholder', ['hero']);
+    await expect(slot(page, 'hero')).toHaveAttribute('data-slot-quality', touch ? /^touch\b/ : /^desktop\b/);
+
+    const other = touch ? 'desktop' : 'touch';
+    await page.goto(`${LAB_HERO}&quality=${other}`);
+    await waitForStates(page, 'placeholder', ['hero']);
+    await expect(slot(page, 'hero')).toHaveAttribute('data-slot-quality', new RegExp(`^${other}\\b`));
+    expect(problems).toEqual([]);
+  });
 });

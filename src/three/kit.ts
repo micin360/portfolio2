@@ -4,7 +4,9 @@
  * Nic z toho nezávisí na konkrétní scéně.
  */
 import {
+  AddEquation,
   CanvasTexture,
+  CustomBlending,
   Color,
   DoubleSide,
   FrontSide,
@@ -13,6 +15,8 @@ import {
   MeshBasicMaterial,
   MeshPhysicalMaterial,
   Object3D,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
   PerspectiveCamera,
   PlaneGeometry,
   SRGBColorSpace,
@@ -31,10 +35,21 @@ export const PALETTE = {
 
 /* ------------------------------------------------------------------ kvalita */
 
+/**
+ * Úroveň kvality jednoho místa. Skládá se ze tří nezávislých zjištění:
+ *  - vstup: `desktop` (myš) nebo `touch` (dotyk bez myši – telefon, tablet),
+ *  - `low`: slabé zařízení (≤ 4 jádra, ≤ 3 GB paměti nebo úsporný režim dat),
+ *  - `software`: WebGL bez grafické karty (jen s `?3d=software`).
+ * Pro porovnání jde vstup vynutit adresou `?quality=touch` nebo `?quality=desktop`.
+ */
 export interface Quality {
+  /** Popis úrovně pro přehled a testy, např. „touch“, „desktop low“, „touch software“. */
+  readonly label: string;
   readonly tier: 'high' | 'low';
   /** Strop poměru pixelů. */
   readonly maxDpr: number;
+  /** Výchozí poměr pixelů (adaptivní řízení ho pak zvedá nebo snižuje). */
+  readonly startDpr: number;
   /** Pod tuhle hranici adaptivní řízení nejde. */
   readonly minDpr: number;
   /** 1 = plné dělení geometrie, menší číslo = hrubší. */
@@ -47,8 +62,33 @@ export interface Quality {
    * a kreslí se jen při pohybu kurzoru/prstu nebo posunu stránky.
    */
   readonly software: boolean;
+  /** MSAA hlavního snímku. */
+  readonly antialias: boolean;
+  /**
+   * Sklo: `full` = všechno sklo s transmisí (druhý průchod scénou), `reduced` = transmise jen
+   * u jednoho hlavního objektu (feature) v polovičním rozlišení, ostatní sklo je levné
+   * (odlesky prostředí + fresnel), `none` = všude levné sklo.
+   */
+  readonly transmission: 'full' | 'reduced' | 'none';
+  /** Rozlišení cíle transmise vůči snímku. */
+  readonly transmissionScale: number;
+  /** Počet těles v hero. */
+  readonly bodies: number;
   /** Nejkratší interval mezi snímky v ms (0 = podle displeje). */
   readonly frameInterval: number;
+  /** Interval při posunu stránky (0 = beze změny): scéna nekrade snímky posunu. */
+  readonly scrollInterval: number;
+  /** Po kolika snímcích adaptivní řízení rozhoduje o DPR. */
+  readonly adaptWindow: number;
+}
+
+function forcedInput(): 'touch' | 'desktop' | null {
+  try {
+    const q = new URLSearchParams(location.search).get('quality');
+    return q === 'touch' || q === 'desktop' ? q : null;
+  } catch {
+    return null;
+  }
 }
 
 export function detectQuality(software = false): Quality {
@@ -56,19 +96,83 @@ export function detectQuality(software = false): Quality {
     deviceMemory?: number;
     connection?: { saveData?: boolean };
   };
-  const coarse = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
+  const forced = forcedInput();
+  const coarse =
+    forced !== null
+      ? forced === 'touch'
+      : matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
   const cores = nav.hardwareConcurrency || 4;
   const memory = nav.deviceMemory ?? 8;
   const saveData = nav.connection?.saveData === true;
-  const low = software || cores <= 4 || memory <= 3 || saveData;
+  const low = cores <= 4 || memory <= 3 || saveData;
+
+  // základ podle vstupu
+  let q = coarse
+    ? {
+        // Telefon: displej má hustotu 3 a víc, rozdíl mezi DPR 1,25 a 2 je na malém
+        // canvasu skoro neviditelný, cena za pixel ale roste s druhou mocninou.
+        // Strop 60 snímků (i na 120Hz displeji) a 30 při posunu stránky.
+        maxDpr: 1.5,
+        startDpr: 1.25,
+        minDpr: 0.85,
+        detail: 0.8,
+        antialias: true,
+        transmission: 'reduced' as Quality['transmission'],
+        transmissionScale: 0.5,
+        bodies: 20,
+        frameInterval: 1000 / 60,
+        scrollInterval: 1000 / 30,
+        adaptWindow: 20,
+      }
+    : {
+        maxDpr: 2,
+        startDpr: 2,
+        minDpr: 1,
+        detail: 1,
+        antialias: true,
+        transmission: 'full' as Quality['transmission'],
+        transmissionScale: 1,
+        bodies: 26,
+        frameInterval: 0,
+        scrollInterval: 0,
+        adaptWindow: 45,
+      };
+  if (low) {
+    q = {
+      ...q,
+      maxDpr: Math.min(q.maxDpr, 1.25),
+      startDpr: Math.min(q.startDpr, 1),
+      minDpr: 0.75,
+      detail: 0.6,
+      transmission: coarse ? 'none' : 'reduced',
+      transmissionScale: 0.5,
+      bodies: 16,
+    };
+  }
+  if (software) {
+    q = {
+      ...q,
+      maxDpr: 1,
+      startDpr: 1,
+      minDpr: 0.5,
+      detail: 0.45,
+      antialias: false,
+      transmission: 'none',
+      bodies: 12,
+      frameInterval: 1000 / 30,
+      scrollInterval: 0,
+    };
+  }
+  const label = [coarse ? 'touch' : 'desktop', low ? 'low' : '', software ? 'software' : '']
+    .filter(Boolean)
+    .join(' ');
   return {
-    tier: low ? 'low' : 'high',
-    maxDpr: software ? 1 : low ? 1.25 : coarse ? 1.6 : 2,
-    minDpr: software ? 0.5 : low ? 0.75 : 1,
-    detail: software ? 0.45 : low ? 0.6 : 1,
+    ...q,
+    startDpr: Math.min(q.startDpr, q.maxDpr),
+    label,
+    tier: low || software ? 'low' : 'high',
     coarse,
     software,
-    frameInterval: software ? 1000 / 30 : 0,
   };
 }
 
@@ -88,25 +192,60 @@ export type MaterialKind = 'glass' | 'chrome' | 'satin' | 'matte' | 'glow' | 'ac
 
 /**
  * Materiálová knihovna. Všechny scény berou materiály odsud, ať drží jeden rukopis:
- * čisté sklo s transmisí, leštěný chrom, saténový šedomodrý kov, matný plast,
+ * čisté sklo (s transmisí, nebo levné fresnelové podle kvality), leštěný chrom, saténový šedomodrý kov, matný plast,
  * svítivá modrá a lakovaný akcent.
  */
-export function createMaterial(kind: MaterialKind, quality: Quality): MeshPhysicalMaterial {
+export interface MaterialOptions {
+  /** Sklo hlavního objektu: v úrovni `reduced` si transmisi ponechá. */
+  preferTransmission?: boolean;
+}
+
+/**
+ * Levné sklo bez transmise (žádný druhý průchod scénou): odlesky prostředí a lak v plné síle,
+ * tělo skla jen lehce tónuje pozadí a k okrajům (fresnel) houstne. Barva se skládá jako
+ * předem vynásobená průhlednost: pozadí × (1 − α) + tělo × α + odlesky.
+ */
+function createSurfaceGlass(): MeshPhysicalMaterial {
+  const m = new MeshPhysicalMaterial({
+    color: '#d6ebff',
+    metalness: 0,
+    roughness: 0.05,
+    clearcoat: 1,
+    clearcoatRoughness: 0.04,
+    specularIntensity: 1,
+    transparent: true,
+    opacity: 0.2,
+    depthWrite: false,
+    side: FrontSide,
+  });
+  m.onBeforeCompile = (shader) => {
+    const chunk = '#include <opaque_fragment>';
+    if (!shader.fragmentShader.includes(chunk)) return; // jiná verze three.js: obyčejné průhledné sklo
+    // předem vynásobená průhlednost – nastaví se jen spolu s upraveným shaderem
+    m.blending = CustomBlending;
+    m.blendEquation = AddEquation;
+    m.blendSrc = OneFactor;
+    m.blendDst = OneMinusSrcAlphaFactor;
+    m.blendSrcAlpha = OneFactor;
+    m.blendDstAlpha = OneMinusSrcAlphaFactor;
+    shader.fragmentShader = shader.fragmentShader.replace(
+      chunk,
+      `float glassFresnel = pow( 1.0 - saturate( dot( normal, geometryViewDir ) ), 3.0 );
+      float glassAlpha = mix( diffuseColor.a, 1.0, glassFresnel * 0.8 );
+      vec3 glassHighlights = max( outgoingLight - totalDiffuse, vec3( 0.0 ) );
+      gl_FragColor = vec4( totalDiffuse * glassAlpha + glassHighlights, glassAlpha );`,
+    );
+  };
+  m.customProgramCacheKey = () => 'surface-glass-1';
+  return m;
+}
+
+export function createMaterial(kind: MaterialKind, quality: Quality, options: MaterialOptions = {}): MeshPhysicalMaterial {
   switch (kind) {
     case 'glass': {
-      if (quality.software) {
-        // bez transmise (ušetří celý průchod scény navíc): průhledné sklo s lakem a odlesky
-        return new MeshPhysicalMaterial({
-          color: '#cfe6ff',
-          metalness: 0,
-          roughness: 0.05,
-          clearcoat: 1,
-          clearcoatRoughness: 0.04,
-          transparent: true,
-          opacity: 0.38,
-          depthWrite: false,
-        });
-      }
+      const transmission =
+        quality.transmission === 'full' || (quality.transmission === 'reduced' && options.preferTransmission === true);
+      if (!transmission) return createSurfaceGlass();
       const m = new MeshPhysicalMaterial({
         color: 0xffffff,
         metalness: 0,
@@ -119,9 +258,11 @@ export function createMaterial(kind: MaterialKind, quality: Quality): MeshPhysic
         specularIntensity: 1,
         iridescence: 0.18,
         iridescenceIOR: 1.3,
-        side: quality.tier === 'high' ? DoubleSide : FrontSide,
+        // zadní strana skla = další průchod do cíle transmise; jen v plné kvalitě
+        side: quality.transmission === 'full' && quality.tier === 'high' ? DoubleSide : FrontSide,
       });
-      setOptional(m, 'dispersion', 0.18);
+      // disperze vzorkuje cíl transmise třikrát; jen v plné kvalitě
+      if (quality.transmission === 'full') setOptional(m, 'dispersion', 0.18);
       return m;
     }
     case 'chrome':
