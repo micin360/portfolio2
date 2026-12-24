@@ -13,7 +13,7 @@
  */
 import { createSpline, type Area } from './spline';
 import { routePoints, type Layout, type Rect } from './spline-route';
-import { TWIN_LIVE, TWIN_RENDER } from '../lib/twin';
+import { TWIN_HEAD } from '../lib/twin';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -57,7 +57,7 @@ function measure(main: HTMLElement, soft: HTMLElement): { layout: Layout; areas:
   if (twin) {
     const b = rel(twin.getBoundingClientRect());
     const [w, h] = [b.right - b.left, b.bottom - b.top];
-    const heads = [TWIN_RENDER.head, ...(main.querySelector('[data-twin-model]') ? [TWIN_LIVE.head] : [])];
+    const heads = [TWIN_HEAD.render, ...(main.querySelector('[data-twin-model]') ? [TWIN_HEAD.live] : [])];
     solids.push(heads.map(([l, t, r, d]) => ({ left: b.left + w * l, top: b.top + h * t, right: b.left + w * r, bottom: b.top + h * d })));
   }
 

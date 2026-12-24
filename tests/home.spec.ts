@@ -12,7 +12,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { contrast } from '../scripts/contrast.mjs';
 import { emWidth } from '../src/lib/wide-font';
 import { HOME_WORKS } from '../src/lib/home';
-import { TWIN_RENDER } from '../src/lib/twin';
+import { TWIN_HEAD } from '../src/lib/twin';
 import { WORK_COLORS } from '../src/lib/work-colors';
 import { freeScroll } from './scroll';
 
@@ -398,7 +398,7 @@ for (const size of SIZES) {
             behind: front.filter((f) => !f).length,
             deco: [...document.querySelectorAll('[data-spline], [data-spline-end]')].map((e) => e.getAttribute('aria-hidden')),
           };
-        }, TWIN_RENDER.head);
+        }, TWIN_HEAD.render);
         expect(got.hits, 'křivka kříží text').toEqual([]);
         expect(got.wrong, 'barva neodpovídá ploše').toEqual([]);
         expect(got.colors, 'křivka mění barvu').toBeGreaterThan(5);
