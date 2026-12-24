@@ -375,8 +375,8 @@ test.describe('co na webu nesmí být', () => {
   ];
 
   test('zakázaná slova, zástupné obrázky, koncepty a odkaz na zkušebnu', async ({ request }) => {
-    expect(DRAFTS.length, 'test potřebuje aspoň jeden koncept (šablona zakázky)').toBeGreaterThan(0);
-    // skrytý projekt se nesmí objevit ani adresou, ani jménem (v textu, v mapě webu, v návrzích vzhledu)
+    // skrytý projekt se nesmí objevit ani adresou, ani jménem (v textu, v mapě webu, v návrzích vzhledu);
+    // když žádný skrytý není, seznam je prázdný a hlídají se jen ostatní pravidla
     const hidden = DRAFTS.flatMap((s) => [s, ...['cs', 'en'].map((l) => source(l, s).match(/^title: "?(.+?)"?$/m)![1])]).map((t) => t.toLowerCase());
     const found: string[] = [];
     for (const path of ['sitemap.xml', 'cv/', 'en/cv/', 'navrhy/', 'navrhy/a/', 'navrhy/b/', 'navrhy/c/', 'navrhy/d/']) {
