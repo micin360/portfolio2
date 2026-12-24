@@ -40,6 +40,8 @@ export interface HomeWork {
   middle?: boolean;
   /** obrázek má jednolité pozadí v barvě práce: text pod sebou nepotřebuje ztmavení */
   cutout?: boolean;
+  /** na telefonu vyplní celou kartu i obrázek, který není na výšku: vodorovná poloha výřezu v % (object-position) */
+  fillX?: number;
   /** velmi tmavý render se zesvětlí stejně jako v úvodu */
   brighten?: boolean;
 }
@@ -116,6 +118,7 @@ export const HOME_WORKS: HomeWork[] = [
     },
     img: { src: `${P}cat-1.webp`, w: 640, h: 640 },
     focus: [0.09, 0.09, 0.8, 0.87],
+    fillX: 17,
   },
   {
     slug: 'metahuman-niagara-set-dressing',

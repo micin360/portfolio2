@@ -82,6 +82,7 @@ const works = HOME_WORKS.map((w, i) => {
     cut: w.cut,
     lap: w.lap,
     fade: w.fade,
+    'fill-x': w.fillX === undefined ? undefined : `${w.fillX}%`,
   };
   return {
     ...w,
@@ -158,7 +159,7 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
       {
         works.map((w, i) => (
           <li
-            class:list={['work', 'work-color', `work--${w.layout}`, { 'work--phone': w.phone, 'work--tall': (w.phone ?? w.img).h > (w.phone ?? w.img).w, 'work--middle': w.middle, 'work--cutout': w.cutout, 'work--brighten': w.brighten }]}
+            class:list={['work', 'work-color', `work--${w.layout}`, { 'work--phone': w.phone, 'work--tall': w.fillX !== undefined || (w.phone ?? w.img).h > (w.phone ?? w.img).w, 'work--middle': w.middle, 'work--cutout': w.cutout, 'work--brighten': w.brighten }]}
             data-work={w.slug}
             data-stop
             style={w.style}
@@ -887,7 +888,7 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: clamp(0%, (var(--cx) - 0.4) * 500%, 100%) 50%;
+      object-position: var(--fill-x, clamp(0%, (var(--cx) - 0.4) * 500%, 100%)) 50%;
       clip-path: none;
     }
 
