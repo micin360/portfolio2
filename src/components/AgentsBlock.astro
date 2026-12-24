@@ -1,0 +1,68 @@
+---
+/**
+ * Krátký blok o řízení AI agentů s odkazem na /ezdraft/. Samostatná sekce bez vazby na okolí:
+ * texty jsou ve slovníku (`agents.*` v src/i18n/ui.ts), stačí ji vložit na jiné místo.
+ */
+import type { Lang } from '../i18n/ui';
+import { biAttrs, biPath } from '../i18n/bi';
+import Icon from './Icon.astro';
+import T from './T.astro';
+
+interface Props {
+  lang: Lang;
+  /** kotva sekce (src/lib/nav.ts) */
+  id?: string;
+}
+const { lang, id = 'agenti' } = Astro.props;
+---
+
+<section id={id} class="agents" aria-labelledby={`${id}-title`}>
+  <div class="wrap">
+    <div class="card">
+      <h2 id={`${id}-title`} data-reveal><T k="agents.title" /></h2>
+      <div class="text" data-reveal>
+        <p><T k="agents.text" /></p>
+        <p class="muted"><T k="agents.noAi" /></p>
+        <a class="btn btn--ghost" {...biAttrs(lang, { href: biPath('/ezdraft/') })}>
+          <T k="agents.link" />
+          <Icon name="arrowForward" />
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    align-items: start;
+    gap: 1.5rem clamp(2rem, 5vw, 5rem);
+    padding: clamp(1.5rem, 4vw, 3.5rem);
+    border-radius: var(--radius-l);
+    background: var(--color-surface);
+  }
+
+  @media (max-width: 52rem) {
+    .card {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  h2 {
+    font-size: clamp(1.75rem, 3.4vw, 3.25rem);
+    letter-spacing: -0.04em;
+  }
+
+  .text {
+    display: grid;
+    justify-items: start;
+    gap: 1rem;
+    font-size: clamp(1.0625rem, 1.3vw, 1.25rem);
+    line-height: 1.5;
+  }
+
+  .btn {
+    margin-top: 0.5rem;
+  }
+</style>

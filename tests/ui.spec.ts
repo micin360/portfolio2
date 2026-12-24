@@ -83,16 +83,18 @@ const CONTROLS: Control[] = [
   { name: 'odkaz na Lab', path: 'projects/', target: '[data-lab-link]', layer: { within: null, pseudo: '::before' } },
   { name: 'Technický postup', path: 'projects/pcg-foliage/', target: '.tech summary', layer: { within: null, pseudo: '::before' } },
   { name: 'tlačítko zkušebny dvojníka', path: 'lab/twin/', target: '[data-do="smile"]', layer: { within: null, pseudo: '::before' } },
+  { name: 'odkaz na EZDraft v úvodu', path: '', target: '#agenti .btn', layer: { within: null, pseudo: '::before' } },
+  { name: 'odkaz na GitHub (EZDraft)', path: 'ezdraft/', target: '[data-repo]', layer: { within: null, pseudo: '::before' } },
   { name: 'další projekt', path: 'projects/pcg-foliage/', target: '.next-card', layer: { within: null, pseudo: '::before' } },
 ];
 
 /** Sekce úvodní stránky v pořadí (stejně jako src/lib/nav.ts). */
-const SECTIONS = ['uvod', 'profil', 'ukazka', 'prace', 'dovednosti', 'kontakt'];
+const SECTIONS = ['uvod', 'profil', 'ukazka', 'prace', 'agenti', 'dovednosti', 'kontakt'];
 /** Místa pro 3D model na úvodní stránce (v pořadí) a sekce, ve kterých jsou. */
 const SLOTS = { feature: 'dovednosti', hero: 'kontakt' } as const;
 
 const DETAIL = 'projects/pcg-foliage/';
-const PAGES = ['', 'projects/', 'lab/', DETAIL];
+const PAGES = ['', 'projects/', 'lab/', 'ezdraft/', DETAIL];
 const LANGS = ['', 'en/'];
 
 /** Hlavní věta úvodu, jak ji dostanou čtečky (viditelná slova se střídají: tests/focus.spec.ts). */

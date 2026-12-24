@@ -9,9 +9,10 @@ export const SECTIONS = [
   { id: 'profil', key: 'nav.profile' },
   { id: 'ukazka', key: 'reel.label' },
   { id: 'prace', key: 'nav.work' },
+  { id: 'agenti', key: 'agents.title' },
   { id: 'dovednosti', key: 'nav.skills' },
   { id: 'kontakt', key: 'nav.contact' },
 ] as const satisfies readonly { id: string; key: UiKey }[];
 
-/** Položky menu (bez ukázky – ta je hned pod profilem). */
-export const MENU = SECTIONS.filter((s) => s.id !== 'ukazka');
+/** Položky menu (bez ukázky – ta je hned pod profilem – a krátkého bloku o AI agentech). */
+export const MENU = SECTIONS.filter((s) => s.id !== 'ukazka' && s.id !== 'agenti');

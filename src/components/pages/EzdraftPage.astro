@@ -1,0 +1,267 @@
+---
+/**
+ * EZDraft (/ezdraft/, /en/ezdraft/): co to je, co umí, kam míří a jak vzniká s AI agenty.
+ * Všechny texty jsou v src/content/ezdraft/{cs,en}.yml, schéma postupu kreslí TrackDiagram.astro.
+ */
+import { getEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../Icon.astro';
+import TrackDiagram from '../TrackDiagram.astro';
+import { LANGS } from '../../i18n/bi';
+
+const texts = await Promise.all(
+  LANGS.map(async (l) => {
+    const entry = await getEntry('ezdraft', l);
+    if (!entry) throw new Error(`Chybí src/content/ezdraft/${l}.yml`);
+    return { l, d: entry.data };
+  }),
+);
+const both = (key: 'title' | 'description') => ({
+  cs: texts.find((t) => t.l === 'cs')!.d[key],
+  en: texts.find((t) => t.l === 'en')!.d[key],
+});
+---
+
+<BaseLayout title={both('title')} description={both('description')}>
+  {
+    texts.map(({ l, d }) => (
+      <article data-l={l}>
+        <header class="wrap head">
+          <p class="tag tag--accent" data-status>{d.status}</p>
+          <h1>{d.title}</h1>
+          <p class="lead">{d.lead}</p>
+          <p class="intro">{d.intro}</p>
+        </header>
+
+        <div class="wrap">
+          {/* místo pro ukázku aplikace: pevný poměr stran, výměna obsahu nic neposune */}
+          <div class="demo" data-demo>
+            <p>{d.demo}</p>
+          </div>
+        </div>
+
+        <section class="wrap row" aria-labelledby={`why-${l}`}>
+          <h2 id={`why-${l}`}>{d.why.title}</h2>
+          <p class="text">{d.why.text}</p>
+        </section>
+
+        <section class="wrap row" aria-labelledby={`today-${l}`}>
+          <h2 id={`today-${l}`}>{d.today.title}</h2>
+          <div>
+            <ul class="list">
+              {d.today.items.map((x) => (
+                <li>{x}</li>
+              ))}
+            </ul>
+            <h3>{d.today.gamesTitle}</h3>
+            <p class="text">{d.today.games}</p>
+          </div>
+        </section>
+
+        <section class="wrap" aria-labelledby={`plan-${l}`} data-plan>
+          <div class="plan row">
+            <div>
+              <p class="tag">{d.plan.tag}</p>
+              <h2 id={`plan-${l}`}>{d.plan.title}</h2>
+            </div>
+            <div class="plan-text">
+              <p class="text">{d.plan.text}</p>
+              <ul class="list">
+                {d.plan.items.map((x) => (
+                  <li>{x}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="wrap" aria-labelledby={`process-${l}`}>
+          <h2 id={`process-${l}`}>{d.process.title}</h2>
+          <p class="text process-text">{d.process.text}</p>
+          <TrackDiagram steps={d.process.steps} back={d.process.back} />
+        </section>
+
+        <section class="wrap" aria-labelledby={`stops-${l}`}>
+          <h2 id={`stops-${l}`}>{d.stops.title}</h2>
+          <ul class="stops" role="list" data-stops>
+            {d.stops.items.map((x) => (
+              <li>
+                <h3>{x.name}</h3>
+                <p>{x.text}</p>
+                {x.link && (
+                  <a class="btn btn--ghost" href={x.link.url} rel="noopener">
+                    {x.link.label}
+                    <Icon name="openInNew" />
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section class="wrap row last" aria-labelledby={`repo-${l}`}>
+          <h2 id={`repo-${l}`}>{d.repo.title}</h2>
+          <div class="repo">
+            <p class="text">{d.repo.text}</p>
+            <a class="btn btn--primary" href={d.repo.url} rel="noopener" data-repo>
+              {d.repo.label}
+              <Icon name="openInNew" />
+            </a>
+          </div>
+        </section>
+      </article>
+    ))
+  }
+</BaseLayout>
+
+<style>
+  .head {
+    display: grid;
+    justify-items: start;
+    gap: 1.25rem;
+    padding-top: calc(var(--header-h) + clamp(3rem, 8vw, 7rem));
+    padding-bottom: clamp(2rem, 5vw, 4rem);
+  }
+
+  h1 {
+    font-size: var(--fs-h1);
+    font-weight: 600;
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+  }
+
+  .lead {
+    font-size: clamp(1.375rem, 2.4vw, 2.25rem);
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+
+  .intro {
+    max-width: 52ch;
+    color: var(--color-text-2);
+    font-size: clamp(1.125rem, 1.5vw, 1.375rem);
+    line-height: 1.5;
+  }
+
+  .demo {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 9;
+    padding: 1rem;
+    border: 2px dashed var(--color-muted);
+    border-radius: var(--radius-l);
+    background: var(--color-surface);
+    color: var(--color-text-2);
+    font-size: clamp(1rem, 1.6vw, 1.375rem);
+    text-align: center;
+  }
+
+  section {
+    padding-top: clamp(3.5rem, 8vw, 7rem);
+  }
+
+  .last {
+    padding-bottom: clamp(4rem, 10vw, 9rem);
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    align-items: start;
+    gap: 1.25rem clamp(2rem, 5vw, 5rem);
+  }
+
+  @media (max-width: 52rem) {
+    .row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  h2 {
+    font-size: clamp(1.75rem, 3.4vw, 3.25rem);
+    letter-spacing: -0.04em;
+  }
+
+  h3 {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+  }
+
+  .text,
+  .list {
+    max-width: 62ch;
+    font-size: clamp(1.0625rem, 1.2vw, 1.25rem);
+    line-height: 1.6;
+  }
+
+  .list {
+    display: grid;
+    gap: 0.5rem;
+    padding-left: 1.25em;
+  }
+
+  .list li::marker {
+    color: var(--color-accent-text);
+  }
+
+  .list + h3 {
+    margin: 2rem 0 0.5rem;
+  }
+
+  .plan {
+    padding: clamp(1.5rem, 4vw, 3.5rem);
+    border: 2px dashed var(--color-muted);
+    border-radius: var(--radius-l);
+  }
+
+  .plan .tag {
+    margin-bottom: 1rem;
+  }
+
+  .plan-text {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .process-text {
+    margin: 1.25rem 0 clamp(2rem, 4vw, 3rem);
+  }
+
+  .stops {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap);
+    margin-top: clamp(1.5rem, 3vw, 2.5rem);
+  }
+
+  @media (max-width: 52rem) {
+    .stops {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .stops li {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 0.75rem;
+    padding: clamp(1.25rem, 2.5vw, 2rem);
+    border-radius: var(--radius-m);
+    background: var(--color-surface);
+  }
+
+  .stops p {
+    max-width: 56ch;
+    line-height: 1.55;
+  }
+
+  .stops .btn {
+    margin-top: auto;
+  }
+
+  .repo {
+    display: grid;
+    justify-items: start;
+    gap: 1.25rem;
+  }
+</style>

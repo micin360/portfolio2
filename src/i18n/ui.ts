@@ -20,6 +20,7 @@ const cs = {
   'nav.work': 'Práce',
   'nav.projects': 'Všechny projekty',
   'nav.lab': 'Lab',
+  'nav.ezdraft': 'EZDraft',
   'nav.skills': 'Dovednosti',
   'nav.contact': 'Kontakt',
   'nav.skip': 'Přeskočit na obsah',
@@ -56,6 +57,12 @@ const cs = {
   'work.all': 'Všechny projekty',
   'work.open': 'Otevřít projekt',
 
+  'agents.title': 'Řídím i provoz AI agentů',
+  'agents.text':
+    'Navrhuju si vlastní nástroje a AI agenti je programují. Já určuju směr, zkouším výsledek a zastavím ho, když nesedí. Tak vzniká EZDraft, editor scénářů pro film a hry.',
+  'agents.noAi': 'Všechny 3D práce na tomhle webu jsou bez AI.',
+  'agents.link': 'Jak vzniká EZDraft',
+
   'feature.label': 'Dovednosti',
   'feature.title': 'Co pro vás udělám',
   'feature.text': 'U každé oblasti je práce, na které to uvidíte.',
@@ -83,7 +90,7 @@ const cs = {
   'footer.social': 'Sítě',
   'footer.nav': 'Stránky',
   'footer.top': 'Nahoru',
-  'footer.made': 'Postaveno s Astro a three.js.',
+  'footer.made': 'Web navrhuju a řídím já, programují ho AI agenti.',
   'footer.source': 'Zdrojový kód',
   'footer.newTab': '(otevře se v nové kartě)',
 
@@ -96,7 +103,7 @@ const cs = {
   'group.brands': 'Značky a reklama',
   'group.games': 'Hry a real-time',
   'projects.labTitle': 'Cvičení, techniky a nástroje',
-  'projects.labText': 'Menší věci, na kterých zkouším nové postupy, a nástroje, které jsem naprogramoval.',
+  'projects.labText': 'Menší věci, na kterých zkouším nové postupy, a vlastní nástroje.',
   'projects.labLink': 'Otevřít Lab',
 
   'lab.title': 'Lab',
@@ -156,6 +163,7 @@ const en: Record<UiKey, string> = {
   'nav.work': 'Work',
   'nav.projects': 'All projects',
   'nav.lab': 'Lab',
+  'nav.ezdraft': 'EZDraft',
   'nav.skills': 'Skills',
   'nav.contact': 'Contact',
   'nav.skip': 'Skip to content',
@@ -192,6 +200,12 @@ const en: Record<UiKey, string> = {
   'work.all': 'All projects',
   'work.open': 'Open project',
 
+  'agents.title': 'I direct AI agents, too',
+  'agents.text':
+    'I design my own tools and AI agents program them. I set the direction, test the result and stop it when something is off. That is how EZDraft, a script editor for film and games, is being made.',
+  'agents.noAi': 'All the 3D work on this website is made without AI.',
+  'agents.link': 'How EZDraft is made',
+
   'feature.label': 'Skills',
   'feature.title': 'What I can do for you',
   'feature.text': 'Each area comes with work that shows it.',
@@ -219,7 +233,7 @@ const en: Record<UiKey, string> = {
   'footer.social': 'Elsewhere',
   'footer.nav': 'Pages',
   'footer.top': 'Back to top',
-  'footer.made': 'Built with Astro and three.js.',
+  'footer.made': 'I design and direct this website, AI agents program it.',
   'footer.source': 'Source code',
   'footer.newTab': '(opens in a new tab)',
 
@@ -232,7 +246,7 @@ const en: Record<UiKey, string> = {
   'group.brands': 'Brands and advertising',
   'group.games': 'Games and real-time',
   'projects.labTitle': 'Exercises, techniques and tools',
-  'projects.labText': 'Smaller pieces where I try out new techniques, and tools I have programmed.',
+  'projects.labText': 'Smaller pieces where I try out new techniques, and my own tools.',
   'projects.labLink': 'Open the Lab',
 
   'lab.title': 'Lab',

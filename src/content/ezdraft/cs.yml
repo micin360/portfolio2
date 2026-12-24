@@ -1,0 +1,71 @@
+# Texty stránky /ezdraft/ (stejné klíče jako en.yml). Jen to, co majitel potvrdil.
+# Netvrdit: že je EZDraft vydaný nebo ho někdo používá, že je open source, že takové funkce jinde
+# nejsou. Neuvádět počty commitů a PR, názvy soukromých projektů ani citace majitele.
+title: "EZDraft"
+description: "EZDraft je editor scénářů pro film a hry. Je ve vývoji a zatím nevydaný. Programují ho AI agenti, směr určuje a výsledek zkouší Martin Luskač."
+status: "Ve vývoji, zatím nevydaný"
+lead: "Editor scénářů pro film a hry."
+intro: "Kód nepíšu ani nečtu, programují ho AI agenti. Já určuju směr, zkouším, jestli aplikace funguje, a rozhoduju, co dál."
+demo: "Ukázka aplikace se připravuje"
+why:
+  title: "Proč vzniká"
+  text: "Chtěl jsem volnou alternativu k programům na psaní scénářů. Ty, které jsem našel, nevypadají a nereagují, jak bych chtěl, a funkce, které potřebuju, nemá žádný z nich pohromadě."
+today:
+  title: "Co umí dnes"
+  items:
+    - "Psaní scénáře se stránkováním"
+    - "Beat Board"
+    - "Bible postav a míst"
+    - "Rozpis scén"
+    - "Rešerše s citacemi"
+    - "Revize a zamčené strany"
+    - "Import a export: PDF, Final Draft, Fountain, Word, prostý text"
+    - "Společná práce více lidí"
+  gamesTitle: "Pro hry"
+  games: "Záhlaví scén GAMEPLAY a CINEMATIC a šablona struktury videohry."
+plan:
+  title: "Kam míří"
+  tag: "Plán, zatím není hotové"
+  text: "Nástroje na větvené příběhy už existují. Některé jsou ale placené a u jiných mi nesedí ovládání. Chci mít větvení přímo vedle scénáře, v jednom programu."
+  items:
+    - "Scénáře pro hry, kde se příběh větví podle hráče"
+    - "Příběhy pro Dungeons & Dragons, které jsou můj koníček"
+    - "Skládání příběhu z propojených uzlů přímo vedle scénáře"
+process:
+  title: "Jak řídím provoz"
+  text: "Každá změna jede po stejné trati. Když něco nesedí, vrací se odbočkou zpátky k agentům."
+  back: "Nesedí? Zpět k agentům"
+  # pět zastávek; odbočka vede ze čtvrté zpět na druhou (src/components/TrackDiagram.astro)
+  steps:
+    - name: "Zadání"
+      text: "Určím směr a co znamená hotovo."
+    - name: "Práce agentů"
+      text: "AI agenti napíšou kód."
+    - name: "Kontrola"
+      text: "Změnu prověří automatické testy."
+    - name: "Zkouška"
+      text: "Vyzkouším, jestli aplikace funguje. Když něco nesedí, vrací se změna k agentům."
+    - name: "Sloučení"
+      text: "Co sedí, stane se součástí aplikace."
+stops:
+  title: "Kdy jsem zastavil provoz"
+  items:
+    - name: "Ukládání"
+      text: "Na novém počítači aplikace neuložila žádný soubor. Narazil jsem na to, když jsem ji sám zkoušel. Agenti dohledali příčinu a opravili ji."
+      link:
+        label: "Záznam chyby na GitHubu"
+        url: https://github.com/micin360/EZDraft/issues/295
+    - name: "Zbytečná práce"
+      text: "Agenti plánovali převody mezi verzemi, i když aplikace ještě nevyšla. Práci jsem zastavil a odložil na dobu po vydání."
+    - name: "Dvojí kontrola"
+      text: "Všiml jsem si, že se celá sada testů pouští dvakrát. Teď běží jednou."
+      link:
+        label: "Změna na GitHubu"
+        url: https://github.com/micin360/EZDraft/pull/437
+    - name: "Soukromý nástroj pro hru"
+      text: "Výpočty, backend i hledání chyb v něm dělá AI. Výsledky porovnává s ověřeným programem. Testy prošly, ale rozhodl jsem, že hotové to je, až v něm půjde projít celý postup od začátku do konce."
+repo:
+  title: "Zdrojový kód"
+  text: "Vývoj EZDraftu jde sledovat ve veřejném repozitáři."
+  label: "EZDraft na GitHubu"
+  url: https://github.com/micin360/EZDraft

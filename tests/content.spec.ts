@@ -5,6 +5,7 @@
  *   - nikde zakázaná slova, starý titul ani zástupné obrázky
  *   - koncepty (draft: true) se nesestaví ani neodkazují, /lab/3d/ se neodkazuje
  *   - úvod drží text dole pod tváří, výzva v kontaktu je v klidové zóně 3D scény, etiketa lahvičky je v kartě celá
+ *   - blok o AI agentech, stránka EZDraft a mapa webu jsou v tests/ezdraft.spec.ts
  *   - tlačítko CV jen se site.cv === true
  */
 import { test, expect, type Page } from '@playwright/test';
@@ -38,7 +39,7 @@ const HOME = [
   'button-device',
   'metahuman-likeness',
 ];
-const TEXT_CARDS = ['blender-unreal-tool', 'ezdraft', 'ezexile', 'ezmidistem'];
+const TEXT_CARDS = ['blender-unreal-tool', 'ezdraft', 'ezmidistem'];
 
 const files = readdirSync(`${PROJECTS}/cs`).map((f) => f.replace(/\.md$/, ''));
 const source = (lang: string, slug: string) => readFileSync(`${PROJECTS}/${lang}/${slug}.md`, 'utf8');
@@ -51,6 +52,7 @@ const PATHS = ['', 'en/'].flatMap((l) => [
   l,
   `${l}projects/`,
   `${l}lab/`,
+  `${l}ezdraft/`,
   ...PUBLISHED.map((s) => `${l}projects/${s}/`),
 ]);
 
@@ -374,7 +376,15 @@ test.describe('co na webu nesmí být', () => {
 
   test('zakázaná slova, zástupné obrázky, koncepty a odkaz na zkušebnu', async ({ request }) => {
     expect(DRAFTS.length, 'test potřebuje aspoň jeden koncept (šablona zakázky)').toBeGreaterThan(0);
+    // skrytý projekt se nesmí objevit ani adresou, ani jménem (v textu, v mapě webu, v návrzích vzhledu)
+    const hidden = DRAFTS.flatMap((s) => [s, ...['cs', 'en'].map((l) => source(l, s).match(/^title: "?(.+?)"?$/m)![1])]).map((t) => t.toLowerCase());
     const found: string[] = [];
+    for (const path of ['sitemap.xml', 'cv/', 'en/cv/', 'navrhy/', 'navrhy/a/', 'navrhy/b/', 'navrhy/c/', 'navrhy/d/']) {
+      const res = await request.get(path);
+      expect(res.status(), path).toBe(200);
+      const text = (await res.text()).toLowerCase();
+      for (const t of hidden) if (text.includes(t)) found.push(`${path}: skrytý projekt ${t}`);
+    }
     for (const path of PATHS) {
       const res = await request.get(path);
       expect(res.status(), path).toBe(200);
@@ -383,7 +393,7 @@ test.describe('co na webu nesmí být', () => {
       if (/images\/projects\/[^"' ]+\.svg/.test(html)) found.push(`${path}: SVG místo obrázku projektu`);
       if (html.includes('/lab/3d/')) found.push(`${path}: odkaz na /lab/3d/`);
       if (html.includes('/lab/twin/')) found.push(`${path}: odkaz na /lab/twin/`);
-      for (const d of DRAFTS) if (html.includes(d)) found.push(`${path}: koncept ${d}`);
+      for (const t of hidden) if (html.toLowerCase().includes(t)) found.push(`${path}: skrytý projekt ${t}`);
     }
     expect(found).toEqual([]);
   });

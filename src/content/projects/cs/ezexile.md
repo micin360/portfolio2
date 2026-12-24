@@ -1,4 +1,5 @@
 ---
+draft: true
 title: "EZExile"
 description: "Plánovač buildů pro hru Path of Exile 2."
 did:

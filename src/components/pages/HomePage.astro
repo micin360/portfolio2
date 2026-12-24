@@ -5,12 +5,14 @@
  *   #profil      velký typografický odstavec (profil) a příběh
  *   #ukazka      velká zaoblená karta s videem, při scrollu se zvětší
  *   #prace       vybrané práce jako velké karty + odkaz na všechny projekty
+ *   #agenti      krátký blok o řízení AI agentů (AgentsBlock.astro) s odkazem na /ezdraft/
  *   #dovednosti  3D objekt (místo `feature`) + dovednosti a zkušenosti
  *   #kontakt     spolupráce (úvazek, místo, nástup) a velká výzva ke kontaktu s 3D scénou (místo `hero`) a běžícím pásem
  * Všechny texty v obou jazycích (data-l / T), přepíná se na místě.
  */
 import { getEntry, render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import AgentsBlock from '../AgentsBlock.astro';
 import CvLink from '../CvLink.astro';
 import FocusLoop from '../FocusLoop.astro';
 import ModelSlot from '../ModelSlot.astro';
@@ -195,6 +197,9 @@ const chunks = (text: string, max = 7) => {
       </p>
     </div>
   </section>
+
+  <!-- ============ Řízení AI agentů ============ -->
+  <AgentsBlock lang={lang} />
 
   <!-- ============ 5. Dovednosti: 3D objekt + krátký text ============ -->
   <section id="dovednosti" class="feature section" aria-labelledby="feature-title">
