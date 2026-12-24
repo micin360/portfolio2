@@ -6,6 +6,7 @@ did:
   - "Line generator in Geometry Nodes"
   - "Four variations"
 how: "I cut the word into two halves and joined them with lines. A switch decides whether the lines run randomly or from letter to letter. The gallery shows the other variations."
+missingStep: "The word cut into halves goes here"
 order: 8
 group: brands
 types: [blender]

@@ -7,6 +7,7 @@ did:
   - "Wind and rain"
   - "Colour grading"
 how: "I do not place the vegetation by hand, it follows rules. Rocks keep their space clear and mushrooms grow only near certain plants. Wind moves the leaves and branches, and it rains in some of the shots. I finished the colours in DaVinci Resolve."
+missingStep: "The terrain without vegetation goes here"
 order: 1
 group: games
 types: [unreal]

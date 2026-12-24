@@ -4,7 +4,7 @@
  *   - případové studie (co jsem dělal, jak, technický postup v <details>, vlastní projekt)
  *   - nikde zakázaná slova, starý titul ani zástupné obrázky
  *   - koncepty (draft: true) se nesestaví ani neodkazují, /lab/3d/ se neodkazuje
- *   - vzhled úvodní stránky je v tests/home.spec.ts
+ *   - vzhled úvodní stránky je v tests/home.spec.ts, ostatních v tests/pages.spec.ts
  *   - blok o AI agentech, stránka EZDraft a mapa webu jsou v tests/ezdraft.spec.ts
  *   - tlačítko CV jen se site.cv === true
  */
@@ -119,8 +119,8 @@ test.describe('výběr prací', () => {
     await expect(current).toHaveCount(1);
     expect(new URL(page.url()).hash).toBe('');
     // karty odkryté přepnutím se po dojetí opravdu ukážou
-    await page.locator('#hry .project-card').first().scrollIntoViewIfNeeded();
-    await expect(page.locator('#hry .project-card').first()).toHaveCSS('opacity', '1');
+    await page.locator('#hry .work-frame').first().scrollIntoViewIfNeeded();
+    await expect(page.locator('#hry .work-frame').first()).toHaveCSS('opacity', '1');
   });
 
   test.describe('bez JavaScriptu', () => {
@@ -179,7 +179,7 @@ test.describe('texty úvodní stránky', () => {
           els.map((e) => {
             const link = [...e.querySelectorAll<HTMLAnchorElement>('.title a')].find((a) => a.getClientRects().length)!;
             const tags = [...e.querySelectorAll<HTMLElement>('.tag')].filter((t) => t.getClientRects().length);
-            return [link.getAttribute('href')!, { title: link.innerText, tags: tags.map((t) => t.innerText) }] as const;
+            return [link.getAttribute('href')!, { title: link.innerText.trim().replace(/\s+/g, ' '), tags: tags.map((t) => t.innerText) }] as const;
           }),
         ),
       );

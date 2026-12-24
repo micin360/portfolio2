@@ -13,5 +13,4 @@ tools: ["Blender"]
 thumbnail: /images/projects/anorganic-1.webp
 thumbnailSmall: /images/projects/anorganic-1-thumb.webp
 thumbnailAlt: "Abstraktní kompozice: tmavý prstenec, fialové kruhy, duhová koule a svislý průsvitný hranol"
-portrait: true
 ---

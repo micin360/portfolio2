@@ -180,10 +180,6 @@ html[lang='en'] [data-l='cs'] {
   padding-inline: var(--pad);
 }
 
-.section {
-  padding-block: clamp(4rem, 10vw, 9rem);
-}
-
 .label {
   display: inline-flex;
   align-items: center;
@@ -227,6 +223,8 @@ html[lang='en'] [data-l='cs'] {
   font-weight: 900;
   line-height: 0.95;
   letter-spacing: -0.02em;
+  /* šířky znaků bez zaokrouhlení na celé body, aby odpovídaly tabulce */
+  text-rendering: geometricPrecision;
   text-wrap: nowrap;
   white-space: nowrap;
 }
@@ -244,10 +242,40 @@ html[lang='en'] [data-l='cs'] {
     --em: var(--em1);
   }
 
-  .big .ln,
+  .big--fit .ln,
+  .big--one .ln,
   .big--one .row {
     display: inline;
   }
+}
+
+/* Nadpis podle šířky svého sloupce: obal je kontejner bez okrajů. */
+.big-box {
+  --side: 0px;
+  container-type: inline-size;
+}
+
+/* ---------- celé stránky ----------
+   Obsah od kraje ke kraji pod pevnou hlavičkou; cqw = šířka obsahu bez posuvníku. */
+.full-page {
+  container-type: inline-size;
+  padding-top: var(--header-h);
+}
+
+/* ---------- barva práce ----------
+   Plocha v barvách práce (--bg, --ink ze src/lib/work-colors.ts). Tlačítka, štítky, linky
+   i obrys fokusu uvnitř se řídí jimi. Text vždy přímo na --bg (kontrast hlídá check:contrast). */
+.work-color {
+  --color-bg: var(--bg);
+  --color-text: var(--ink);
+  --color-text-2: var(--ink);
+  --color-surface: var(--bg);
+  --color-surface-high: var(--bg);
+  --color-muted: color-mix(in srgb, var(--ink) 60%, var(--bg));
+  --color-line: color-mix(in srgb, var(--ink) 30%, var(--bg));
+  --focus-ring: 3px solid var(--ink);
+  background: var(--bg);
+  color: var(--ink);
 }
 
 /* ---------- tlačítka ----------
@@ -353,6 +381,15 @@ html[lang='en'] [data-l='cs'] {
   box-shadow: none;
   background: var(--color-surface-high);
   color: var(--color-text);
+}
+
+.work-color .tag {
+  color: inherit;
+}
+
+.work-color .tag--accent {
+  background: var(--ink);
+  color: var(--bg);
 }
 
 /* ---------- odhalení při vstupu do viewportu ----------

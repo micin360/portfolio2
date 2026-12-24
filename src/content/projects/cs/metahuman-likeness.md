@@ -7,6 +7,7 @@ did:
   - "Postava v MetaHuman"
   - "Napojení vlasů"
 how: "Naskenoval jsem se v RealityScan a sken vyčistil v Blenderu. V editoru MetaHuman jsem z něj vytvořil postavu a přidal vlastní napojení vlasů. Výsledek je render, ne fotografie."
+missingStep: "Sem přijde sken před vyčištěním"
 order: 4
 group: games
 types: [unreal]

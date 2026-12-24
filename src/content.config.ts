@@ -39,6 +39,8 @@ const projects = defineCollection({
     did: list(z.string()),
     /** „Jak“ – 2–4 srozumitelné věty. Technické detaily patří do těla souboru („Technický postup“). */
     how: optText,
+    /** Mezikrok, který ještě chybí: na detailu se ukáže jako označené zástupné místo („Sem přijde …“). */
+    missingStep: optText,
     /** Upřesnění, které musí být vidět (neoficiální koncept, bez spojení se značkou…). */
     note: optText,
     /** Pořadí v Labu (menší = dřív). Pořadí hlavních prací je v `src/site.config.ts` → `work`. */
@@ -54,15 +56,13 @@ const projects = defineCollection({
     /** Disciplína (Procedurální, Simulace, Postavy…) – 1–2 na projekt, nepovinné. */
     disciplines: list(z.enum(projectDisciplines)),
     tools: list(z.string()),
-    /** Hlavní obrázek; bez něj se projekt zobrazí jako textová karta. */
+    /** Hlavní obrázek; bez něj se projekt zobrazí jako řádek s textem. Práce z úvodu mají obrázek ze src/lib/home.ts. */
     thumbnail: optPath,
     /** Menší verze náhledu pro karty (volitelné, jinak se použije `thumbnail`). */
     thumbnailSmall: optPath,
     thumbnailAlt: optText,
-    /** Výřez v kartě 16 : 10 (CSS object-position, např. "50% 66%"). */
+    /** Výřez v kartě 4 : 3 (CSS object-position, např. "50% 66%"). */
     thumbnailPosition: optText,
-    /** Obrázek na výšku: na detailu se ukáže celý, bez ořezu. */
-    portrait: z.boolean().nullish().transform((v) => v ?? false),
     /** Galerie; s popisky (`caption`) se ukáže jako očíslovaný postup s obrázky bez ořezu. */
     gallery: list(z.object({ src: z.string(), thumb: optPath, alt: optText, caption: optText })),
     model: optPath,

@@ -10,6 +10,7 @@
  *      obrázky, plánování 3D míst a ?3d=off
  *   8. detail projektu a návrat, výpis projektů, interní odkazy
  * Vzhled úvodní stránky (barvy prací, výřezy, nadpisy, šířky) je v tests/home.spec.ts,
+ * vnitřních stránek v tests/pages.spec.ts,
  * 3D scény mají vlastní testy v tests/three.spec.ts.
  *
  * Nový ovladač = nový řádek v CONTROLS níže. Nová sekce = src/lib/nav.ts + SECTIONS níže.
@@ -1267,7 +1268,7 @@ test.describe('detail projektu', () => {
     expect(await page.evaluate(() => (window as any).__sameDocument)).toBe(true);
     expect(await page.evaluate(() => location.pathname)).toBe(path.replace(BASE, `${BASE}en/`));
     await expect(page.locator('.back a:visible')).toHaveAttribute('href', `${BASE}en/#prace`);
-    const enTitle = await page.locator('h1:visible').innerText();
+    const enTitle = (await page.locator('h1:visible').innerText()).trim().replace(/\s+/g, ' ');
     expect(await page.title()).toContain(enTitle);
 
     await page.locator('.back a:visible').click();

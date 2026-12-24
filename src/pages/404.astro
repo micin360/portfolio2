@@ -1,7 +1,8 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { localizePath, useTranslations } from '../i18n/utils';
-import { tt } from '../i18n/bi';
+import { same, tt } from '../i18n/bi';
+import BigText from '../components/BigText.astro';
 
 // GitHub Pages servíruje jeden 404.html pro celý web – texty v obou jazycích
 const cs = useTranslations('cs');
@@ -9,49 +10,60 @@ const en = useTranslations('en');
 ---
 
 <BaseLayout title={tt('notFound.title')} noindex urls={{ cs: localizePath('cs', '/'), en: localizePath('en', '/') }}>
-  <section class="wrap nf">
-    <p class="code" aria-hidden="true">404</p>
-    <h1>{cs('notFound.title')}</h1>
-    <p class="muted">{cs('notFound.text')}</p>
-    <p><a class="btn btn--primary" href={localizePath('cs', '/')}>{cs('notFound.home')}</a></p>
-    <div lang="en" class="en">
-      <h2>{en('notFound.title')}</h2>
-      <p class="muted">{en('notFound.text')}</p>
-      <p><a class="btn btn--ghost" href={localizePath('en', '/')}>{en('notFound.home')}</a></p>
-    </div>
-  </section>
+  <div class="full-page nf">
+    <p class="code" aria-hidden="true"><BigText v={same('404')} lines="one" /></p>
+    <section>
+      <h1 class="big-box"><BigText v={same(cs('notFound.title'))} /></h1>
+      <p>{cs('notFound.text')}</p>
+      <a class="btn btn--primary btn--large" href={localizePath('cs', '/')}>{cs('notFound.home')}</a>
+    </section>
+    <section lang="en">
+      <h2 class="big-box"><BigText v={same(en('notFound.title'))} /></h2>
+      <p>{en('notFound.text')}</p>
+      <a class="btn btn--ghost btn--large" href={localizePath('en', '/')}>{en('notFound.home')}</a>
+    </section>
+  </div>
 </BaseLayout>
 
 <style>
   .nf {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-    text-align: center;
-    padding-top: calc(var(--header-h) + 4rem);
-    padding-bottom: 6rem;
+    display: grid;
+    gap: clamp(2.5rem, 5cqw, 5rem) 6cqw;
+    padding-inline: var(--pad);
+    padding-bottom: var(--sec);
   }
 
   .code {
-    font-size: var(--fs-display);
-    font-weight: 600;
-    line-height: 0.9;
-    letter-spacing: -0.06em;
+    --cap: 60svh;
+    padding-top: clamp(1.5rem, 3cqw, 3rem);
     color: var(--color-accent);
   }
 
-  h1 {
-    font-size: var(--fs-h2);
+  .code :global(.big) {
+    line-height: 0.8;
   }
 
-  .en {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.75rem;
-    margin-top: 2rem;
-    padding-top: 2rem;
-    border-top: 1px solid var(--color-line);
+  h1,
+  h2 {
+    --cap: 5rem;
+    width: 100%;
+  }
+
+  section {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 1.25rem;
+    font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.375rem);
+  }
+
+  @media (min-width: 48rem) {
+    .nf {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .code {
+      grid-column: 1 / -1;
+    }
   }
 </style>

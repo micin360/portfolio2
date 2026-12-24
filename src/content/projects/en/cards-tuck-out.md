@@ -12,7 +12,6 @@ tools: ["Blender", "Geometry Nodes"]
 thumbnail: /images/projects/cards-tuck-out-1.webp
 thumbnailSmall: /images/projects/cards-tuck-out-1-thumb.webp
 thumbnailAlt: "Playing cards flying over a grey background"
-portrait: true
 videos:
   - url: https://youtube.com/shorts/nCSY4fUIgII
 ---

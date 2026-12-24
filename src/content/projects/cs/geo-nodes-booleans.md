@@ -6,6 +6,7 @@ did:
   - "Generátor čar v Geometry Nodes"
   - "Čtyři varianty"
 how: "Slovo jsem rozřízl na dvě poloviny a ty spojil čarami. Přepínačem volím, jestli čáry vedou náhodně, nebo od písmene k písmenu. V galerii jsou další varianty."
+missingStep: "Sem přijde nápis rozříznutý na poloviny"
 order: 8
 group: brands
 types: [blender]

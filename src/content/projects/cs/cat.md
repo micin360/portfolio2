@@ -7,6 +7,7 @@ did:
   - "Přizpůsobení paprsků tvaru modelu"
   - "Tři podoby jednoho motivu"
 how: "Kočku jsem vymodeloval podle referencí. Uprostřed modelu je plocha, ze které vysílám paprsky. Tam, kde narazí na model, se přizpůsobí jeho tvaru. Výsledkem jsou tři obrázky: protahující se kočka, detail hlavy a verze z bodů na modrém pozadí."
+missingStep: "Sem přijde model kočky bez paprsků"
 order: 22
 group: brands
 types: [blender]

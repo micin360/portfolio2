@@ -63,12 +63,14 @@ const ADVANCES: [number, string][] = [
   [1.032, "M"],
   [1.058, "W"],
   [1.092, "m"],
+  // šipka v písmu není, kreslí ji systémové písmo: šířka s rezervou
+  [1.1, "→"],
   [1.239, "@"],
 ];
 /** letter-spacing třídy .big */
 const TRACKING = -0.02;
-/** Rezerva na zaokrouhlení. */
-const SAFETY = 1.012;
+/** Rezerva na zaokrouhlení (u malých velikostí až 2 %). */
+const SAFETY = 1.024;
 
 const widths = new Map(ADVANCES.flatMap(([w, chars]) => [...chars].map((c) => [c, w] as const)));
 
