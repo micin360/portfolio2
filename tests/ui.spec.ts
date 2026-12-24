@@ -714,6 +714,8 @@ test.describe('přepnutí jazyka na místě', () => {
 
     // zpět do češtiny
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    // lišta se nahoře teprve vrací
+    await expect(page.locator('[data-lang-switch]')).toBeInViewport({ ratio: 1 });
     await pressInPlace(page, '[data-lang-switch]', mobile);
     await expect(page.locator('html')).toHaveAttribute('lang', 'cs');
     expect(await page.evaluate(() => location.pathname)).toBe(BASE);

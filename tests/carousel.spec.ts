@@ -9,7 +9,7 @@
  */
 import { expect, test, type CDPSession, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { freeScroll, settledY, touchMedia } from './scroll';
+import { freeScroll, settledY, swipe, touchMedia } from './scroll';
 
 const HOME = '?3d=off';
 const BASE = '/portfolio2/';
@@ -271,10 +271,12 @@ test.describe('prst', () => {
     const c = await show(page, 1);
     const track = trackOf(c);
     const y = await page.evaluate(() => scrollY);
+    // švih začíná uprostřed pásu
+    const H = page.viewportSize()!.height;
     const box = (await track.boundingBox())!;
-    const x = box.x + box.width / 2;
-    const from = box.y + box.height / 2;
-    await drag(page, cdp, [x, from], [x + 8, Math.max(10, from - page.viewportSize()!.height * 0.45)]);
+    expect(box.y).toBeLessThan(H * 0.7);
+    expect(box.y + box.height).toBeGreaterThan(H * 0.74);
+    await swipe(page, cdp, H * 0.45);
     expect(await settledY(page), 'stránka se přes pás neposunula').toBeGreaterThan(y + 100);
     near(await track.evaluate((el) => el.scrollLeft), 0, 'pás');
   });
@@ -342,7 +344,8 @@ test.describe('myš a klávesnice', () => {
     await page.mouse.move(box.x + box.width / 3, box.y + box.height / 2);
     // prst na touchpadu nikdy nejede přesně vodorovně
     for (let i = 0; i < 6; i++) await page.mouse.wheel(120, 3);
-    expect(await settledX(track), 'pás se neposunul').toBeGreaterThan(50);
+    await expect.poll(() => track.evaluate((el) => el.scrollLeft), { message: 'pás se neposunul' }).toBeGreaterThan(50);
+    await settledX(track);
     near(await settledY(page), y, 'stránka při vodorovném pohybu');
     const x = await track.evaluate((el) => el.scrollLeft);
     await page.mouse.wheel(0, 240);
@@ -362,6 +365,7 @@ test.describe('myš a klávesnice', () => {
     const y = await settledY(page);
     for (let i = 0; i < count; i++) {
       await expect(links.nth(i)).toBeFocused();
+      await page.waitForTimeout(100);
       await settledX(track);
       const at = await links.nth(i).evaluate((a) => {
         const t = a.closest('[data-carousel-track]')!.getBoundingClientRect();

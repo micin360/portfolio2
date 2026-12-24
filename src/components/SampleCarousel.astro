@@ -117,7 +117,12 @@ const vars = (s: ServiceSample) =>
       if (!items[i]) return;
       e.preventDefault();
       items[i].querySelector('a')!.focus({ preventScroll: true });
-      go(stops()[i]);
+    });
+    // ukázka s fokusem z klávesnice (Tab i šipky) přijede celá; až po nativním dorovnání fokusu
+    track.addEventListener('focusin', (e) => {
+      const i = items.findIndex((el) => el.contains(e.target as Node));
+      if (i < 0 || !(e.target as Element).matches(':focus-visible')) return;
+      requestAnimationFrame(() => go(stops()[i]));
     });
 
     if (!('IntersectionObserver' in window)) return;
