@@ -21,6 +21,8 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const TEXTS = 'p:not(.visually-hidden), .screen-label, .tag, .btn, .how-btn, .play, .focus-lead, .focus-window, .step, .exp span';
 /** Kde v 3D scéně kontaktu křivka končí (podíl šířky a výšky): v modré záři na pozadí scény. */
 const END = { x: 0.65, y: 0.36 };
+/** Když by konec padl za nadpis kontaktu, posune se nad něj (o `gap` px), ale ne výš než `top`. */
+const END_ABOVE = { gap: 24, top: 0.18 };
 
 /** Změří stránku (souřadnice vůči <main>). */
 function measure(main: HTMLElement, soft: HTMLElement): { layout: Layout; areas: Area[] } {
@@ -71,6 +73,11 @@ function measure(main: HTMLElement, soft: HTMLElement): { layout: Layout; areas:
   const root = getComputedStyle(document.documentElement);
   const primary = root.getPropertyValue('--color-primary').trim();
   const end = rel(soft.getBoundingClientRect());
+  const endH = end.bottom - end.top;
+  const title = soft.closest('section')?.querySelector('h2');
+  const room = title ? (rel(title.getBoundingClientRect(), liftOf(title)).top - END_ABOVE.gap - end.top) / endH : 1;
+  // nad nadpisem není místo (nízký displej): záře zůstane za ním, je pod textem
+  const endY = room < END_ABOVE.top ? END.y : Math.min(END.y, room);
   const colored: Area[] = [...main.querySelectorAll<HTMLElement>('.work-color')]
     .map((el) => ({ ...rel(el.getBoundingClientRect()), color: getComputedStyle(el).color }))
     .sort((a, b) => a.top - b.top || a.left - b.left);
@@ -89,7 +96,7 @@ function measure(main: HTMLElement, soft: HTMLElement): { layout: Layout; areas:
       width: W,
       stroke: Math.min(14, Math.max(4, W * 0.01)),
       solids,
-      end: { x: W * END.x, y: end.top + (end.bottom - end.top) * END.y },
+      end: { x: W * END.x, y: end.top + endH * endY },
     },
     areas,
   };
@@ -141,7 +148,7 @@ function init(el: HTMLElement, soft: HTMLElement) {
     addEventListener('resize', remeasure, { passive: true });
     addEventListener('langchange', remeasure);
     // obrazovky mají pevnou výšku: změnu textu (písmo, jazyk) je vidět jen na jejich obalech
-    for (const box of [main, ...main.querySelectorAll('.work-text, .video-text, .screen-text')]) ro.observe(box);
+    for (const box of [main, ...main.querySelectorAll('.work-text, .video-text, .screen-text, .contact-text')]) ro.observe(box);
   };
   const stop = () => {
     if (!running) return;

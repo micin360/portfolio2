@@ -1,7 +1,7 @@
 ---
 /**
  * Patička: sítě (src/content/site/contact.yml + GitHub), stránky mimo úvod a kdo web dělá.
- * E-mail je jen mimo úvodní stránku; na ní je kontakt hned nad patičkou.
+ * E-mail je jen mimo úvodní stránku; na ní patička leží v obrazovce kontaktu, hned pod e-mailem.
  */
 import type { Lang } from '../i18n/ui';
 import { biAttrs, biPath, tt } from '../i18n/bi';
@@ -12,9 +12,9 @@ import Icon from './Icon.astro';
 
 interface Props {
   lang: Lang;
-  home: boolean;
+  home?: boolean;
 }
-const { lang, home } = Astro.props;
+const { lang, home = false } = Astro.props;
 const socials = [...(await getSocials()), { label: 'GitHub', url: site.github, icon: 'github' as const }];
 ---
 

@@ -37,7 +37,7 @@ Sekce v pořadí (`src/lib/nav.ts`, komponenta `src/components/pages/HomePage.as
    a pásem ukázek z Labu a projektů (`src/components/SampleCarousel.astro`). Které ukázky kam patří, jejich pořadí
    a podstatná část obrázku jsou v `src/lib/service-samples.ts`; názvy a popisy se berou z textů projektů.
 6. **`#profil`** – příběh (`src/content/about/`) a zkušenosti (`src/lib/home.ts`).
-7. **`#kontakt`** – výzva s interaktivní 3D scénou (místo `hero`), e-mail, CV a podmínky spolupráce (`#spoluprace`).
+7. **`#kontakt`** – výzva s interaktivní 3D scénou (místo `hero`), e-mail, CV, podmínky spolupráce (`#spoluprace`) a patička.
 8. Patička – sítě (`src/content/site/contact.yml` + GitHub) a stránky, které v liště nejsou.
 
 Vnitřní stránky mají stejný vzhled jako úvod. Barva práce platí na úvodu, ve výpisech i na detailu

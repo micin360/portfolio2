@@ -184,11 +184,11 @@ export interface BigLines {
   top: number;
 }
 
-/** Rozdělení nadpisu. Hotové řádky (pole polí) jen změří. */
-export function bigLines(title: string | string[][]): BigLines {
+/** Rozdělení nadpisu, na telefonu nejvýš na `max` řádků. Hotové řádky (pole polí) jen změří. */
+export function bigLines(title: string | string[][], max = 3): BigLines {
   let rows: string[][];
   if (typeof title === 'string') {
-    const short = split(words(title), 3);
+    const short = split(words(title), max);
     // dva řádky vzniknou spojením sousedních krátkých, aby šly přepínat jen v CSS
     rows = [short];
     for (let i = 1; i < short.length; i++) {

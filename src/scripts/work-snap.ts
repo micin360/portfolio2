@@ -1,7 +1,7 @@
 /**
  * Krokování po obrazovkách úvodní stránky kolečkem myši nebo touchpadem: jeden pohyb = dojezd přesně
- * na další obrazovku ([data-stop]), úplně dole na patičku. Jen pro myš, uvnitř Lenisu (smooth-scroll.ts);
- * prst má nativní scroll-snap (HomePage.astro).
+ * na další obrazovku ([data-stop]). Poslední je kontakt i s patičkou, takže konec stránky je vždy zastávka.
+ * Jen pro myš, uvnitř Lenisu (smooth-scroll.ts); prst má nativní scroll-snap (HomePage.astro).
  *
  * Proč ne nativní scroll-snap ani hotový `lenis/snap`: nativní přichytávání vrátí krátký pohyb kolečka
  * zpátky a s Lenisem by se přetahovalo. `lenis/snap` čeká, až se kolečko uklidní, a setrvačnost
@@ -43,7 +43,6 @@ export function createWorkSnap(getLenis: () => Lenis) {
       const same = found.get(top)?.end ?? top;
       found.set(top, { top, end: end - top < 8 ? same : Math.max(same, end) });
     }
-    if (found.size && !found.has(max)) found.set(max, { top: max, end: max });
     stops = [...found.values()].sort((a, b) => a.top - b.top);
   };
   measure();
