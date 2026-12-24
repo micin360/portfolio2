@@ -2,7 +2,7 @@
  * Scény pro dodané modely (.glb). Model dostane stejné studio, světlo, stín i interakci
  * jako zástupný objekt daného místa:
  *  - `createModelStage`: jeden objekt vycentrovaný a přeškálovaný do rámu; natáčí se
- *    za kurzorem a s posunem stránky, jemně se vznáší (feature, outro, hero s jedním dílem
+ *    za kurzorem a s posunem stránky, jemně se vznáší (outro, hero s jedním dílem
  *    nebo s animací),
  *  - `createHeroFromModel`: hero.glb s více díly nejvyšší úrovně – každý díl je samostatné
  *    těleso, kurzor je odstrkuje a pružina je vrací na místo z modelu.
@@ -44,7 +44,6 @@ interface StagePreset {
 
 const PRESETS: Record<SlotName, StagePreset> = {
   hero: { fov: 32, fitRadius: 2.4, scrollYaw: 0.5, pointerYaw: 0.35, pointerPitch: 0.2 },
-  feature: { fov: 30, fitRadius: 1.9, scrollYaw: 1.6, pointerYaw: 0.55, pointerPitch: 0.32 },
   outro: { fov: 30, fitRadius: 2.1, scrollYaw: 0.6, pointerYaw: 0.3, pointerPitch: 0.22 },
 };
 

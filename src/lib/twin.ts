@@ -23,6 +23,7 @@ export const TWIN_LIVE: TwinFrame = { eyeX: 0.5, eyeY: 0.36, eyeToTop: 0.24, yaw
  * Statický render. Rozměry jsou skutečné rozlišení souboru – na stránce se nad ně nezvětšuje.
  * Poloha očí a temene je změřená z obrázku, natočení je odhad; dolaďuje se na zkušební stránce
  * /lab/twin/. Po výměně za snímek z ní stačí `frame: TWIN_LIVE`.
+ * Kudy nesmí vést křivka, je ve face.ts.
  */
 export const TWIN_RENDER = {
   src: '/images/twin-render.webp',

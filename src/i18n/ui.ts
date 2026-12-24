@@ -54,7 +54,6 @@ const cs = {
   'agents.link': 'Jak vzniká EZDraft',
 
   'feature.label': 'Dovednosti',
-  'feature.sceneLabel': 'Dekorativní 3D objekt',
   'feature.experience': 'Zkušenosti',
 
   'contact.title': 'Napište mi',
@@ -177,7 +176,6 @@ const en: Record<UiKey, string> = {
   'agents.link': 'How EZDraft is made',
 
   'feature.label': 'Skills',
-  'feature.sceneLabel': 'Decorative 3D object',
   'feature.experience': 'Experience',
 
   'contact.title': 'Get in touch',

@@ -166,25 +166,29 @@ export const HOME_WORKS: HomeWork[] = [
   },
 ];
 
-/** Část „Co dělám“: oblast, nástroje a práce, na kterých je vidět. */
-export const SERVICES: { title: Bi; tools: string; work: { slug: string; label?: Bi }[] }[] = [
+/** Část „Co dělám“: oblast, práce, jejíž barvy má plocha (work-colors.ts), nástroje a práce, na kterých je vidět. */
+export const SERVICES: { title: Bi; color: string; tools: string; work: { slug: string; label?: Bi }[] }[] = [
   {
     title: { cs: 'Produktové rendery', en: 'Product renders' },
+    color: 'cosmetic-bottles',
     tools: 'Blender, Substance Painter',
     work: [{ slug: 'cosmetic-bottles' }, { slug: 'button-device' }],
   },
   {
     title: { cs: 'Motion a simulace', en: 'Motion and simulation' },
+    color: 'cloth',
     tools: 'Geometry Nodes, After Effects, Premiere Pro, DaVinci Resolve',
     work: [{ slug: 'custom-cloth-solver' }, { slug: 'cloth' }],
   },
   {
     title: { cs: 'Postavy a světy', en: 'Characters and worlds' },
+    color: 'pcg-foliage',
     tools: 'Unreal Engine 5, MetaHuman, Marvelous Designer, Niagara',
     work: [{ slug: 'metahuman-marvelous-substance' }, { slug: 'pcg-foliage' }],
   },
   {
     title: { cs: 'Grafika', en: 'Graphics' },
+    color: 'geo-nodes-booleans',
     tools: 'Photoshop, Illustrator, InDesign',
     work: [{ slug: 'cosmetic-bottles', label: { cs: 'Etikety lahviček', en: 'Bottle labels' } }, { slug: 'geo-nodes-booleans' }],
   },

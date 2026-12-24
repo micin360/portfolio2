@@ -1,7 +1,8 @@
 /**
- * Přichytávání na práce (docs/animace.md, „Přichytávání na práce“):
- *   - prstem (nativní scroll-snap) i kolečkem (src/scripts/work-snap.ts): jeden pohyb = přesně další práce;
- *   - setrvačnost touchpadu nepřeskočí víc prací; dlouhé sekce jdou dočíst, posun nikde neuvízne;
+ * Přichytávání úvodní stránky (docs/animace.md, „Přichytávání“):
+ *   - prstem (nativní scroll-snap) i kolečkem (src/scripts/work-snap.ts), tam i zpět: jeden pohyb = další
+ *     obrazovka ([data-stop]), nic se nepřeskočí a posun nikde neuvízne;
+ *   - co je vyšší než okno, jde dočíst; setrvačnost touchpadu nepřeskočí víc obrazovek;
  *   - kotvy, klávesnice a Zpět fungují, s omezeným pohybem se nic nepřichytává.
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -16,6 +17,35 @@ const stopsOf = (page: Page) =>
     const tops = [...document.querySelectorAll('.work')].map((w) => Math.round(w.getBoundingClientRect().top + scrollY));
     return [...new Set(tops)].sort((a, b) => a - b);
   });
+/** Všechny obrazovky: začátek a poloha, ve které je vidět jejich konec (u vyšších než okno níž). */
+const screensOf = (page: Page) =>
+  page.evaluate(() => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const all = [...document.querySelectorAll('[data-stop]')].map((el) => {
+      const b = el.getBoundingClientRect();
+      const top = el.id === 'uvod' ? 0 : Math.round(b.top + scrollY);
+      return { name: el.id || (el.querySelector('h3') as HTMLElement).innerText.replace(/\s+/g, ' '), top, end: Math.max(top, Math.round(b.bottom + scrollY - innerHeight)) };
+    });
+    return [...all.filter((s, i) => s.top !== all[i - 1]?.top), { name: 'patička', top: max, end: max }];
+  });
+type Screen = Awaited<ReturnType<typeof screensOf>>[number];
+/** Projede stránku až na `to`; vrátí místa, kde se posun zastavil. */
+async function walk(move: () => Promise<number>, from: number, to: number) {
+  const seen: number[] = [];
+  let y = from;
+  for (let i = 0; i < 80 && Math.abs(y - to) > 2; i++) {
+    const next = await move();
+    expect(Math.sign(next - y), `posun uvízl na ${y}`).toBe(Math.sign(to - from));
+    seen.push((y = next));
+  }
+  near(y, to, 'konec cesty');
+  return seen;
+}
+/** Zastavit se smí jen na obrazovce, nebo uvnitř té, která je vyšší než okno. */
+function expectOnScreens(seen: number[], screens: Screen[]) {
+  const lost = seen.filter((y) => !screens.some((s) => y >= s.top - 1.5 && y <= s.end + 1.5));
+  expect(lost, 'zastavení mezi obrazovkami').toEqual([]);
+}
 const bottom = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
 const jump = async (page: Page, y: number) => {
   await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), y);
@@ -44,37 +74,25 @@ test.describe('myš', () => {
   };
 
   for (const size of [{ width: 1440, height: 900 }, { width: 1366, height: 650 }]) {
-    test(`${size.width} × ${size.height}: jeden pohyb kolečkem = další práce, dolů i nahoru, zbytek volně`, async ({ page }) => {
-      test.setTimeout(120_000);
+    test(`${size.width} × ${size.height}: jeden pohyb kolečkem = další obrazovka, celá stránka dolů i nahoru`, async ({ page }) => {
+      test.setTimeout(150_000);
       await page.setViewportSize(size);
       await open(page);
-      const stops = await stopsOf(page);
-      expect(stops).toHaveLength(7);
-      // od začátku stránky až na první práci
-      let y = 0;
-      for (let i = 0; i < 30 && y < stops[0] - 2; i++) {
-        const next = await wheel(page, 120);
-        expect(next, 'posun uvízl před pracemi').toBeGreaterThan(y);
-        y = next;
-      }
-      near(y, stops[0], 'první práce');
-      for (const s of stops.slice(1)) near(await wheel(page, 120), s, 'další práce');
-      // za poslední prací se čte volně až na konec stránky
+      const screens = await screensOf(page);
+      // úvod, video, 7 řádků prací, agenti, 4 oblasti, příběh, kontakt, patička
+      expect(screens).toHaveLength(17);
       const end = await bottom(page);
-      y = stops[stops.length - 1];
-      for (let i = 0; i < 80 && y < end - 2; i++) {
-        const next = await wheel(page, 240);
-        expect(next, 'posun uvízl za pracemi').toBeGreaterThan(y);
-        expect(next - y, 'zbytek stránky se nemá přeskakovat').toBeLessThan(300);
-        y = next;
-      }
-      near(y, end, 'konec stránky');
-      // zpátky: chytí se poslední práce a pak po jedné
-      await jump(page, stops[stops.length - 1] + size.height * 0.9);
-      for (let i = 0; i < 12 && y !== stops[stops.length - 1]; i++) y = Math.round(await wheel(page, -120));
-      near(y, stops[stops.length - 1], 'poslední práce zdola');
-      for (const s of stops.slice(0, -1).reverse()) near(await wheel(page, -120), s, 'předchozí práce');
-      expect(await wheel(page, -120), 'z první práce nahoru volně').toBeLessThan(stops[0] - 60);
+      const down = await walk(() => wheel(page, 120), 0, end);
+      expectOnScreens(down, screens);
+      for (const s of screens.slice(1)) expect(down.some((y) => Math.abs(y - s.top) <= 1.5), `dolů: ${s.name} se přeskočila`).toBe(true);
+      const up = await walk(() => wheel(page, -120), end, 0);
+      expectOnScreens(up, screens);
+      for (const s of screens.slice(0, -1)) expect(up.some((y) => Math.abs(y - s.end) <= 1.5 || Math.abs(y - s.top) <= 1.5), `nahoru: ${s.name} se přeskočila`).toBe(true);
+      // obrazovka, která není vyšší než okno, je jediný krok
+      const plain = screens.filter((s) => s.end - s.top < 8).length;
+      const tall = screens.length - plain;
+      expect(plain, 'většina obrazovek se vejde celá').toBeGreaterThan(13);
+      if (!tall) expect([down.length, up.length]).toEqual([16, 16]);
     });
   }
 
@@ -107,8 +125,10 @@ test.describe('myš', () => {
     await page.keyboard.press('Home');
     near(await settledY(page), 0, 'Home');
     await page.locator('.site-header a[href="#dovednosti"]').click();
-    await expect.poll(() => page.evaluate(() => Math.round(document.querySelector('#dovednosti')!.getBoundingClientRect().top)), { timeout: 5000 }).toBeLessThan(120);
-    expect(await page.evaluate(() => document.querySelector('#dovednosti')!.getBoundingClientRect().top)).toBeGreaterThanOrEqual(-2);
+    for (const id of ['dovednosti', 'prace', 'kontakt', 'profil']) {
+      await page.locator(`.site-header a[href="#${id}"]`).evaluate((a: HTMLElement) => a.click());
+      await expect.poll(() => page.evaluate((s) => Math.abs(Math.round(document.getElementById(s)!.getBoundingClientRect().top)), id), { message: `kotva #${id}`, timeout: 5000 }).toBeLessThanOrEqual(1);
+    }
 
     const between = Math.round((stops[2] + stops[3]) / 2);
     near(await jump(page, between), between, 'nativní posun se nepřichytává');
@@ -137,8 +157,8 @@ test.describe('dotyk', () => {
   test.beforeEach(({}, info) => test.skip(!phone(info.project.name), 'jen telefon'));
 
   for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
-    test(`${size.width} × ${size.height}: jeden švih = další práce, zbytek stránky jde dočíst`, async ({ page }) => {
-      test.setTimeout(120_000);
+    test(`${size.width} × ${size.height}: jeden švih = další obrazovka, celá stránka dolů i nahoru, vyšší jdou dočíst`, async ({ page }) => {
+      test.setTimeout(150_000);
       await page.setViewportSize(size);
       const cdp = await page.context().newCDPSession(page);
       await touchMedia(cdp);
@@ -146,43 +166,30 @@ test.describe('dotyk', () => {
       await page.waitForLoadState('load');
       expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)).toBe('y mandatory');
       expect(await page.evaluate(() => '__lenis' in window), 'na dotyku nemá běžet Lenis').toBe(false);
-      const stops = await stopsOf(page);
-      expect(stops).toHaveLength(9);
+      const screens = await screensOf(page);
+      expect(screens).toHaveLength(19);
       const flick = async (part: number) => {
         await swipe(page, cdp, size.height * part);
         return settledY(page);
       };
-      // od začátku stránky na první práci
-      let y = 0;
-      for (let i = 0; i < 12 && y < stops[0] - 2; i++) {
-        const next = await flick(0.45);
-        expect(next, 'posun uvízl před pracemi').toBeGreaterThan(y);
-        y = next;
-      }
-      near(y, stops[0], 'první práce');
-      for (const s of stops.slice(1)) near(await flick(0.45), s, 'další práce');
-      // první zastávka za pracemi ukáže odkaz na další projekty
-      y = await flick(0.45);
-      await expect(page.locator('.works-all .btn')).toBeInViewport({ ratio: 1 });
-      // uvnitř dlouhých sekcí zůstane stránka tam, kde ji prst nechal
-      const part = Math.round(size.height * 0.4);
-      for (let i = 0; i < 2; i++) {
-        await swipe(page, cdp, part, true);
-        const next = await settledY(page);
-        expect(next - y, 'čtení po kouscích').toBeGreaterThan(part * 0.6);
-        expect(next - y, 'čtení po kouscích').toBeLessThan(part * 1.4);
-        y = next;
-      }
       const end = await bottom(page);
-      for (let i = 0; i < 60 && y < end - 2; i++) {
-        const next = await flick(0.5);
-        expect(next, 'posun uvízl za pracemi').toBeGreaterThan(y);
-        y = next;
+      const down = await walk(() => flick(0.45), 0, end);
+      expectOnScreens(down, screens);
+      for (const s of screens.slice(1)) expect(down.some((y) => Math.abs(y - s.top) <= 1.5), `dolů: ${s.name} se přeskočila`).toBe(true);
+      const up = await walk(() => flick(-0.45), end, 0);
+      expectOnScreens(up, screens);
+      // z patičky je kontakt skoro celý vidět, běžný tah nahoru proto dojede rovnou na příběh
+      for (const s of screens.slice(0, -2)) expect(up.some((y) => y >= s.top - 1.5 && y <= s.end + 1.5), `nahoru: ${s.name} se přeskočila`).toBe(true);
+      // uvnitř vyšší obrazovky zůstane stránka tam, kde ji prst nechal
+      const tall = screens.find((s) => s.name !== 'uvod' && s.end - s.top > 40);
+      if (tall) {
+        await jump(page, tall.top);
+        const part = Math.round((tall.end - tall.top) / 2);
+        await swipe(page, cdp, part, true);
+        const y = await settledY(page);
+        expect(y, `čtení po kouscích: ${tall.name}`).toBeGreaterThan(tall.top);
+        expect(y).toBeLessThanOrEqual(tall.end + 1.5);
       }
-      near(y, end, 'konec stránky');
-      // zpátky na poslední práci a o jednu výš
-      await jump(page, stops[8]);
-      near(await flick(-0.45), stops[7], 'předchozí práce');
     });
   }
 
@@ -196,7 +203,7 @@ test.describe('dotyk', () => {
         .filter((e) => e.getClientRects().length && !e.classList.contains('visually-hidden'))
         .filter((e) => {
           for (let n: Element | null = e; n; n = n.parentElement) if (getComputedStyle(n).scrollSnapAlign !== 'none') return false;
-          return !e.matches('.works-all, .works-all *'); // patří k zastávce .rest (scroll-margin)
+          return !e.matches('.screen-label, .screen-label *'); // leží na první obrazovce sekce
         })
         .map((e) => e.innerText.slice(0, 30)),
     );
@@ -211,7 +218,7 @@ test.describe('dotyk', () => {
     const stops = await stopsOf(page);
     await page.locator('.site-header a[href="#profil"]').click();
     await settledY(page);
-    await expect(page.locator('#story-title')).toBeInViewport();
+    near(await page.evaluate(() => document.querySelector('#profil')!.getBoundingClientRect().top), 0, 'kotva #profil');
     near(await jump(page, stops[4]), stops[4], 'skok na práci');
     await page.locator('.work .how').nth(4).evaluate((a: HTMLElement) => a.click());
     await page.waitForURL('**/projects/**');

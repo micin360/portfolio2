@@ -1,15 +1,18 @@
 /**
  * Vzhled úvodní stránky na telefonu (na výšku i na šířku), tabletu a počítači (SIZES):
  *   - nic nepřeteče do stran, obří nadpisy jsou celé a kreslí se správným písmem, CLS 0, konzole čistá
- *   - práce: každá na celou výšku obrazovky, bez mezer a od kraje ke kraji, obsah není uříznutý,
- *     z obrázku zůstane vidět to podstatné a text ho nezakrývá, písmo má kontrast (měří se vykreslené body)
- *   - křivka je nad pracemi, neblokuje klepnutí, má barvu podle plochy a nekříží texty
+ *   - všechny obrazovky mají výšku displeje a navazují bez mezer; řádky obřích nadpisů se nedotýkají
+ *   - práce: obsah není uříznutý, z obrázku zůstane vidět to podstatné a text ho nezakrývá, písmo má
+ *     kontrast (měří se vykreslené body)
+ *   - křivka: od horního okraje stránky do kontaktu, nad obsahem, neblokuje klepnutí, má barvu podle
+ *     plochy, nekříží texty ani obličej, hrot je v dolní části obrazovky
  *   - klávesnice, klepnutí, omezený pohyb, „Pustit video“
  */
 import { expect, test, type Page } from '@playwright/test';
 import { contrast } from '../scripts/contrast.mjs';
 import { emWidth } from '../src/lib/wide-font';
 import { HOME_WORKS } from '../src/lib/home';
+import { TWIN_HEAD } from '../src/lib/face';
 import { WORK_COLORS } from '../src/lib/work-colors';
 import { freeScroll } from './scroll';
 
@@ -215,6 +218,41 @@ for (const size of SIZES) {
       });
     }
 
+    test('obrazovky: výška displeje, bez mezer, nic nevykukuje, texty uvnitř', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      for (const lang of ['', 'en/']) {
+        await page.goto(lang + OFF);
+        await page.evaluate(() => document.fonts.ready);
+        const got = await page.evaluate(() => {
+          const all = [...document.querySelectorAll<HTMLElement>('[data-stop]')].map((el) => {
+            const b = el.getBoundingClientRect();
+            const out = [...el.querySelectorAll<HTMLElement>('p, .btn, .big, .exp li')]
+              .filter((t) => t.getClientRects().length && !t.matches('.visually-hidden'))
+              .filter((t) => {
+                const r = t.getBoundingClientRect();
+                return r.top < b.top - 1 || r.bottom > b.bottom + 1 || r.left < b.left - 1 || r.right > b.right + 1;
+              })
+              .map((t) => t.innerText.slice(0, 30));
+            return { name: el.id || (el.querySelector('h3') as HTMLElement).innerText.replace(/\s+/g, ' '), top: b.top + scrollY, bottom: b.bottom + scrollY, out };
+          });
+          const main = document.querySelector('main')!.getBoundingClientRect();
+          return { all, end: main.bottom + scrollY, vh: innerHeight };
+        });
+        expect(got.all).toHaveLength(17 + 1);
+        let y = got.all[0].bottom;
+        got.all.forEach((s, i) => {
+          expect(s.out, `${s.name}: text mimo obrazovku`).toEqual([]);
+          if (!i) return expect(s.bottom, 'úvod').toBeGreaterThanOrEqual(got.vh - 1);
+          expect(s.bottom - s.top, `${s.name}: výška`).toBeGreaterThanOrEqual(got.vh - 1);
+          // na běžně vysoké obrazovce se vejde všechno až na příběh na telefonu
+          if (size.height >= 800 && s.name !== 'profil') expect(s.bottom - s.top, `${s.name}: vyšší než displej`).toBeLessThanOrEqual(got.vh + 1);
+          if (Math.abs(s.top - got.all[i - 1].top) > 1) expect(Math.abs(s.top - y), `${s.name}: mezera`).toBeLessThanOrEqual(1);
+          y = Math.max(y, s.bottom);
+        });
+        expect(Math.abs(got.end - y), 'mezera pod kontaktem').toBeLessThanOrEqual(1);
+      }
+    });
+
     test('úvod: text ani jméno nezakrývají oči, vejde se na první obrazovku', async ({ page }) => {
       test.skip(size.height < 700, 'úvod má nejmenší výšku');
       await page.goto(OFF);
@@ -239,63 +277,77 @@ for (const size of SIZES) {
       expect(got.hero).toBeLessThanOrEqual(size.height + 1);
     });
 
-    test('křivka: nad pracemi, barva podle plochy, neblokuje klepnutí, nekříží texty, hladká', async ({ page }) => {
+    test('křivka: celou stránkou až do kontaktu, barva podle plochy, neblokuje klepnutí, nekříží texty ani obličej, hladká', async ({ page }) => {
+      test.setTimeout(90_000);
       await freeScroll(page);
       for (const lang of ['', 'en/']) {
         await page.goto(lang + OFF);
         await page.evaluate(() => document.fonts.ready);
         const layer = page.locator('[data-spline]');
-        await expect(layer).toHaveAttribute('data-progress', '0');
+        await expect(layer).toHaveAttribute('data-progress', /^0\.\d+$/);
         await scrollDown(page);
         await expect(layer).toHaveAttribute('data-progress', '1');
-        const got = await page.evaluate(async () => {
+        const got = await page.evaluate(async (head) => {
+          const glowOn = getComputedStyle(document.querySelector('[data-spline-end] svg:has(circle)')!).opacity;
           const main = document.querySelector('main')!.getBoundingClientRect();
           const rel = (r: DOMRect) => ({ left: r.left - main.left, right: r.right - main.left, top: r.top - main.top, bottom: r.bottom - main.top });
           const probe = document.createElement('i');
           probe.style.color = 'var(--color-primary)';
           document.body.append(probe);
           const primary = getComputedStyle(probe).color;
-          const video = document.querySelector<HTMLElement>('[data-reel]')!;
-          probe.style.color = video.dataset.line!;
-          const areas = [
-            { name: 'video', color: getComputedStyle(probe).color, ...rel(video.getBoundingClientRect()) },
-            ...[...document.querySelectorAll<HTMLElement>('.work')].map((w) => ({ name: w.dataset.work!, color: getComputedStyle(w).color, ...rel(w.getBoundingClientRect()) })),
-          ];
           probe.remove();
-          const texts = [...document.querySelectorAll<HTMLElement>('.video-text p, .work-text :is(p, .tag, .how-btn), .works-all .btn')]
-            .filter((el) => el.getClientRects().length)
+          const areas = [...document.querySelectorAll<HTMLElement>('.work-color')].map((w) => ({
+            name: w.id || w.dataset.work || (w.querySelector('h3') as HTMLElement).innerText,
+            color: getComputedStyle(w).color,
+            ...rel(w.getBoundingClientRect()),
+          }));
+          const contact = rel(document.querySelector('#kontakt')!.getBoundingClientRect());
+          const texts = [...document.querySelectorAll<HTMLElement>('main :is(p, .tag, .btn, .how-btn, .play, .screen-label, .exp span, .focus-lead)')]
+            .filter((el) => el.getClientRects().length && !el.closest('.visually-hidden'))
             .flatMap((el) => {
               const range = document.createRange();
               range.selectNodeContents(el);
-              const rects = el.matches('p') ? [...range.getClientRects()] : [el.getBoundingClientRect()];
+              const rects = el.matches('p, span') ? [...range.getClientRects()] : [el.getBoundingClientRect()];
               return rects.map((r) => ({ name: el.innerText.trim().slice(0, 30), ...rel(r) }));
             });
+          const twin = rel(document.querySelector('[data-twin-view]')!.getBoundingClientRect());
+          const [tw, th] = [twin.right - twin.left, twin.bottom - twin.top];
+          texts.push({ name: 'OBLIČEJ', left: twin.left + tw * head[0], top: twin.top + th * head[1], right: twin.left + tw * head[2], bottom: twin.top + th * head[3] });
           const [hits, wrong, colors] = [new Set<string>(), new Set<string>(), new Set<string>()];
           const line: [number, number][] = [];
           let stroke = 0;
-          let prev = '';
-          const svgs = [...document.querySelectorAll<SVGSVGElement>('[data-spline] svg')];
+          // úsek na hraně ploch je ve stránce víckrát, pokaždé celý
+          const known = new Set<string>();
+          // úseky čáry nad stránkou a v kontaktu (záře měkkého konce má v sobě kruh)
+          const svgs = [...document.querySelectorAll<SVGSVGElement>('[data-spline] svg, [data-spline-end] svg:not(:has(circle))')];
           for (const svg of svgs) {
             const path = svg.querySelector('path')!;
             const box = rel(svg.getBoundingClientRect());
             const [cx, cy] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
             const area = areas.find((a) => cx > a.left && cx < a.right && cy > a.top && cy < a.bottom);
-            const color = getComputedStyle(path).stroke;
-            colors.add(color);
-            if (color !== (area?.color ?? primary)) wrong.add(`${area?.name ?? 'stránka'}: barva ${color}`);
+            if (svg.closest('[data-spline-end]')) {
+              if (box.top < contact.top - 1 || box.bottom > contact.bottom + 1) wrong.add('měkký konec přesahuje z kontaktu');
+            } else {
+              const color = getComputedStyle(path).stroke;
+              colors.add(color);
+              if (color !== (area?.color ?? primary)) wrong.add(`${area?.name ?? 'stránka'}: barva ${color}`);
+              if (box.bottom > contact.top + 1) wrong.add('horní vrstva zasahuje nad kontakt');
+            }
             // úsek nesmí přesáhnout svou plochu (ostrý přechod barvy na hraně)
             const alien = areas.filter((a) => a !== area && Math.min(a.right, box.right) - Math.max(a.left, box.left) > 1 && Math.min(a.bottom, box.bottom) - Math.max(a.top, box.top) > 1);
             for (const a of alien) wrong.add(`úsek ${area?.name ?? 'stránka'} přesahuje do ${a.name}`);
             stroke = Number(path.getAttribute('stroke-width'));
-            const nums = path.getAttribute('d')!.match(/-?[\d.]+/g)!.map(Number);
+            const d = path.getAttribute('d')!;
+            const nums = d.match(/-?[\d.]+/g)!.map(Number);
             for (let i = 0; i < nums.length; i += 2) {
               const [x, y] = [nums[i], nums[i + 1]];
               for (const r of texts) if (x + stroke / 2 > r.left && x - stroke / 2 < r.right && y + stroke / 2 > r.top && y - stroke / 2 < r.bottom) hits.add(r.name);
             }
-            const d = path.getAttribute('d')!;
-            if (d !== prev) for (let i = line.length ? 2 : 0; i < nums.length; i += 2) line.push([nums[i], nums[i + 1]]);
-            prev = d;
+            if (!known.has(d)) for (let i = line.length ? 2 : 0; i < nums.length; i += 2) line.push([nums[i], nums[i + 1]]);
+            known.add(d);
           }
+          let hole = 0;
+          for (let i = 1; i < line.length; i++) hole = Math.max(hole, Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
           // nejmenší poloměr oblouku, měřeno po 12 px
           let radius = Infinity;
           const pts = line.filter((_, i) => i % 3 === 0);
@@ -306,50 +358,106 @@ for (const size of SIZES) {
             const turn = Math.abs(Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1]));
             if (turn > 0.02) radius = Math.min(radius, (lu + lv) / 2 / turn);
           }
-          // co je na obrazovce navrch: bod křivky uprostřed práce
+          // co je na obrazovce navrch: bod křivky uprostřed plochy
           const over: string[] = [];
           const front: boolean[] = [];
-          const head = document.createElement('style');
-          head.textContent = '.site-header { visibility: hidden !important; }';
-          document.head.append(head);
+          const hide = document.createElement('style');
+          hide.textContent = '.site-header { visibility: hidden !important; }';
+          document.head.append(hide);
           for (const a of areas) {
-            const p = line.find(([x, y]) => x > a.left + 20 && x < a.right - 20 && y > (a.top + a.bottom) / 2);
+            const p = line.find(([x, y]) => x > a.left + 20 && x < a.right - 20 && y > (a.top + a.bottom) / 2 && y < a.bottom - 20);
             if (!p) continue;
             const m = () => document.querySelector('main')!.getBoundingClientRect();
             scrollTo({ top: scrollY + m().top + p[1] - innerHeight / 2, behavior: 'instant' });
             await new Promise((r) => setTimeout(r, 60));
             const at = () => document.elementFromPoint(p[0] + m().left, p[1] + m().top);
             const under = at();
-            over.push(under?.closest('.work, #ukazka') ? 'ok' : `${a.name}: ${under?.tagName}.${under?.getAttribute('class')}`);
+            over.push(under?.closest('.work-color') ? 'ok' : `${a.name}: ${under?.tagName}.${under?.getAttribute('class')}`);
             const on = document.createElement('style');
             on.textContent = '.spline, .spline svg, .spline path { pointer-events: all !important; }';
             document.head.append(on);
             front.push(!!at()?.closest('[data-spline]'));
             on.remove();
           }
+          const z = (s: string) => Number(getComputedStyle(document.querySelector(s)!).zIndex);
+          const last = line[line.length - 1];
           return {
             hits: [...hits],
             wrong: [...wrong],
             colors: colors.size,
             falling: line.every((p, i) => !i || p[1] >= line[i - 1][1]),
+            hole,
+            start: line[0][1],
+            end: [(last[0] - contact.left) / (contact.right - contact.left), (last[1] - contact.top) / (contact.bottom - contact.top)],
+            glow: document.querySelectorAll('[data-spline-end] svg:has(circle) path').length,
+            glowOn,
+            filters: [...document.querySelectorAll('[data-spline] *, [data-spline-end], [data-spline-end] *')].filter((e) => getComputedStyle(e).filter !== 'none' || e.tagName === 'filter').length,
+            underText: z('.spline-end') < z('.contact-text'),
             radius: Math.round(radius),
             stroke,
             over: over.filter((o) => o !== 'ok'),
             checked: front.length,
             behind: front.filter((f) => !f).length,
-            deco: document.querySelector('[data-spline]')!.getAttribute('aria-hidden'),
+            deco: [...document.querySelectorAll('[data-spline], [data-spline-end]')].map((e) => e.getAttribute('aria-hidden')),
           };
-        });
+        }, TWIN_HEAD.render);
         expect(got.hits, 'křivka kříží text').toEqual([]);
         expect(got.wrong, 'barva neodpovídá ploše').toEqual([]);
         expect(got.colors, 'křivka mění barvu').toBeGreaterThan(5);
         expect(got.falling).toBe(true);
+        expect(got.hole, 'křivka je přerušená').toBeLessThan(12);
+        expect(got.start, 'začátek je za horním okrajem').toBeLessThan(0);
+        expect(got.end[0]).toBeGreaterThan(0.4);
+        expect(got.end[0]).toBeLessThan(0.9);
+        expect(got.end[1], 'konec je v horní polovině kontaktu').toBeGreaterThan(0.2);
+        expect(got.end[1]).toBeLessThan(0.5);
+        expect(got.glow, 'měkký konec').toBeGreaterThan(5);
+        expect(got.glowOn).toBe('1');
+        expect(got.filters, 'rozostření nesmí být filter').toBe(0);
+        expect(got.underText, 'měkký konec je pod textem').toBe(true);
         expect(got.radius, 'křivka má zlom').toBeGreaterThanOrEqual(Math.max(24, 3 * got.stroke));
         expect(got.over, 'křivka blokuje klepnutí').toEqual([]);
-        expect(got.checked).toBeGreaterThan(5);
+        expect(got.checked).toBeGreaterThan(8);
         expect(got.behind, 'křivka je pod obsahem').toBe(0);
-        expect(got.deco).toBe('true');
+        expect(got.deco).toEqual(['true', 'true']);
       }
+    });
+
+    test('hrot křivky je v dolní části obrazovky, i při rychlém posunu tam a zpět', async ({ page }) => {
+      await freeScroll(page);
+      await page.goto(OFF);
+      await page.waitForLoadState('load');
+      await expect(page.locator('[data-spline] svg').first()).toBeAttached();
+      await page.waitForTimeout(2500);
+      const tips = await page.evaluate(async () => {
+        /** Výška hrotu na obrazovce: konec vykreslené části úseku, který je právě rozkreslený. */
+        const tip = () => {
+          for (const p of document.querySelectorAll<SVGPathElement>('[data-spline] svg path')) {
+            const len = parseFloat(p.getAttribute('stroke-dasharray')!);
+            const off = parseFloat(p.style.strokeDashoffset || String(len));
+            if (off <= 0 || off >= len || p.parentElement!.style.visibility === 'hidden') continue;
+            return (p.getPointAtLength(len - off).y + document.querySelector('main')!.getBoundingClientRect().top) / innerHeight;
+          }
+          return null;
+        };
+        const out = [tip()];
+        const limit = document.querySelector('#kontakt')!.getBoundingClientRect().top + scrollY - innerHeight;
+        const go = async (step: number, on: (y: number) => boolean) => {
+          for (let y = scrollY; on(y); y += step) {
+            scrollTo({ top: y, behavior: 'instant' });
+            await new Promise((r) => requestAnimationFrame(r));
+            await new Promise((r) => requestAnimationFrame(r));
+            await new Promise((r) => setTimeout(r));
+            out.push(tip());
+          }
+        };
+        await go(innerHeight * 0.3, (y) => y < limit);
+        await go(-innerHeight * 0.3, (y) => y > 100);
+        return out.filter((v) => v !== null);
+      });
+      expect(tips.length).toBeGreaterThan(40);
+      expect(Math.min(...tips), 'hrot zůstal pozadu').toBeGreaterThan(0.63);
+      expect(Math.max(...tips), 'hrot utekl z obrazovky').toBeLessThan(0.87);
     });
   });
 }
@@ -432,7 +540,9 @@ test('kontrast na barevných plochách a v úvodu (měřeno z vykreslených bod�
     let measured = 0;
     for (const [selector, min] of [
       ['.work h3 .big', 3],
+      ['.video-section .big, .service .big', 3],
       ['.work .say, .work .small, .work .tag, .work .how-btn', 4.5],
+      ['.video-text p, .service-info p, .screen-label', 4.5],
       ['#hero-name .big, .focus-lead, .focus-window', 3],
     ] as const) {
       for (const r of await badPixels(page, selector, min)) {

@@ -33,18 +33,27 @@ stránkou se 4× zpomaleným CPU) a `tests/ui.spec.ts`.
 `<svg>` úseky (nejvýš ~220 px na výšku), `stroke-dashoffset` se mění jen u úseku s hrotem,
 takže prohlížeč překresluje jen malou plochu kolem hrotu. Hotové a skryté úseky se nepřekreslují.
 Při posunu se nečte rozvržení. Tvar a délka se počítají jen při změně velikosti nebo jazyka.
-Vrstva křivky končí s ní, nad 3D scény níž na stránce nezasahuje.
+Nad 3D scénou v kontaktu leží jen krátký měkký konec ve vlastní vrstvě, vykreslování scény nebrzdí.
 
 - **Vrstvy.** Křivka leží nad veškerým obsahem (`pointer-events: none`, `aria-hidden`). Nad ní zůstává jen
   hlavička a video, které se zrovna přehrává.
+- **Od začátku do konce.** Křivka je jedna souvislá čára. Začíná nad horním okrajem stránky a po načtení se
+  plynule vykreslí do úvodu, končí v 3D scéně v kontaktu.
+- **Měkký konec.** V kontaktu čára zeslábne a rozšíří se do záře, která barvou i místem navazuje na modré
+  světlo scény. Není to `filter`: záře je dopředu připravené SVG z několika tahů s přechodem krytí
+  (`glow` ve `spline.ts`) a s posunem se mění jen jeho `opacity`. Leží nad scénou a pod ztmavením, textem
+  a tlačítky (`.spline-end` v `HomePage.astro`).
+- **Hrot.** Drží se ve třech čtvrtinách výšky obrazovky (`TIP`), při rychlém posunu nejvýš mezi 65 a 85 %
+  (`TIP_MIN`, `TIP_MAX`).
 - **Barva podle plochy.** Úsek má pro každou plochu, do které zasahuje, vlastní `<svg>` přesně přes jejich
-  průnik a v něm tutéž čáru v barvě té plochy: na práci barva jejího písma (`src/lib/work-colors.ts`), na videu
-  `data-line`, jinde `--color-primary`. Zbytek ořízne okraj `<svg>`, takže je přechod ostrý i uprostřed
+  průnik a v něm tutéž čáru v barvě té plochy: na barevné ploše (`.work-color`: práce,
+  video, „Co dělám“) barva jejího písma (`src/lib/work-colors.ts`), jinde `--color-primary`. Zbytek ořízne okraj `<svg>`, takže je přechod ostrý i uprostřed
   dvojice. Žádný `mix-blend-mode`, maska ani `clip-path`.
-- **Text.** Přes obří názvy a obrázky vést smí, přes větu, štítky a odkaz ne: v jejich výšce jede volným
-  pruhem vedle nich.
+- **Text.** Přes obří názvy a obrázky vést smí, přes větu, štítky, tlačítka, odkazy a obličej v úvodu ne:
+  v jejich výšce jede volným pruhem vedle nich. Čemu se vyhýbá, je v `TEXTS` ve `scroll-fx.ts`, obličej je `TWIN_HEAD`
+  v `src/lib/face.ts`. Na telefonu mají texty vpravo o 0,75 rem větší okraj, aby pruh zbyl.
 - **Dojezd.** Vykreslená délka jde za posunem jako tlumená pružina bez překmitu (`STIFFNESS` ve `spline.ts`),
-  takže se i při přichycení na práci hladce rozjede a dojede.
+  takže se i při přichycení hladce rozjede a dojede.
 
 S `prefers-reduced-motion` a bez JS se neukazuje: má smysl jen jako doprovod posunu (a bez JS nejde
 tvar spočítat z rozvržení). Hlídá `tests/home.spec.ts` a `tests/ui.spec.ts`.
@@ -53,13 +62,13 @@ tvar spočítat z rozvržení). Hlídá `tests/home.spec.ts` a `tests/ui.spec.ts
 
 Mění se jen v `src/scripts/spline-route.ts`; kreslení, barvy a měření stránky zůstávají beze změny.
 
-- `routePoints` vrací body, kterými křivka projde, shora dolů. Začátek je u videa (`START`), konec vedle
-  tlačítka „Další projekty“. Oblouky mezi body jsou hladké samy od sebe a nikdy nevyjedou mimo své konce.
-- Konstanty nahoře v souboru: `LEAN` (jak prudce smí oblouk do strany), `RADIUS` (jak velké
-  jsou oblouky), `EDGE` a `INSET` (jak blízko
-  k okraji), `NARROW` (kdy se oblouk vyklene nad textem na druhou stranu), `SHORT`, `GAP` (mezera od textu).
-- Další oblouk = další `go(y, odkud, kam, cíl)`; `y` musí jít pořád dolů. `odkud` a `kam` ve výšce textu
-  bere z `lane()`, tím zůstane čára mimo něj.
+- `routePoints` najde body, kterými křivka projde. Stránku rozdělí na vodorovné pásy podle toho, co v nich
+  překáží, v každém nechá volné svislé pruhy a ze všech cest vybere tu s nejnižší cenou (`price`): velké klidné
+  oblouky, žádné dlouhé rovné svislice, dál od okrajů a textů. Nový text na stránce tak nepotřebuje žádnou úpravu.
+- Oblouky mezi body jsou hladké (spojitá křivost) a nikdy nevyjedou mimo své konce.
+- Konstanty nahoře v souboru: `LEAN` (jak prudce smí do strany), `RADIUS` (nejmenší poloměr oblouku), `SWAY` (jak
+  moc se vlní), `arcHeight` (výška jednoho oblouku), `EDGE` (jak blízko k okraji), `GAP` (mezera od textu).
+- Místo, kde končí v kontaktu, je `END` ve `scroll-fx.ts`.
 - Tloušťka je `stroke` v `src/scripts/scroll-fx.ts`.
 
 ### Principy animace (Disney / *The Illusion of Life*, převedené na rozhraní)
@@ -93,7 +102,7 @@ Mění se jen v `src/scripts/spline-route.ts`; kreslení, barvy a měření str�
 ### Přístupnost
 
 13. **`prefers-reduced-motion: reduce`.** Nic se neskrývá ani nehýbe: obsah je vidět hned,
-    křivka se neukazuje, plynulý posun i přichytávání na práce jsou vypnuté. (WCAG 2.3.3 Animation
+    křivka se neukazuje, plynulý posun i přichytávání jsou vypnuté. (WCAG 2.3.3 Animation
     from Interactions, technika C39. [W3C Understanding 2.3.3](https://www.w3.org/WAI/WCAG21/Understanding/animation-from-interactions))
 14. **Nic se samo nehýbe déle než 5 s** (WCAG 2.2.2 Pause, Stop, Hide, úroveň A).
     Jediná výjimka je smyčka „Dělám …“ v úvodu: běží pořád a bez tlačítka, protože to tak chce
@@ -170,21 +179,24 @@ půl obrazovky předem a zruší po doběhnutí.
 Efekt svázaný s posunem je jediný, křivka: nemá dobu, její stav určuje poloha stránky. Video v ukázce
 má od načtení konečnou velikost i polohu a s posunem se nemění.
 
-## Přichytávání na práce
+## Přichytávání
 
-Každá práce na úvodu má výšku obrazovky a posun na ní zastaví. Pro každý vstup běží jediný mechanismus:
+Celá úvodní stránka je složená z obrazovek: úvod, video, práce, blok o AI agentech, čtyři položky „Co dělám“,
+příběh a kontakt. Každá má atribut `data-stop` a výšku displeje (`100lvh`, obsah v horních `100svh`), navazují
+na sebe bez mezer. Co se na nízké okno nevejde, obrazovku prodlouží. Pro každý vstup běží jediný mechanismus:
 
 - **Prst:** nativní `scroll-snap` v CSS (`src/components/pages/HomePage.astro`), `mandatory`
-  a `scroll-snap-stop: always` na pracích, takže jeden švih = jedna práce. Celý zbytek stránky pod pracemi
-  (`.rest`) je jedna vyšší plocha, uvnitř které se posouvá volně.
+  a `scroll-snap-stop: always`, takže jeden švih = další obrazovka. Uvnitř vyšší obrazovky se posouvá volně.
 - **Myš a touchpad:** `src/scripts/work-snap.ts` uvnitř Lenisu. První pohyb kolečkem rozjede stránku na
-  další práci (`MOVE_S`), dojezd setrvačnosti se zahodí. Mimo práce je posun volný a krajní práce se chytí, až
-  když je blízko (`CATCH`). `lenis/snap` se nepoužívá: čeká, až se kolečko uklidní, a setrvačnost touchpadu
-  ho pustí o několik prací dál.
-- **Klávesnice, posuvník, kotvy, Zpět, hledání na stránce:** beze změny, nativně.
+  další obrazovku (`MOVE_S`), dojezd setrvačnosti se zahodí. Vyšší obrazovka se čte volně, posun se zastaví na jejím
+  konci a až další pohyb jede dál. `lenis/snap` se nepoužívá: čeká, až se kolečko uklidní, a setrvačnost touchpadu
+  ho pustí o několik obrazovek dál.
+- **Klávesnice, posuvník, kotvy, Zpět, hledání na stránce:** nativně. Kotvy z hlavičky vedou na začátek obrazovky.
 - **`prefers-reduced-motion`:** žádné přichytávání, jen obyčejný posun.
 
-Svižnost posunu kolečkem mimo práce určuje `LERP` a dojezd na kotvu `ANCHOR_S` v `src/scripts/smooth-scroll.ts`.
+Nová obrazovka = prvek s `class="screen"` a `data-stop`; skript, křivka i testy si ji najdou samy.
+
+Svižnost volného posunu kolečkem určuje `LERP` a dojezd na kotvu `ANCHOR_S` v `src/scripts/smooth-scroll.ts`.
 Hlídá `tests/snap.spec.ts`.
 
 ## Jak přidat animaci

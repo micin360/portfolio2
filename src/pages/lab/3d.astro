@@ -1,6 +1,6 @@
 ---
 /**
- * Zkušební stránka 3D vrstvy (/portfolio2/lab/3d/, neindexuje se): všechna tři místa
+ * Zkušební stránka 3D vrstvy (/portfolio2/lab/3d/, neindexuje se): obě místa
  * velká pod sebou. Model se předá jen když soubor při buildu existuje – stejně jako na webu
  * (src/components/ModelSlot.astro). Slouží testům (tests/three.spec.ts) a majiteli k posouzení.
  */
@@ -15,11 +15,6 @@ const slots = [
     name: 'hero',
     title: 'Hero – úvodní scéna',
     note: 'Zaoblená tělesa (sklo, chrom, saténový kov, matný plast, svítivá modrá, jeden kus v akcentu). Kurzor nebo prst je odstrkuje, pak se vracejí. Vlevo dole zůstává klid pro jméno a titul jako na úvodní stránce.',
-  },
-  {
-    name: 'feature',
-    title: 'Feature – objekt u textu',
-    note: 'Skleněný uzel s proměnlivým průřezem a svítícím vláknem uvnitř. Natáčí se za kurzorem a s posunem stránky.',
   },
   {
     name: 'outro',
@@ -37,7 +32,7 @@ const slots = [
   <div class="wrap lab">
     <header class="lab-intro">
       <p class="label">Zkušebna 3D</p>
-      <h1>Tři místa pro 3D</h1>
+      <h1>Dvě místa pro 3D</h1>
       <p class="muted">
         Zástupné objekty, dokud nebudou finální modely. Štítek v rohu ukazuje stav místa:
         <code>placeholder</code> = zástupný objekt, <code>model</code> = načtený soubor z
@@ -46,7 +41,7 @@ const slots = [
       <p class="muted">
         Na počítači bez grafické karty (softwarové WebGL) zůstává statický obsah
         (<code>unsupported</code>). Vynutit vykreslení jde adresou s <code>?3d=software</code>,
-        jen vybraná místa s <code>?slots=hero,outro</code>.
+        jen vybrané místo s <code>?slots=hero</code>.
       </p>
     </header>
 
@@ -113,7 +108,7 @@ const slots = [
   };
   (window as unknown as { __lab3d: Lab }).__lab3d = lab;
 
-  // ?slots=hero,outro připojí jen vybraná místa (testy, porovnávání)
+  // ?slots=hero připojí jen vybrané místo (testy, porovnávání)
   const only = new URLSearchParams(location.search).get('slots')?.split(',').filter(Boolean);
   containers.forEach((_, name) => {
     if (!only || only.includes(name)) void lab.mount(name);
@@ -173,7 +168,6 @@ const slots = [
     background: var(--color-surface);
   }
 
-  .lab-frame--feature,
   .lab-frame--outro {
     height: min(78vh, 46rem);
     min-height: 26rem;

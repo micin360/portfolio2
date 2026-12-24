@@ -1,7 +1,7 @@
 ---
 /**
- * Místo pro 3D model (`hero`, `feature`, `outro`). Na úvodní stránce jsou dvě:
- * `feature` u dovedností a `hero` v kontaktu; `outro` je jen na zkušebně /lab/3d/.
+ * Místo pro 3D model (`hero`, `outro`). Na úvodní stránce je jen `hero` v kontaktu;
+ * `outro` je jen na zkušebně /lab/3d/.
  *
  * - Rozměry určuje CSS rodiče (kontejner vyplní 100 % × 100 %) – nic neposkočí.
  * - Pod canvasem je statický fallback v barvách majitele: vidět bez JS,
@@ -23,7 +23,7 @@ import type { Lang } from '../i18n/ui';
 import { withBase } from '../i18n/utils';
 import { biAttrs, type Bi } from '../i18n/bi';
 
-export type SlotName = 'hero' | 'feature' | 'outro';
+export type SlotName = 'hero' | 'outro';
 
 interface Props {
   slot: SlotName;
@@ -290,23 +290,6 @@ const modelUrl = hasModel ? withBase(`/models/${slot}.glb`) : undefined;
     box-shadow:
       inset 0 0 0 1px rgb(255 255 255 / 0.25),
       0 24px 50px -16px rgb(0 0 0 / 0.5);
-  }
-
-  .model-slot--feature .orb--a {
-    width: 46%;
-    left: 27%;
-    top: 24%;
-  }
-
-  .model-slot--feature .orb--b {
-    width: 14%;
-    left: 66%;
-    top: 16%;
-  }
-
-  .model-slot--feature .orb--c {
-    left: 18%;
-    top: 62%;
   }
 
   .model-slot--outro .orb--a {

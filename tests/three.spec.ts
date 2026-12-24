@@ -13,7 +13,7 @@ import { expect, test, type Page } from '@playwright/test';
  */
 const LAB = 'lab/3d/?3d=software';
 const LAB_HERO = 'lab/3d/?3d=software&slots=hero';
-const SLOTS = ['hero', 'feature', 'outro'] as const;
+const SLOTS = ['hero', 'outro'] as const;
 type Slot = (typeof SLOTS)[number];
 
 /** Hlášky ovladače GPU / prohlížeče, ne naší stránky (softwarové WebGL v CI). */
@@ -176,19 +176,19 @@ test.describe('3D vrstva – zkušební stránka', () => {
     expect(counts.outro ?? 0).toBe(0);
 
     // dispose() odstraní canvas, opakované mountSlot nenechá dva canvasy
-    const feature = slot(page, 'feature');
+    const outro = slot(page, 'outro');
     await page.evaluate(() => {
       const lab = (window as unknown as { __lab3d: { handles: Record<string, { dispose(): void } | null> } }).__lab3d;
-      lab.handles.feature?.dispose();
+      lab.handles.outro?.dispose();
     });
-    await expect(feature.locator('canvas')).toHaveCount(0);
-    await expect(feature).not.toHaveAttribute('data-slot-state', /.+/);
+    await expect(outro.locator('canvas')).toHaveCount(0);
+    await expect(outro).not.toHaveAttribute('data-slot-state', /.+/);
     await page.evaluate(async () => {
       const lab = (window as unknown as { __lab3d: { mount(n: string): Promise<unknown> } }).__lab3d;
-      await Promise.all([lab.mount('feature'), lab.mount('feature'), lab.mount('feature')]);
+      await Promise.all([lab.mount('outro'), lab.mount('outro'), lab.mount('outro')]);
     });
-    await expect(feature).toHaveAttribute('data-slot-state', 'placeholder', { timeout: 60_000 });
-    await expect(feature.locator('canvas')).toHaveCount(1);
+    await expect(outro).toHaveAttribute('data-slot-state', 'placeholder', { timeout: 60_000 });
+    await expect(outro.locator('canvas')).toHaveCount(1);
 
     expect(problems).toEqual([]);
   });

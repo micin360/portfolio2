@@ -19,20 +19,22 @@ tohoto webu jsou vlastní a udržují se tady.
 | `/portfolio2/ezdraft/` | EZDraft: co umí, kam míří a jak ho Martin řídí s AI agenty; texty v `src/content/ezdraft/{cs,en}.yml` |
 | `/portfolio2/projects/<slug>/` | krátká případová studie v barvě práce: obří název, hlavní obrázek, hned za ním postup (co jsem dělal, jak, technický postup, nástroje), další obrázky, videa a další práce |
 
-Sekce úvodní stránky v pořadí (`src/lib/nav.ts`, komponenta `src/components/pages/HomePage.astro`):
+Úvodní stránka je složená z obrazovek na výšku displeje a posun se na ně přichytává (`docs/animace.md`).
+Sekce v pořadí (`src/lib/nav.ts`, komponenta `src/components/pages/HomePage.astro`):
 
 1. **`#uvod`** – digitální dvojník od kraje ke kraji (`src/components/Twin.astro`, obrázek `public/images/twin-render.webp`),
    „Dělám …“ se slovy, která se stále dokola střídají (`src/components/FocusLoop.astro`), dvě tlačítka a obří jméno.
-2. **`#ukazka`** – místo pro showreel, zatím s videem Bota z bublin, od kraje ke kraji a pořád stejně velké;
+2. **`#ukazka`** – místo pro showreel, zatím s videem Bota z bublin, na ploše v barvě jeho pozadí;
    YouTube se načte až po kliknutí.
 3. **`#prace`** – 9 prací. Každá má výšku celé obrazovky a navazují na sebe bez mezer; dvojice stojí na širším
-   displeji vedle sebe. Posun se na práce přichytává (`docs/animace.md`). Každá práce má vlastní
+   displeji vedle sebe. Každá práce má vlastní
    barvu plochy a písma (`src/lib/work-colors.ts`, kontrast hlídá `check:contrast`), jednu větu, štítky
    (`src/components/ProjectTags.astro`) a odkaz „Jak vznikla práce“ na detail. Výběr, pořadí, věty
    a obrázky jsou v `src/lib/home.ts`; `focus` je podstatná část obrázku, která se nikdy neuřízne.
 4. **`#agenti`** – krátký blok o řízení AI agentů s odkazem na `/ezdraft/` (`src/components/AgentsBlock.astro`,
    texty `agents.*` v `src/i18n/ui.ts`; není v navigaci).
-5. **`#dovednosti`** – „Co dělám“: 3D objekt (místo `feature`), oblasti, nástroje a práce, které je dokládají (`src/lib/home.ts`).
+5. **`#dovednosti`** – „Co dělám“: čtyři oblasti, každá na celou obrazovku v barvách jedné ze svých prací, s nástroji
+   a pracemi, které ji dokládají (`src/lib/home.ts`).
 6. **`#profil`** – příběh (`src/content/about/`) a zkušenosti (`src/lib/home.ts`).
 7. **`#kontakt`** – výzva s interaktivní 3D scénou (místo `hero`), e-mail, CV a podmínky spolupráce (`#spoluprace`).
 8. Patička – sítě (`src/content/site/contact.yml` + GitHub) a stránky, které v liště nejsou.
@@ -43,7 +45,8 @@ Vnitřní stránky mají stejný vzhled jako úvod. Barva práce platí na úvod
 
 Obří nadpisy (`src/components/BigText.astro`) mají velikost spočítanou z tabulky šířek písmen
 (`src/lib/wide-font.ts`), takže se vejdou na každý displej. Znak, který v tabulce chybí, zastaví sestavení:
-je potřeba ho přidat do souboru písma `src/assets/fonts/roboto-flex-cs-wdth.woff2` i do tabulky.
+je potřeba ho přidat do souboru písma `src/assets/fonts/roboto-flex-cs-wdth.woff2` i do tabulek. Řádkování
+se počítá z výšky znaků (`INK` tamtéž): řádky jsou co nejhustší, ale háčky, čárky a dotahy se nikdy nedotknou.
 
 Mapa webu `/portfolio2/sitemap.xml` vzniká při sestavení (`src/pages/sitemap.xml.ts`), nová stránka = řádek v `PAGES`.
 
@@ -52,7 +55,7 @@ odpadá. Při posunu dolů se schová, při posunu nahoru vrátí (`src/scripts/
 
 ## 3D modely
 
-Tři místa: `hero` (v kontaktu), `feature` (u dovedností) a `outro` (jen na zkušebně, na stránce není) –
+Dvě místa: `hero` (v kontaktu) a `outro` (jen na zkušebně, na stránce není) –
 komponenta `src/components/ModelSlot.astro`, scény v `src/three/`. Když v `public/models/` chybí `<slot>.glb`, vykreslí se zástupný
 objekt; bez WebGL nebo bez JS zůstane statický obrázek z CSS.
 
@@ -67,7 +70,7 @@ a u výzvy ke kontaktu se usměje. Smlouva na model, rozpočet a postup krok za 
 Portrét, který se dívá za kurzorem (`src/components/GazePortrait.astro`, návod
 [docs/metahuman-pohled.md](docs/metahuman-pohled.md)), teď na stránce není; komponenta a skripty zůstávají v repozitáři.
 
-Zkušebna všech tří scén: `/portfolio2/lab/3d/` (`src/pages/lab/3d.astro`, `noindex`,
+Zkušebna obou scén: `/portfolio2/lab/3d/` (`src/pages/lab/3d.astro`, `noindex`,
 není v navigaci). Bez GPU (softwarové WebGL) zůstává na webu statický obrázek; na zkušebně
 jde kreslení vynutit adresou `?3d=software`.
 
@@ -175,7 +178,7 @@ Ověřuje se na GitHubu (majitel nechce místní buildy ani snímky obrazovky):
   (check:ui, check:contrast, check:twin, astro check), `npm run build` s výpisem velikostí,
   Playwright testy (telefon s Androidem + desktop): `tests/ui.spec.ts` (stránka),
   `tests/home.spec.ts` (vzhled úvodní stránky na 360 až 1920 px i na šířku: práce na celou obrazovku, výřezy,
-  kontrast, video, křivka), `tests/snap.spec.ts` (přichytávání na práce prstem a kolečkem),
+  kontrast, video, křivka), `tests/headings.spec.ts` (řádky obřích nadpisů), `tests/snap.spec.ts` (přichytávání prstem a kolečkem),
   `tests/pages.spec.ts` (vzhled vnitřních stránek na stejných šířkách),
   `tests/content.spec.ts` (obsah: výběr prací, Lab, zakázaná slova, koncepty),
   `tests/motion.spec.ts` (pohyb), `tests/three.spec.ts` (3D), `tests/twin.spec.ts` a `tests/twin-model.spec.ts` (dvojník:

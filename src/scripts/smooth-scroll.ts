@@ -1,5 +1,5 @@
 /**
- * Svižný plynulý posun kolečkem myši – Lenis (MIT). Na úvodní stránce navíc krokuje po pracích
+ * Svižný plynulý posun kolečkem myši – Lenis (MIT). Na úvodní stránce navíc krokuje po obrazovkách
  * (work-snap.ts).
  *
  * Jen pro jemný ukazatel s hoverem (myš, touchpad) a bez prefers-reduced-motion.
@@ -47,7 +47,8 @@ async function start() {
     e.preventDefault();
     // číslo, ne prvek: k prvku by Lenis scroll-padding přičetl ještě jednou
     const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-    const y = id === 'main' || id === 'uvod' ? 0 : target.getBoundingClientRect().top + window.scrollY - pad;
+    const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+    const y = id === 'main' || id === 'uvod' ? 0 : target.getBoundingClientRect().top + window.scrollY - pad - margin;
     history.pushState(history.state, '', a.hash);
     // fokus hned (bez posunu), jako u nativní kotvy; posun dojede plynule
     if (!target.matches('a, button, input, [tabindex]')) target.setAttribute('tabindex', '-1');

@@ -1,37 +1,50 @@
 /**
- * Krokování po pracích kolečkem myši nebo touchpadem: jeden pohyb = dojezd přesně na další práci.
- * Jen pro myš, uvnitř Lenisu (smooth-scroll.ts); prst má nativní scroll-snap (HomePage.astro).
+ * Krokování po obrazovkách úvodní stránky kolečkem myši nebo touchpadem: jeden pohyb = dojezd přesně
+ * na další obrazovku ([data-stop]), úplně dole na patičku. Jen pro myš, uvnitř Lenisu (smooth-scroll.ts);
+ * prst má nativní scroll-snap (HomePage.astro).
  *
  * Proč ne nativní scroll-snap ani hotový `lenis/snap`: nativní přichytávání vrátí krátký pohyb kolečka
  * zpátky a s Lenisem by se přetahovalo. `lenis/snap` čeká, až se kolečko uklidní, a setrvačnost
- * touchpadu ho pustí o několik prací dál. Tady rozhoduje hned první pohyb a dojezd setrvačnosti se zahodí.
+ * touchpadu ho pustí o několik obrazovek dál. Tady rozhoduje hned první pohyb a dojezd setrvačnosti se zahodí.
  *
- * Mimo práce se posouvá volně: před první a za poslední prací se krok ujme, až když je práce blízko
- * a posun míří k ní. Klávesnice, posuvník, kotvy a hledání jdou nativně, odkudkoli mezi pracemi
- * další pohyb kolečkem dojede na nejbližší práci v daném směru.
+ * Co se na nízkou obrazovku nevejde, je vyšší než okno: uvnitř se čte volně, zastaví se na jeho konci
+ * a až další pohyb jede dál. Klávesnice, posuvník, kotvy a hledání jdou nativně, odkudkoli mezi
+ * obrazovkami další pohyb kolečkem dojede na nejbližší v daném směru.
  */
 import type Lenis from 'lenis';
 
-/** Jak dlouho jede stránka na další práci (s). */
+/** Jak dlouho jede stránka na další obrazovku (s). */
 const MOVE_S = 0.6;
 const EASE = (t: number) => 1 - (1 - t) ** 4;
-/** Z jaké vzdálenosti (podíl výšky okna) se posun mimo práce přichytí na krajní práci. */
-const CATCH = 0.4;
 /** Pauza mezi událostmi kolečka, po které jde o nový pohyb (ms). */
 const PAUSE_MS = 140;
-/** Jak dlouho po dojezdu se zahodí všechno, co slábne nebo jen kolísá (ms); mezi pracemi i potom, dokud síla neroste. */
+/** Jak dlouho po dojezdu se zahodí všechno, co slábne nebo jen kolísá (ms); mezi obrazovkami i potom, dokud síla neroste. */
 const INERTIA_MS = 900;
 /** Menší pohyb (px) ještě není krok, jen chvění prstu na touchpadu. */
 const MIN_PX = 8;
 
+/** Obrazovka: začátek a poloha, ve které je vidět její konec (u nízkých oken níž než začátek). */
+type Stop = { top: number; end: number };
 type Wheel = { deltaX: number; deltaY: number; event: Event };
 
 /** Vrátí rozhodnutí pro volbu `virtualScroll` v Lenisu: false = událost patří krokování. */
 export function createWorkSnap(getLenis: () => Lenis) {
-  let stops: number[] = [];
+  let stops: Stop[] = [];
   const measure = () => {
-    const tops = [...document.querySelectorAll('.work')].map((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
-    stops = [...new Set(tops)].sort((a, b) => a - b);
+    const vh = window.innerHeight;
+    const max = document.documentElement.scrollHeight - vh;
+    const found = new Map<number, Stop>();
+    for (const el of document.querySelectorAll('[data-stop]')) {
+      const box = el.getBoundingClientRect();
+      const y = box.top + window.scrollY;
+      // úvod začíná až pod lištou, stránka ale nahoře
+      const top = Math.min(max, y < vh / 2 ? 0 : Math.round(y));
+      const end = Math.min(max, Math.round(box.bottom + window.scrollY - vh));
+      const same = found.get(top)?.end ?? top;
+      found.set(top, { top, end: end - top < 8 ? same : Math.max(same, end) });
+    }
+    if (found.size && !found.has(max)) found.set(max, { top: max, end: max });
+    stops = [...found.values()].sort((a, b) => a.top - b.top);
   };
   measure();
   if (stops.length) {
@@ -45,19 +58,21 @@ export function createWorkSnap(getLenis: () => Lenis) {
   let lastSize = 0;
   let sum = 0;
 
-  /** Kam posun patří: poloha další práce, nebo null = volný posun. */
+  /** Kam posun patří: poloha zastávky, nebo null = volně (uvnitř vyšší obrazovky, na kraji stránky). */
   const target = (delta: number) => {
     const lenis = getLenis();
     const y = lenis.scroll;
-    const [first, last] = [stops[0], stops[stops.length - 1]];
-    const near = window.innerHeight * CATCH;
     const planned = lenis.targetScroll + delta;
+    const i = stops.findLastIndex((s) => s.top <= y + 1);
+    const at = stops[i];
     if (delta > 0) {
-      if (y < first - 1) return planned > first - near ? first : null;
-      return stops.find((s) => s > y + 1) ?? null;
+      if (at && y < at.end - 1) return planned < at.end ? null : at.end;
+      return stops[i + 1]?.top ?? null;
     }
-    if (y > last + 1) return planned < last + near ? last : null;
-    return stops.filter((s) => s < y - 1).pop() ?? null;
+    if (!at) return null;
+    if (y > at.end + 1) return at.end;
+    if (y > at.top + 1) return planned > at.top ? null : at.top;
+    return stops[i - 1]?.end ?? null;
   };
 
   return ({ deltaX, deltaY, event }: Wheel) => {
@@ -67,10 +82,8 @@ export function createWorkSnap(getLenis: () => Lenis) {
     const size = Math.abs(deltaY);
     const paused = now - lastTime > PAUSE_MS;
     // setrvačnost slábne; stejně silná nebo silnější událost je další zub kolečka nebo nový pohyb
-    const y = getLenis().scroll;
-    const outside = y < stops[0] - 1 || y > stops[stops.length - 1] + 1;
     const to = target(deltaY);
-    const late = now - arrived > INERTIA_MS && (outside || to === null || size > lastSize);
+    const late = now - arrived > INERTIA_MS && (to === null || size > lastSize);
     const fresh = paused || late || (size >= 80 && size >= lastSize) || size > Math.max(40, lastSize * 1.3);
     if (paused || Math.sign(deltaY) !== Math.sign(sum)) sum = 0;
     lastTime = now;
@@ -81,7 +94,7 @@ export function createWorkSnap(getLenis: () => Lenis) {
       return false;
     };
     if (now < moving) return swallow();
-    // volný posun; po dojezdu na krajní práci ho setrvačnost ještě nespustí
+    // volný posun; po dojezdu na zastávku ho setrvačnost ještě nespustí
     if (to === null) return fresh ? true : swallow();
     if (fresh) sum += deltaY;
     if (!fresh || Math.abs(sum) < MIN_PX) return swallow();

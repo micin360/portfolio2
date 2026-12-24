@@ -21,16 +21,14 @@ import { PALETTE, clamp, createRadialTexture, damp, detectQuality, disposeObject
 import type { MountOptions, SlotHandle, SlotName, SlotState } from './index';
 import type { FrameState, LoadedModel, SlotKit, SlotScene } from './types';
 import { createHero } from './scenes/hero';
-import { createFeature } from './scenes/feature';
 import { createOutro } from './scenes/outro';
 import { createHeroFromModel, createModelStage, topLevelPieces } from './scenes/model';
 
 const STUDIO: Record<SlotName, StudioOptions> = {
   hero: { key: 1, strips: 1, rim: 1, accent: 1 },
-  feature: { key: 1.1, strips: 1.1, rim: 1.25, accent: 1 },
   outro: { key: 1.4, strips: 1.25, rim: 0.9, accent: 0.8 },
 };
-const EXPOSURE: Record<SlotName, number> = { hero: 1.05, feature: 1.1, outro: 1.2 };
+const EXPOSURE: Record<SlotName, number> = { hero: 1.05, outro: 1.2 };
 
 export const STATE_ATTR = 'data-slot-state';
 
@@ -103,8 +101,6 @@ function buildScene(slot: SlotName, kit: SlotKit, model: LoadedModel | null): Sl
   switch (slot) {
     case 'hero':
       return createHero(kit);
-    case 'feature':
-      return createFeature(kit);
     case 'outro':
       return createOutro(kit);
   }
