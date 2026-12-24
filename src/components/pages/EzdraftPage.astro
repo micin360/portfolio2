@@ -64,11 +64,14 @@ const both = (key: 'title' | 'description') => ({
               <p class="tag">{d.plan.tag}</p>
               <h2 id={`plan-${l}`}>{d.plan.title}</h2>
             </div>
-            <ul class="list">
-              {d.plan.items.map((x) => (
-                <li>{x}</li>
-              ))}
-            </ul>
+            <div class="plan-text">
+              <p class="text">{d.plan.text}</p>
+              <ul class="list">
+                {d.plan.items.map((x) => (
+                  <li>{x}</li>
+                ))}
+              </ul>
+            </div>
           </div>
         </section>
 
@@ -213,6 +216,11 @@ const both = (key: 'title' | 'description') => ({
 
   .plan .tag {
     margin-bottom: 1rem;
+  }
+
+  .plan-text {
+    display: grid;
+    gap: 1.25rem;
   }
 
   .process-text {

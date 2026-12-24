@@ -24,6 +24,7 @@ today:
 plan:
   title: "Where it is heading"
   tag: "A plan, not finished yet"
+  text: "Tools for branching stories already exist. But some of them are paid, and I don’t find the others comfortable to work with. I want the branching right next to the script, in one program."
   items:
     - "Game scripts where the story branches depending on the player"
     - "Stories for Dungeons & Dragons, which is a hobby of mine"

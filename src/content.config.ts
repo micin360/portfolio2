@@ -148,7 +148,7 @@ const ezdraft = defineCollection({
     why: z.object(titled),
     today: z.object({ title: z.string(), items: z.array(z.string()), gamesTitle: z.string(), games: z.string() }),
     /** plán, ne hotové funkce – na stránce oddělený štítkem `tag` */
-    plan: z.object({ title: z.string(), tag: z.string(), items: z.array(z.string()) }),
+    plan: z.object({ ...titled, tag: z.string(), items: z.array(z.string()) }),
     process: z.object({
       ...titled,
       back: z.string(),

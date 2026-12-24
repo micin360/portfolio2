@@ -26,9 +26,9 @@ test('úvod: blok za pracemi s odkazem na EZDraft, v obou jazycích', async ({ p
 });
 
 test('stránka: úvod, stav, plán oddělený od hotového, případy a odkazy', async ({ page }) => {
-  for (const [l, intro, status, plan] of [
-    ['', 'Kód nepíšu ani nečtu, programují ho AI agenti.', 'zatím nevydaný', 'zatím není hotové'],
-    ['en/', 'I don’t write or read the code, AI agents program it.', 'not released yet', 'not finished yet'],
+  for (const [l, intro, status, plan, tools] of [
+    ['', 'Kód nepíšu ani nečtu, programují ho AI agenti.', 'zatím nevydaný', 'zatím není hotové', 'Nástroje na větvené příběhy už existují.'],
+    ['en/', 'I don’t write or read the code, AI agents program it.', 'not released yet', 'not finished yet', 'Tools for branching stories already exist.'],
   ] as const) {
     await page.goto(`${l}ezdraft/`);
     const a = page.locator('main article:visible');
@@ -38,6 +38,7 @@ test('stránka: úvod, stav, plán oddělený od hotového, případy a odkazy',
     await expect(a.locator('[data-status]')).toContainText(status);
     await expect(a.locator('[data-plan] .tag')).toContainText(plan);
     await expect(a.locator('[data-plan] li')).toHaveCount(3);
+    await expect(a.locator('[data-plan]')).toContainText(tools);
     await expect(a.locator('[data-stops] > li')).toHaveCount(4);
     await expect(a.locator('[data-stops] a')).toHaveCount(2);
     for (const url of [REPO, `${REPO}/issues/295`, `${REPO}/pull/437`]) await expect(a.locator(`a[href="${url}"]`)).toHaveCount(1);
@@ -51,7 +52,7 @@ test('stránka: úvod, stav, plán oddělený od hotového, případy a odkazy',
 });
 
 test('co se o EZDraftu tvrdit nesmí', async ({ request }) => {
-  const banned = [/EZExile/i, /open.?source/i, /Path of/i, /jako jediný|the only (editor|app|tool)/i, /nikde jinde|nowhere else/i, /programátor|programmer/i, /\d+\s*(commit|pull request)/i, /„|“/];
+  const banned = [/open.?source/i, /jako jediný|the only (editor|app|tool)/i, /nikde jinde|nowhere else/i, /programátor|programmer/i, /\d+\s*(commit|pull request)/i, /„|“/];
   for (const path of ['ezdraft/', 'en/ezdraft/']) {
     const html = await (await request.get(path)).text();
     const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));

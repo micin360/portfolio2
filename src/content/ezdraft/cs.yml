@@ -26,6 +26,7 @@ today:
 plan:
   title: "Kam míří"
   tag: "Plán, zatím není hotové"
+  text: "Nástroje na větvené příběhy už existují. Některé jsou ale placené a u jiných mi nesedí ovládání. Chci mít větvení přímo vedle scénáře, v jednom programu."
   items:
     - "Scénáře pro hry, kde se příběh větví podle hráče"
     - "Příběhy pro Dungeons & Dragons, které jsou můj koníček"
