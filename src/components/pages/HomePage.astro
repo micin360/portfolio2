@@ -560,6 +560,16 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
     border-radius: 0;
   }
 
+  /* telefon: celé video bez ořezu, uprostřed své plochy */
+  @media (max-width: 47.99rem), (max-height: 30rem) {
+    .video-full {
+      --sx: 0;
+      --sy: 0;
+      --sw: 1;
+      --sh: 1;
+    }
+  }
+
   .video-full :global(.video) {
     position: absolute;
     inset: 0;
@@ -679,7 +689,7 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
 
   /* Obrázek vyplní svou plochu (jako cover), jen ne za cenu uříznutí toho podstatného: velikost
      omezí volné místo pro podstatnou část (--sx --sy --sw --sh z home.ts). Co pak nevyjde,
-     doplní barva práce a hrana obrázku se do ní rozplyne.
+     doplní barva práce, hrana obrázku je ostrá.
      --bx, --by: pruh vlevo a nahoře, který patří textu. */
   .work-pic,
   .video-full {
@@ -721,29 +731,14 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
       ),
       100cqh - var(--_h) * (var(--sy) + var(--sh))
     );
-    /* měkká hrana (4 % obrázku) jen tam, kde obrázek končí uvnitř plochy */
-    --_l: clamp(0px, (var(--_x) + var(--_w) * var(--_cut)) * 99, var(--_w) * 0.04);
-    --_r: clamp(0px, (100cqw - var(--_x) - var(--_w) * (1 - var(--_cut))) * 99, var(--_w) * 0.04);
-    --_t: clamp(0px, var(--_y) * 99, var(--_h) * 0.04);
-    --_b: clamp(0px, (100cqh - var(--_y) - var(--_h)) * 99, var(--_h) * 0.04);
-    --_mask: linear-gradient(
-        to right,
-        transparent calc(var(--_cut) * 100%),
-        #000 calc(var(--_cut) * 100% + var(--_l)),
-        #000 calc((1 - var(--_cut)) * 100% - var(--_r)),
-        transparent calc((1 - var(--_cut)) * 100%)
-      ),
-      linear-gradient(transparent, #000 var(--_t), #000 calc(100% - var(--_b)), transparent);
     position: absolute;
     left: var(--_x);
     top: var(--_y);
     width: var(--_w);
     height: var(--_h);
     max-width: none;
-    -webkit-mask-image: var(--_mask);
-    mask-image: var(--_mask);
-    -webkit-mask-composite: source-in;
-    mask-composite: intersect;
+    /* bez masek (majitel, 2026-12-24); jen odřízne černé pruhy, které jsou přímo v souboru (--cut) */
+    clip-path: inset(0 calc(var(--_cut) * 100%));
   }
 
   .work--brighten img {
@@ -891,8 +886,6 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
       grid-area: 2 / 1;
       margin-top: calc(var(--lap, 0) * -1cqw);
       margin-bottom: calc(-1 * var(--_bar));
-      -webkit-mask-image: linear-gradient(transparent, #000 calc(var(--fade, 0) * 1%));
-      mask-image: linear-gradient(transparent, #000 calc(var(--fade, 0) * 1%));
     }
 
     .work--full .work-pic::after {
