@@ -328,10 +328,15 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
 
     .hero,
     .video-section,
-    .works-head,
     .work,
     .rest {
       scroll-snap-align: start;
+    }
+
+    /* nadpis prací dole na obrazovce, tedy přesně o výšku okna před první prací: s bližší zastávkou by
+       tah prstem první práci přejel a švih by dojel až na druhou */
+    .works-head {
+      scroll-snap-align: end;
     }
 
     .work,
