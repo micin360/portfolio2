@@ -1,6 +1,6 @@
 /**
  * Mapa webu (/portfolio2/sitemap.xml): všechny veřejné stránky v obou jazycích.
- * Zkušebny, CV a návrhy vzhledu (noindex) do ní nepatří. Nová stránka = řádek v PAGES.
+ * Zkušebny a CV (noindex) do ní nepatří. Nová stránka = řádek v PAGES.
  */
 import type { APIRoute } from 'astro';
 import { LANGS } from '../i18n/bi';

@@ -244,10 +244,8 @@ test.describe('texty úvodní stránky', () => {
     if (site.cv) await expect(cv).toHaveAttribute('href', `${BASE}cv/martin-luskac-cv.pdf`);
   });
 
-  test('návrhy A až C vedou zpátky na web, hlavní web na ně neodkazuje', async ({ request }) => {
-    for (const v of ['a', 'b', 'c']) expect(await (await request.get(`navrhy/${v}/`)).text()).toContain('<a href="../../">Web</a>');
-    expect(await (await request.get('navrhy/')).text()).toContain('<a href="../"');
-    expect(await (await request.get('./')).text()).not.toContain('navrhy');
+  test('staré návrhy vzhledu na /navrhy/ už neexistují', async ({ request }) => {
+    for (const path of ['navrhy/', 'navrhy/a/', 'navrhy/b/', 'navrhy/c/']) expect((await request.get(path)).status(), path).toBe(404);
   });
 });
 
@@ -328,11 +326,11 @@ test.describe('co na webu nesmí být', () => {
   ];
 
   test('zakázaná slova, zástupné obrázky, koncepty a odkaz na zkušebnu', async ({ request }) => {
-    // skrytý projekt se nesmí objevit ani adresou, ani jménem (v textu, v mapě webu, v návrzích vzhledu);
+    // skrytý projekt se nesmí objevit ani adresou, ani jménem (v textu, v mapě webu, v CV);
     // když žádný skrytý není, seznam je prázdný a hlídají se jen ostatní pravidla
     const hidden = DRAFTS.flatMap((s) => [s, ...['cs', 'en'].map((l) => source(l, s).match(/^title: "?(.+?)"?$/m)![1])]).map((t) => t.toLowerCase());
     const found: string[] = [];
-    for (const path of ['sitemap.xml', 'cv/', 'en/cv/', 'navrhy/', 'navrhy/a/', 'navrhy/b/', 'navrhy/c/']) {
+    for (const path of ['sitemap.xml', 'cv/', 'en/cv/']) {
       const res = await request.get(path);
       expect(res.status(), path).toBe(200);
       const text = (await res.text()).toLowerCase();

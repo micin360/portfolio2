@@ -136,7 +136,7 @@ test('mapa webu: veřejné stránky v obou jazycích, bez zkušeben', async ({ r
   for (const p of ['', 'en/', 'ezdraft/', 'en/ezdraft/', 'projects/', 'en/lab/']) expect(locs).toContain(`https://micin360.github.io${BASE}${p}`);
   expect(new Set(locs).size).toBe(locs.length);
   for (const u of locs) {
-    expect(u).not.toMatch(/\/lab\/.+|\/cv\/|\/navrhy\//);
+    expect(u).not.toMatch(/\/lab\/.+|\/cv\//);
     expect((await request.get(new URL(u).pathname)).status(), u).toBe(200);
   }
   expect(await (await request.get('ezdraft/')).text()).toContain(`rel="sitemap"`);
