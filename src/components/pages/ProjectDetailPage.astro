@@ -87,7 +87,7 @@ const missing = both('missingStep');
             ))
           }
         </p>
-        <h1 class="big-box"><BigText v={title} lines={side ? 'fit' : 'one'} /></h1>
+        <h1 class="big-box"><BigText v={title} lines="one" /></h1>
         {
           versions.map(({ l, t, d }) => (
             <div class="intro" data-l={l}>
@@ -426,20 +426,40 @@ const missing = both('missingStep');
       grid-area: tools;
     }
 
-    /* obrázek na výšku: vpravo až do kraje, vlevo název a hned pod ním postup */
+    /* užší obrázek: název přes celou šířku, pod ním vpravo obrázek až do kraje
+       a vedle něj popis, štítky a hned postup */
     .detail--side .top {
       display: grid;
-      grid-template: auto 1fr / minmax(0, 1fr) auto;
+      grid-template: auto auto auto 1fr / minmax(0, 1fr) auto;
+    }
+
+    .detail--side .head {
+      display: contents;
+    }
+
+    .detail--side .back {
+      grid-area: 1 / 1 / auto / span 2;
+      margin: clamp(1rem, 2cqw, 1.75rem) var(--pad) clamp(1.75rem, 4.5cqw, 4.25rem);
+    }
+
+    .detail--side h1 {
+      grid-area: 2 / 1 / auto / span 2;
+      margin: 0 var(--pad) clamp(1.5rem, 3.5cqw, 3.5rem);
+    }
+
+    .detail--side .intro {
+      grid-area: 3 / 1;
+      padding: 0 var(--pad) clamp(1.75rem, 3.5cqw, 3.5rem);
     }
 
     .detail--side .cover {
-      grid-area: 1 / 2 / span 2;
+      grid-area: 3 / 2 / span 2;
       align-self: start;
-      width: min(46cqw, var(--ratio) * 125svh);
+      width: min(50cqw, var(--ratio) * 125svh);
     }
 
     .detail--side .about {
-      grid-area: 2 / 1;
+      grid-area: 4 / 1;
       grid-template: 'note' 'did' 'how' 'tools' / minmax(0, 1fr);
       padding-top: 0;
       align-content: start;
