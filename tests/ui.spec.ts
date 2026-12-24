@@ -10,7 +10,7 @@
  *      obrázky, plánování 3D míst a ?3d=off
  *   8. detail projektu a návrat, výpis projektů, interní odkazy
  * Vzhled úvodní stránky (barvy prací, výřezy, nadpisy, šířky) je v tests/home.spec.ts,
- * vnitřních stránek v tests/pages.spec.ts, přichytávání na práce v tests/snap.spec.ts,
+ * vnitřních stránek v tests/pages.spec.ts, přichytávání v tests/snap.spec.ts,
  * 3D scény mají vlastní testy v tests/three.spec.ts.
  *
  * Nový ovladač = nový řádek v CONTROLS níže. Nová sekce = src/lib/nav.ts + SECTIONS níže.
@@ -44,7 +44,7 @@ const CONTROLS: Control[] = [
   { name: 'přepínač jazyka', path: '', target: '[data-lang-switch]', layer: { within: null, pseudo: '::before' } },
   { name: 'jméno v liště', path: '', target: '.brand', layer: { within: null, pseudo: '::before' }, desktopOnly: true },
   { name: 'odkaz v liště', path: '', target: '.site-header .nav-link', layer: { within: null, pseudo: '::before' } },
-  { name: 'tlačítko (obrysové)', path: '', target: '.works-all .btn--ghost', layer: { within: null, pseudo: '::before' } },
+  { name: 'tlačítko (obrysové)', path: '', target: '.works-all', layer: { within: null, pseudo: '::before' } },
   { name: 'tlačítko (plné)', path: '', target: '#kontakt .btn--primary', layer: { within: null, pseudo: '::before' } },
   {
     name: 'práce na úvodní stránce',
@@ -91,7 +91,7 @@ const CONTROLS: Control[] = [
 /** Sekce úvodní stránky v pořadí (stejně jako src/lib/nav.ts). */
 const SECTIONS = ['uvod', 'ukazka', 'prace', 'agenti', 'dovednosti', 'profil', 'kontakt'];
 /** Místa pro 3D model na úvodní stránce (v pořadí) a sekce, ve kterých jsou. */
-const SLOTS = { feature: 'dovednosti', hero: 'kontakt' } as const;
+const SLOTS = { hero: 'kontakt' } as const;
 
 const DETAIL = 'projects/pcg-foliage/';
 const PAGES = ['', 'projects/', 'lab/', 'ezdraft/', DETAIL];
@@ -973,16 +973,14 @@ async function splineState(page: Page) {
     };
     const s = document.querySelector<HTMLElement>('[data-spline]')!;
     const main = document.querySelector<HTMLElement>('main')!;
-    const video = document.querySelector<HTMLElement>('[data-reel]')!;
-    const end = document.querySelector<HTMLElement>('#prace .works-all .btn')!;
+    const end = document.querySelector<HTMLElement>('#kontakt')!;
     return {
       hidden: s.hidden,
       progress: Number(s.dataset.progress ?? 'NaN'),
       from: Number(s.dataset.from ?? 'NaN'),
       to: Number(s.dataset.to ?? 'NaN'),
-      start: top(video) - top(main) + video.offsetHeight * 0.35,
       endTop: top(end) - top(main),
-      endBottom: top(end) - top(main) + end.offsetHeight,
+      endBottom: top(end) - top(main) + end.offsetHeight / 2,
       chunks: s.querySelectorAll('svg').length,
       overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
@@ -1004,24 +1002,27 @@ async function splineAt(page: Page, y: number) {
   return prev;
 }
 
-/** Křivka sedí na sekce: začíná na videu a končí u tlačítka „Další projekty“. */
+/** Křivka sedí na stránku: začíná nad jejím horním okrajem a končí v horní polovině kontaktu. */
 function expectFits(s: Awaited<ReturnType<typeof splineState>>, label: string) {
-  expect(Math.abs(s.from - s.start), `${label}: začátek křivky není na videu`).toBeLessThanOrEqual(2);
-  expect(s.to, `${label}: konec křivky nad tlačítkem`).toBeGreaterThanOrEqual(s.endTop);
-  expect(s.to, `${label}: konec křivky pod tlačítkem`).toBeLessThanOrEqual(s.endBottom);
+  expect(s.from, `${label}: začátek křivky je vidět`).toBeLessThan(0);
+  expect(s.to, `${label}: konec křivky nad kontaktem`).toBeGreaterThanOrEqual(s.endTop);
+  expect(s.to, `${label}: konec křivky moc nízko`).toBeLessThanOrEqual(s.endBottom);
   expect(s.chunks, `${label}: křivka není rozdělená na úseky`).toBeGreaterThan(3);
 }
+
+/** Trasa se počítá až v klidu po načtení. */
+const splineReady = (page: Page) => expect(page.locator('[data-spline] svg').first()).toBeAttached();
 
 test.describe('křivka při posunu', () => {
   test.beforeEach(({ page }) => freeScroll(page));
 
-  test('průběh 0 → mezi → 1, při posunu zpět klesá; CLS 0, bez přetečení, konzole bez chyb', async ({ page }) => {
+  test('průběh od začátku po konec, při posunu zpět klesá; CLS 0, bez přetečení, konzole bez chyb', async ({ page }) => {
     await watchShifts(page);
     const errors = collectErrors(page);
     await blockExternal(page);
     await page.goto('');
     await page.waitForLoadState('load');
-    await page.waitForTimeout(300);
+    await splineReady(page);
     const s0 = await splineState(page);
     expect(s0.hidden, 'křivka se neukázala').toBe(false);
     expectFits(s0, 'po načtení');
@@ -1032,19 +1033,20 @@ test.describe('křivka při posunu', () => {
         for (let n: HTMLElement | null = el; n; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
         return y;
       };
-      const r = document.querySelector<HTMLElement>('[data-reel]')!;
       const w = document.querySelector<HTMLElement>('#prace')!;
-      return { reel: top(r) + r.offsetHeight / 2, workEnd: top(w) + w.offsetHeight };
+      return { workEnd: top(w) + w.offsetHeight };
     });
-    expect(await splineAt(page, 0), 'na začátku stránky má být průběh 0').toBe(0);
-    const mid = await splineAt(page, geo.reel - vh * 0.62);
-    expect(mid, 'uprostřed (u karty videa)').toBeGreaterThan(0);
+    const first = await splineAt(page, 0);
+    expect(first, 'v úvodu je vykreslený jen začátek').toBeGreaterThan(0);
+    expect(first).toBeLessThan(0.15);
+    const mid = await splineAt(page, geo.workEnd - vh);
+    expect(mid, 'u poslední práce').toBeGreaterThan(first);
     expect(mid).toBeLessThan(1);
-    expect(await splineAt(page, geo.workEnd), 'na konci úseku').toBe(1);
-    const back = await splineAt(page, geo.reel - vh * 0.62);
+    expect(await splineAt(page, 1e6), 'na konci stránky').toBe(1);
+    const back = await splineAt(page, geo.workEnd - vh);
     expect(back, 'při posunu zpět průběh klesá').toBeLessThan(1);
     expect(Math.abs(back - mid)).toBeLessThan(0.02);
-    expect(await splineAt(page, 0)).toBe(0);
+    expect(await splineAt(page, 0)).toBe(first);
     const s1 = await splineState(page);
     expect(s1.overflowX, 'vodorovný posuvník').toBeLessThanOrEqual(0);
     const shifts = await page.evaluate(() => (window as any).__shifts as { value: number }[]);
@@ -1055,6 +1057,7 @@ test.describe('křivka při posunu', () => {
   test('po změně velikosti okna a po přepnutí jazyka se křivka přepočítá', async ({ page }) => {
     await page.goto('');
     await page.waitForLoadState('load');
+    await splineReady(page);
     expectFits(await splineState(page), 'po načtení');
     const vp = page.viewportSize()!;
     await page.setViewportSize({ width: Math.round(vp.width * 0.8), height: vp.height });

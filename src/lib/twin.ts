@@ -14,10 +14,12 @@ export interface TwinFrame {
   yaw: number;
   pitch: number;
   roll: number;
+  /** hlava v obrázku (zleva, shora, zprava, zdola): tudy křivka na úvodní stránce nevede */
+  head: [number, number, number, number];
 }
 
 /** Záběr živé 3D verze v klidu: hlava, krk a ramena, pohled na návštěvníka. */
-export const TWIN_LIVE: TwinFrame = { eyeX: 0.5, eyeY: 0.36, eyeToTop: 0.24, yaw: 0, pitch: 0, roll: 0 };
+export const TWIN_LIVE: TwinFrame = { eyeX: 0.5, eyeY: 0.36, eyeToTop: 0.24, yaw: 0, pitch: 0, roll: 0, head: [0.29, 0.1, 0.71, 0.66] };
 
 /**
  * Statický render. Rozměry jsou skutečné rozlišení souboru – na stránce se nad ně nezvětšuje.
@@ -28,5 +30,5 @@ export const TWIN_RENDER = {
   src: '/images/twin-render.webp',
   width: 768,
   height: 768,
-  frame: { eyeX: 0.664, eyeY: 0.514, eyeToTop: 0.417, yaw: 0.73, pitch: 0, roll: 0.05 } as TwinFrame,
+  frame: { eyeX: 0.664, eyeY: 0.514, eyeToTop: 0.417, yaw: 0.73, pitch: 0, roll: 0.05, head: [0.17, 0.08, 0.82, 0.95] } as TwinFrame,
 };

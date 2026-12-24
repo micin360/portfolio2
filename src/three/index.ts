@@ -4,7 +4,7 @@
  * importovat staticky i dynamicky – three.js se do úvodního JS nedostane ani tak.
  */
 
-export type SlotName = 'hero' | 'feature' | 'outro';
+export type SlotName = 'hero' | 'outro';
 export type SlotState = 'loading' | 'placeholder' | 'model' | 'unsupported';
 export interface MountOptions {
   slot: SlotName;

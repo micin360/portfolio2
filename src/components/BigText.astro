@@ -2,6 +2,7 @@
 /**
  * Obří nadpis v nejširším řezu písma (.big v global.css). Řádky a jejich šířku spočítá
  * src/lib/wide-font.ts při buildu, velikost písma se pak v CSS přizpůsobí místu.
+ * Rozteč řádků taky: `--lh0` je nejmenší, větší dostane jen nadpis, kterému by se dotýkaly háčky a dotahy.
  * Velikost omezuje `--cap`, místo, které má zůstat volné, `--side`.
  *   lines="fit"  telefon až 3 řádky, od 48 rem nejvýš 2 (výchozí)
  *   lines="one"  od 48 rem jeden řádek
@@ -21,9 +22,9 @@ const same = [v, ...peers].every((x) => x.cs === x.en);
 const versions = LANGS.slice(0, same ? 1 : undefined).map((l) => {
   const own = bigLines(v[l]);
   const all = [own, ...peers.map((p) => bigLines(p[l]))];
-  const max = (k: 'em1' | 'em2' | 'em3') => Math.max(...all.map((b) => b[k]));
+  const max = (k: 'em1' | 'em2' | 'em3' | 'lh2' | 'lh3' | 'top') => Math.max(...all.map((b) => b[k]));
   const n = Math.max(...all.map((b) => b.rows.flat().length));
-  return { l, rows: own.rows, style: `--em1:${max('em1')};--em2:${max('em2')};--em3:${max('em3')};--n:${n}` };
+  return { l, rows: own.rows, style: `--em1:${max('em1')};--em2:${max('em2')};--em3:${max('em3')};--lh2:${max('lh2')};--lh3:${max('lh3')};--top:${max('top')};--n:${n}` };
 });
 ---
 

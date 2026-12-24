@@ -212,16 +212,24 @@ html[lang='en'] [data-l='cs'] {
 }
 
 /* ---------- obří nadpisy (BigText.astro) ----------
-   Velikost = volná šířka kontejneru / šířka nejdelšího řádku (--em*), nejvýš --cap. */
+   Velikost = volná šířka kontejneru / šířka nejdelšího řádku (--em*), nejvýš --cap.
+   Řádkování: --lh0 (hutné), nebo tolik, aby se písmena sousedních řádků nedotkla (--lh2, --lh3
+   z wide-font.ts). Co je navíc, vyrovnají okraje, takže první řádek stojí vždy stejně; jen když nad něj
+   vyčnívá háček nebo čárka (--top), odsadí se o tolik níž. */
 .big {
   --em: var(--em3);
+  --lh: var(--lh3);
+  --_lh0: var(--lh0, 0.95);
+  --_lh: max(var(--_lh0), var(--lh));
   display: block;
   width: fit-content;
   font-family: 'Roboto Flex Wide', var(--font-sans);
   font-size: min(var(--cap, 100rem), (100cqw - var(--side, 2 * var(--pad))) / var(--em));
   font-stretch: 151%;
   font-weight: 900;
-  line-height: 0.95;
+  line-height: var(--_lh);
+  margin-block: calc((var(--_lh0) - var(--_lh)) * 0.5em + max(0, var(--top) - var(--_lh0) / 2 - 0.342) * 1em)
+    calc((var(--_lh0) - var(--_lh)) * 0.5em);
   letter-spacing: -0.02em;
   /* šířky znaků bez zaokrouhlení na celé body, aby odpovídaly tabulce */
   text-rendering: geometricPrecision;
@@ -236,10 +244,12 @@ html[lang='en'] [data-l='cs'] {
 @media (min-width: 48rem) {
   .big--fit {
     --em: var(--em2);
+    --lh: var(--lh2);
   }
 
   .big--one {
     --em: var(--em1);
+    --lh: 0;
   }
 
   .big--fit .ln,

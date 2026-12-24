@@ -1,5 +1,5 @@
 /**
- * Sdílené stavební kameny pro všechna tři místa: paleta, kvalita, materiály,
+ * Sdílené stavební kameny pro obě místa: paleta, kvalita, materiály,
  * levné „zapečené“ textury (kontaktní stín, záře pozadí) a malé matematické pomůcky.
  * Nic z toho nezávisí na konkrétní scéně.
  */
@@ -169,8 +169,6 @@ export function createMaterial(kind: MaterialKind, quality: Quality): MeshPhysic
       });
   }
 }
-
-export { setOptional };
 
 /* ---------------------------------------------------- zapečené 2D textury */
 

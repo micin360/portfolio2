@@ -14,7 +14,7 @@ test('úvod: blok za pracemi s odkazem na EZDraft, v obou jazycích', async ({ p
     ['en/', 'I direct AI agents, too', 'All the 3D work on this website is made without AI.'],
   ] as const) {
     await page.goto(l);
-    const block = page.locator('#prace + .rest > #agenti:first-child');
+    const block = page.locator('#prace + #agenti');
     await expect(block.locator('h2')).toHaveText(title, { useInnerText: true });
     await expect(block).toContainText(noAi);
     await expect(block.locator('a')).toHaveAttribute('href', `${BASE}${l}ezdraft/`);

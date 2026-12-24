@@ -1,13 +1,12 @@
 # 3D modely na webu – jak je vyměnit
 
-Web má tři místa pro 3D. Na úvodní stránce jsou dvě (`hero` a `feature`), `outro` je teď jen na zkušební stránce. Dokud v repozitáři není model, ukazuje každé místo
+Web má dvě místa pro 3D: `hero` na úvodní stránce v kontaktu a `outro` jen na zkušební stránce. Dokud v repozitáři není model, ukazuje každé místo
 zástupný objekt napsaný v kódu (`src/three/scenes/`). Když model nahraješ, zobrazí se místo něj
 se stejným světlem, odlesky, stínem a reakcí na kurzor.
 
 | Místo     | Soubor                     | Kde na webu                         |
 | --------- | -------------------------- | ----------------------------------- |
 | `hero`    | `public/models/hero.glb`    | velká scéna u výzvy ke kontaktu     |
-| `feature` | `public/models/feature.glb` | výrazný objekt u textu uprostřed    |
 | `outro`   | `public/models/outro.glb`   | jen zkušební stránka `/lab/3d/`     |
 
 Hlava v úvodu (`public/models/twin.glb`) má vlastní pravidla: [dvojnik.md](dvojnik.md).
@@ -45,7 +44,7 @@ vůbec nezkouší stahovat. Když model smažeš, vrátí se zástupný objekt.
   na místo, kde jsou v modelu. Tak se dá postavit vlastní kompozice místo zástupných těles.
   Nech volné místo **vlevo dole**, kde je přes scénu výzva a tlačítka (zástupná tělesa tam
   také nejsou).
-- Když má jeden objekt nebo animace, chová se jako ostatní místa (celek se natáčí).
+- Když má jeden objekt nebo animace, chová se jako `outro` (celek se natáčí).
 - Rám hero je široký (na šířku obrazovky); kompozice se přeškáluje tak, aby se vešla do
   zhruba 80 % šířky i výšky.
 
@@ -54,10 +53,9 @@ vůbec nezkouší stahovat. Když model smažeš, vrátí se zástupný objekt.
 | Místo     | Trojúhelníky (celkem) | Velikost `.glb` | Textury                      |
 | --------- | --------------------- | --------------- | ---------------------------- |
 | `hero`    | do 150 000            | do 3 MB         | max. 2048 px, raději 1024 px |
-| `feature` | do 100 000            | do 2,5 MB       | max. 2048 px                 |
 | `outro`   | do 60 000             | do 1,5 MB       | max. 1024–2048 px            |
 
-Web musí běžet i na telefonu, kde se místa střídají. Hladké tvary (zkosené hrany,
+Web musí běžet i na telefonu. Hladké tvary (zkosené hrany,
 subdivision) jsou dobré, ale aplikuj modifikátory a zbytečné dělení na rovných plochách sniž
 (*Decimate → Planar*). Sdílej materiály, kde to jde – každý materiál je další draw call.
 
@@ -118,8 +116,8 @@ příkazem `gltf-transform optimize` výše (nebo aspoň `npx @gltf-transform/cl
 
 Pozn.: na počítači bez grafické karty (softwarové WebGL, např. virtuální stroj nebo vypnutá
 akcelerace v prohlížeči) se 3D záměrně nespouští a zůstane statický obsah stránky. Na zkušební
-stránce jde vykreslení vynutit adresou `/portfolio2/lab/3d/?3d=software`, jen vybraná místa
-přes `?slots=hero,outro`.
+stránce jde vykreslení vynutit adresou `/portfolio2/lab/3d/?3d=software`, jen vybrané místo
+přes `?slots=hero`.
 
 ## Licence
 

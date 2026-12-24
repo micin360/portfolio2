@@ -25,15 +25,15 @@ v `README.md`; tvrdit jen to, co majitel potvrdil (všechno jsou zatím vlastní
   - `prefers-reduced-motion`: nic se neskrývá ani nehýbe; nic se samo nehýbe déle než 5 s
     (WCAG 2.2.2); jediná výjimka je smyčka „Dělám …“ v úvodu, která běží pořád a bez tlačítka (rozhodnutí majitele, bod 16).
 - Plynulý scroll (Lenis) jen pro myš; dotyk, klávesnice a čtečky zůstávají nativní.
-- Práce na úvodu mají výšku obrazovky (`100lvh`, obsah uvnitř `100svh`) a posun se na ně přichytává: na dotyku
-  nativní `scroll-snap` (`HomePage.astro`), u myši `src/scripts/work-snap.ts`. Pro jeden vstup nikdy obojí. Nový
-  obsah úvodu musí ležet v ploše se `scroll-snap-align`, jinak k němu prst nedojede.
+- Celý úvod je složený z obrazovek (`.screen`, `[data-stop]`: `100lvh`, obsah uvnitř `100svh`) a posun se na ně
+  přichytává: na dotyku nativní `scroll-snap` (`HomePage.astro`), u myši `src/scripts/work-snap.ts`. Pro jeden
+  vstup nikdy obojí. Nový obsah úvodu musí ležet v prvku s `data-stop`, jinak k němu prst nedojede.
 - Výjimka jen s důvodem: `/* check:ui allow <hover|focus|safe-area>: důvod */`.
 - Nový ovladač → řádek v `CONTROLS` v `tests/ui.spec.ts`; nová sekce úvodní stránky → `src/lib/nav.ts`.
 
 ## 3D
 
-Tři místa pro model (`hero` v kontaktu, `feature` u dovedností, `outro` jen na zkušebně) – komponenta
+Dvě místa pro model (`hero` v kontaktu, `outro` jen na zkušebně) – komponenta
 `src/components/ModelSlot.astro`, scény v `src/three/`. V úvodu je statický render dvojníka (`src/components/Twin.astro`). Výměna modelu: `docs/3d-modely.md`.
 Živý dvojník (`src/scripts/twin.ts`, `src/three/twin/`) se zapne sám, když existuje `public/models/twin.glb`; bez souboru se nestahuje nic navíc.
 Smlouva na model, rozpočet a postup: `docs/dvojnik.md` (hlídá `npm run check:twin`). Plný MetaHuman a zdrojové soubory do repozitáře nepatří.

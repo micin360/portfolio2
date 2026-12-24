@@ -66,7 +66,7 @@ const slugs = (page: Page, list: string) =>
 test.describe('výběr prací', () => {
   test('úvodní stránka má 9 prací, /projects/ všech 12 ve dvou skupinách', async ({ page }) => {
     await page.goto('');
-    const home = await page.locator('#prace .work a').evaluateAll((as) => as.map((a) => a.getAttribute('href')!.split('/').filter(Boolean).pop()));
+    const home = await page.locator('#prace .work .how').evaluateAll((as) => as.map((a) => a.getAttribute('href')!.split('/').filter(Boolean).pop()));
     expect(home).toEqual(HOME);
     for (const l of ['', 'en/']) {
       await page.goto(`${l}projects/`);
@@ -188,7 +188,7 @@ test.describe('texty úvodní stránky', () => {
         els.map((e) => {
           const seen = (s: string) => [...e.querySelectorAll<HTMLElement>(s)].filter((x) => x.getClientRects().length).map((x) => x.innerText.trim());
           return {
-            links: [...e.querySelectorAll('a')].map((a) => [a.getAttribute('href')!, a.getAttribute('aria-label')!, a.innerText.trim()]),
+            links: [...e.querySelectorAll<HTMLElement>('a:not(.works-all)')].map((a) => [a.getAttribute('href')!, a.getAttribute('aria-label')!, a.innerText.trim()]),
             title: seen('h3').join().replace(/\s+/g, ' '),
             say: seen('.say').join(),
             note: seen('.work-text .small').join(),
