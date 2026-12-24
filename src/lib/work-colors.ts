@@ -12,7 +12,7 @@ export const WORK_COLORS: Record<string, WorkColor> = {
   'metahuman-marvelous-substance': { bg: '#0d0b0a', ink: '#ff8a5c' },
   'button-device': { bg: '#161616', ink: '#ffffff' },
   'car-body-detail': { bg: '#b32a05', ink: '#ffffff' },
-  cat: { bg: '#6195ce', ink: '#0c1d4d' },
+  cat: { bg: '#060b2e', ink: '#8fc8f0' },
   'metahuman-niagara-set-dressing': { bg: '#2a0d08', ink: '#ffb457' },
   'metahuman-likeness': { bg: '#0f0f16', ink: '#f0b088' },
   cloth: { bg: '#c4c4c4', ink: '#5d0420' },

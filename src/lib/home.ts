@@ -114,9 +114,8 @@ export const HOME_WORKS: HomeWork[] = [
       cs: 'Paprsky vysílám z plochy uvnitř vlastního modelu a ony se přizpůsobí jeho tvaru.',
       en: 'I cast rays from a plane inside my own model and they adapt to its shape.',
     },
-    img: { src: `${P}cat-3.webp`, w: 637, h: 637 },
-    focus: [0.1, 0.13, 0.88, 0.73],
-    cutout: true,
+    img: { src: `${P}cat-1.webp`, w: 640, h: 640 },
+    focus: [0.09, 0.09, 0.8, 0.87],
   },
   {
     slug: 'metahuman-niagara-set-dressing',
