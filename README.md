@@ -23,12 +23,13 @@ Sekce úvodní stránky v pořadí (`src/lib/nav.ts`, komponenta `src/components
 
 1. **`#uvod`** – digitální dvojník od kraje ke kraji (`src/components/Twin.astro`, obrázek `public/images/twin-render.webp`),
    „Dělám …“ se slovy, která se stále dokola střídají (`src/components/FocusLoop.astro`), dvě tlačítka a obří jméno.
-2. **`#ukazka`** – místo pro showreel, zatím s videem Bota z bublin; při posunu se zvětší na plnou šířku,
+2. **`#ukazka`** – místo pro showreel, zatím s videem Bota z bublin, od kraje ke kraji a pořád stejně velké;
    YouTube se načte až po kliknutí.
-3. **`#prace`** – 9 prací. Hlavní zaberou celou obrazovku, mezi nimi jsou dvojice. Každá práce má vlastní
+3. **`#prace`** – 9 prací. Každá má výšku celé obrazovky a navazují na sebe bez mezer; dvojice stojí na širším
+   displeji vedle sebe. Posun se na práce přichytává (`docs/animace.md`). Každá práce má vlastní
    barvu plochy a písma (`src/lib/work-colors.ts`, kontrast hlídá `check:contrast`), jednu větu, štítky
    (`src/components/ProjectTags.astro`) a odkaz „Jak vznikla práce“ na detail. Výběr, pořadí, věty
-   a výřezy obrázků jsou v `src/lib/home.ts`.
+   a obrázky jsou v `src/lib/home.ts`; `focus` je podstatná část obrázku, která se nikdy neuřízne.
 4. **`#agenti`** – krátký blok o řízení AI agentů s odkazem na `/ezdraft/` (`src/components/AgentsBlock.astro`,
    texty `agents.*` v `src/i18n/ui.ts`; není v navigaci).
 5. **`#dovednosti`** – „Co dělám“: 3D objekt (místo `feature`), oblasti, nástroje a práce, které je dokládají (`src/lib/home.ts`).
@@ -125,7 +126,7 @@ Slovník rozhraní: `src/i18n/ui.ts`.
 | --- | --- | --- |
 | [Astro](https://astro.build) – statický výstup | 7.x | MIT |
 | [three.js](https://threejs.org) – 3D (načítá se líně) | 0.188 | MIT |
-| [Lenis](https://github.com/darkroomengineering/lenis) – plynulý posun kolečkem myši | 1.3 | MIT |
+| [Lenis](https://github.com/darkroomengineering/lenis) – svižný posun kolečkem myši | 1.3 | MIT |
 | [Roboto Flex](https://fonts.google.com/specimen/Roboto+Flex) – písmo, hostované lokálně (`src/assets/fonts/`) | proměnná váha | SIL OFL 1.1 (`src/assets/fonts/OFL.txt`) |
 | Ikony – Material Icons / loga sítí Simple Icons (inline SVG, `src/components/Icon.astro`) | – | Apache 2.0 / CC0 1.0 |
 
@@ -137,8 +138,8 @@ Pohyb (jen opacity a transform, nic nemění rozvržení; pravidla a tokeny v
 
 - odhalení při vstupu do viewportu – `src/scripts/motion.ts` (IntersectionObserver s předstihem,
   krátké odstupňování prvků, které vjedou naráz, `will-change` jen kolem animace);
-- zvětšení videa a křivka vykreslovaná s posunem – `src/scripts/scroll-fx.ts`, `src/scripts/spline.ts`
-  (pasivní posluchač posunu + requestAnimationFrame, video jen přes transform). CSS
+- křivka vykreslovaná s posunem nad obsahem, v barvě podle plochy pod ní – trasa `src/scripts/spline-route.ts`
+  (jak ji změnit: `docs/animace.md`, „Tvar křivky“), kreslení `spline.ts`, měření a posun `scroll-fx.ts`. CSS
   `animation-timeline: view()` se nepoužívá: minifikátor ho sloučí do zkratky `animation`,
   kterou Chrome zahodí;
 - obrázky `img[data-img]` se ukážou až po dekódování (inline skript v `BaseLayout.astro`);
@@ -146,11 +147,12 @@ Pohyb (jen opacity a transform, nic nemění rozvržení; pravidla a tokeny v
   diagnostika: `?3d=off` v adrese 3D nepřipojí (zůstane statický obrázek);
 - slova za „Dělám“ v úvodu – `src/scripts/focus-run.ts`. Seznam slov je ve `focus` v `src/site.config.ts`.
   Časy jsou dvě konstanty nahoře ve skriptu: `HOLD_MS` = 2400 (jak dlouho slovo stojí, v ms)
-  a `MOVE_MS` = 900 (jak dlouho trvá výměna). Smyčka stojí mimo obrazovku, ve skryté kartě, pod myší
-  a při fokusu z klávesnice; má tlačítko pro pozastavení;
-- plynulý posun jen pro myš (`src/scripts/smooth-scroll.ts`).
+  a `MOVE_MS` = 900 (jak dlouho trvá výměna). Smyčka běží sama, stojí jen mimo
+  obrazovku a ve skryté kartě;
+- posun: na dotyku nativní s přichytáváním v CSS, u myši Lenis (`src/scripts/smooth-scroll.ts`) s krokováním
+  po pracích (`src/scripts/work-snap.ts`).
 
-`prefers-reduced-motion` vypne animace i plynulý posun (video rovnou v plné velikosti, křivka se neukazuje, hlavička stojí,
+`prefers-reduced-motion` vypne animace, plynulý posun i přichytávání (křivka se neukazuje, hlavička stojí,
 v úvodu stojí první slovo).
 Na dotyku nemají pevné prvky `backdrop-filter` (rozmazání by se při posunu počítalo v každém snímku).
 
@@ -172,7 +174,8 @@ Ověřuje se na GitHubu (majitel nechce místní buildy ani snímky obrazovky):
 - **CI** (`.github/workflows/ci.yml`, u každého PR): `npm ci`, `npm run check`
   (check:ui, check:contrast, check:twin, astro check), `npm run build` s výpisem velikostí,
   Playwright testy (telefon s Androidem + desktop): `tests/ui.spec.ts` (stránka),
-  `tests/home.spec.ts` (vzhled úvodní stránky na 360 až 1920 px: nadpisy, výřezy, kontrast, křivka),
+  `tests/home.spec.ts` (vzhled úvodní stránky na 360 až 1920 px i na šířku: práce na celou obrazovku, výřezy,
+  kontrast, video, křivka), `tests/snap.spec.ts` (přichytávání na práce prstem a kolečkem),
   `tests/pages.spec.ts` (vzhled vnitřních stránek na stejných šířkách),
   `tests/content.spec.ts` (obsah: výběr prací, Lab, zakázaná slova, koncepty),
   `tests/motion.spec.ts` (pohyb), `tests/three.spec.ts` (3D), `tests/twin.spec.ts` a `tests/twin-model.spec.ts` (dvojník:

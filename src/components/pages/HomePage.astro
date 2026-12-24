@@ -61,12 +61,20 @@ const works = HOME_WORKS.map((w, i) => {
   // druhá do dvojice: předchozí lichá polovina
   const halves = HOME_WORKS.slice(0, i).filter((x) => x.layout === 'half').length;
   const mate = w.layout === 'half' ? HOME_WORKS[halves % 2 ? i - 1 : i + 1] : undefined;
+  // poměr stran souboru a jeho podstatná část (left, top, width, height) pro výpočet velikosti v CSS
+  const crop = (img: { w: number; h: number }, [l, t, r, b]: HomeWork['focus'], p = '') => ({
+    [`${p}r`]: (img.w / img.h).toFixed(4),
+    [`${p}sx`]: l,
+    [`${p}sy`]: t,
+    [`${p}sw`]: +(r - l).toFixed(3),
+    [`${p}sh`]: +(b - t).toFixed(3),
+  });
   const vars = {
     bg: color.bg,
     ink: color.ink,
-    ratio: w.ratio,
-    pos: w.pos,
-    wide: w.wide,
+    ...crop(w.img, w.focus),
+    ...(w.phone && crop(w.phone, w.phoneFocus ?? w.focus, 'p-')),
+    cut: w.cut,
     lap: w.lap,
     fade: w.fade,
   };
@@ -97,8 +105,8 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
 <BaseLayout page="home">
   <!-- render v úvodu je největší prvek první obrazovky (LCP): stahovat přednostně -->
   <link slot="head" rel="preload" as="image" type="image/webp" href={withBase(TWIN_RENDER.src)} fetchpriority="high" />
-  <!-- křivka vykreslovaná s posunem (src/scripts/spline.ts přes scroll-fx.ts); čistě ozdobná,
-       bez JS a s omezeným pohybem skrytá -->
+  <!-- křivka vykreslovaná s posunem nad celým obsahem (trasa src/scripts/spline-route.ts, kreslení
+       spline.ts přes scroll-fx.ts); čistě ozdobná, bez JS a s omezeným pohybem skrytá -->
   <div class="spline" data-spline data-probe-skip aria-hidden="true" hidden></div>
 
   <!-- ============ Úvod ============ -->
@@ -117,7 +125,7 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
 
   <!-- ============ Video (zástupné místo pro showreel) ============ -->
   <section id="ukazka" class="video-section" aria-labelledby="video-title">
-    <div class="video-full" data-reel>
+    <div class="video-full" data-reel data-line={WORK_COLORS[site.reel.project].ink}>
       <VideoPoster
         lang={lang}
         url={site.reel.url}
@@ -145,7 +153,7 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
       {
         works.map((w) => (
           <li
-            class:list={['work', 'work-color', `work--${w.layout}`, { 'work--middle': w.middle, 'work--cutout': w.cutout, 'work--brighten': w.brighten }]}
+            class:list={['work', 'work-color', `work--${w.layout}`, { 'work--phone': w.phone, 'work--middle': w.middle, 'work--cutout': w.cutout, 'work--brighten': w.brighten }]}
             data-work={w.slug}
             style={w.style}
           >
@@ -182,77 +190,80 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
     <p class="works-all"><a class="btn btn--ghost btn--large" {...biAttrs(lang, { href: biPath('/projects/') })}><T k="work.all" /></a></p>
   </section>
 
-  <!-- ============ Řízení AI agentů ============ -->
-  <AgentsBlock lang={lang} />
+  <!-- obal: pro přichytávání na dotyku je zbytek stránky jedna vysoká plocha, ve které se čte volně -->
+  <div class="rest">
+    <!-- ============ Řízení AI agentů ============ -->
+    <AgentsBlock lang={lang} />
 
-  <!-- ============ Co dělám ============ -->
-  <section id="dovednosti" class="services" aria-labelledby="services-title">
-    <div class="services-head">
-      <h2 class="huge" id="services-title" data-reveal><BigText v={tt('nav.skills')} /></h2>
-      <div class="services-scene"><ModelSlot slot="feature" lang={lang} label={tt('feature.sceneLabel')} /></div>
-    </div>
-    <ol class="service-list" role="list">
-      {
-        SERVICES.map((s) => (
-          <li class="service">
-            <h3 data-reveal><BigText v={s.title} lines="one" peers={SERVICES.map((x) => x.title)} /></h3>
-            <div class="service-info" data-reveal>
-              <p>{s.tools}</p>
-              <p class="service-work">
-                {s.work.map((w) => (
-                  <a {...biAttrs(lang, { href: detail(w.slug) })}><T v={w.label ?? title(w.slug)} /></a>
-                ))}
-              </p>
-            </div>
-          </li>
-        ))
-      }
-    </ol>
-  </section>
-
-  <!-- ============ Příběh ============ -->
-  <section id="profil" class="story" aria-labelledby="story-title">
-    <h2 id="story-title">
-      {
-        sentences.map((v, i) => (
-          <Fragment>
-            {i > 0 && ' '}
-            <span class:list={['sentence', { 'sentence--pink': i > 0 }]} data-reveal><BigText v={v} lines="one" peers={sentences} /></span>
-          </Fragment>
-        ))
-      }
-    </h2>
-    <div class="story-body">
-      <div class="say" data-reveal>
-        {
-          LANGS.map((l) => {
-            const { Content } = story[l];
-            return (
-              <div data-l={l}>
-                <Content />
-              </div>
-            );
-          })
-        }
+    <!-- ============ Co dělám ============ -->
+    <section id="dovednosti" class="services" aria-labelledby="services-title">
+      <div class="services-head">
+        <h2 class="huge" id="services-title" data-reveal><BigText v={tt('nav.skills')} /></h2>
+        <div class="services-scene"><ModelSlot slot="feature" lang={lang} label={tt('feature.sceneLabel')} /></div>
       </div>
-      <ol class="exp" role="list" {...biAttrs(lang, { 'aria-label': tt('feature.experience') })} data-reveal>
-        {EXPERIENCE.map((x) => <li><span><T v={x.period} /></span> <span><T v={x.text} /></span></li>)}
+      <ol class="service-list" role="list">
+        {
+          SERVICES.map((s) => (
+            <li class="service">
+              <h3 data-reveal><BigText v={s.title} lines="one" peers={SERVICES.map((x) => x.title)} /></h3>
+              <div class="service-info" data-reveal>
+                <p>{s.tools}</p>
+                <p class="service-work">
+                  {s.work.map((w) => (
+                    <a {...biAttrs(lang, { href: detail(w.slug) })}><T v={w.label ?? title(w.slug)} /></a>
+                  ))}
+                </p>
+              </div>
+            </li>
+          ))
+        }
       </ol>
-    </div>
-  </section>
+    </section>
 
-  <!-- ============ Kontakt ============ -->
-  <section id="kontakt" class="contact" aria-labelledby="contact-title">
-    <div class="contact-scene"><ModelSlot slot="hero" lang={lang} label={tt('contact.sceneLabel')} /></div>
-    <div class="contact-text">
-      <h2 id="contact-title" data-reveal><BigText v={tt('contact.title')} lines="one" /></h2>
-      <p class="contact-actions">
-        <a class="btn btn--primary btn--large" href={`mailto:${site.email}`}>{site.email}</a>
-        <CvLink lang={lang} />
-      </p>
-      <p class="contact-terms" id="spoluprace"><T k="contact.terms" /></p>
-    </div>
-  </section>
+    <!-- ============ Příběh ============ -->
+    <section id="profil" class="story" aria-labelledby="story-title">
+      <h2 id="story-title">
+        {
+          sentences.map((v, i) => (
+            <Fragment>
+              {i > 0 && ' '}
+              <span class:list={['sentence', { 'sentence--pink': i > 0 }]} data-reveal><BigText v={v} lines="one" peers={sentences} /></span>
+            </Fragment>
+          ))
+        }
+      </h2>
+      <div class="story-body">
+        <div class="say" data-reveal>
+          {
+            LANGS.map((l) => {
+              const { Content } = story[l];
+              return (
+                <div data-l={l}>
+                  <Content />
+                </div>
+              );
+            })
+          }
+        </div>
+        <ol class="exp" role="list" {...biAttrs(lang, { 'aria-label': tt('feature.experience') })} data-reveal>
+          {EXPERIENCE.map((x) => <li><span><T v={x.period} /></span> <span><T v={x.text} /></span></li>)}
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ Kontakt ============ -->
+    <section id="kontakt" class="contact" aria-labelledby="contact-title">
+      <div class="contact-scene"><ModelSlot slot="hero" lang={lang} label={tt('contact.sceneLabel')} /></div>
+      <div class="contact-text">
+        <h2 id="contact-title" data-reveal><BigText v={tt('contact.title')} lines="one" /></h2>
+        <p class="contact-actions">
+          <a class="btn btn--primary btn--large" href={`mailto:${site.email}`}>{site.email}</a>
+          <CvLink lang={lang} />
+        </p>
+        <p class="contact-terms" id="spoluprace"><T k="contact.terms" /></p>
+      </div>
+    </section>
+  </div>
 </BaseLayout>
 
 <script>
@@ -267,8 +278,11 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
     position: relative;
     container-type: inline-size;
     padding-top: var(--header-h);
-    /* volný pruh vpravo vedle textů, kudy vede křivka */
+    /* volný pruh vpravo vedle textů u videa a nadpisu prací, kudy vede křivka */
     --lane: 2.75rem;
+    /* odsazení odkazu na další projekty a mezera pod ním */
+    --all-pad: clamp(2rem, 4cqw, 4rem);
+    --all-gap: clamp(2.5rem, 4cqw, 4rem);
   }
 
   @media (min-width: 48rem) {
@@ -277,31 +291,81 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
     }
   }
 
-  :global(.page-home main > section) {
+  :global(.page-home main section) {
     position: relative;
     z-index: 1;
   }
 
-  :global(.page-home main > section + section) {
+  /* přehrávané video je nad křivkou, aby šlo ovládat */
+  :global(.page-home main section:has(iframe)) {
+    z-index: 3;
+  }
+
+  :global(.page-home main section + section) {
     margin-top: var(--sec);
   }
 
   /* video navazuje hned na úvod, blok o agentech blíž k odkazu na další projekty */
-  :global(.page-home main > section + #ukazka) {
+  :global(.page-home main section + #ukazka) {
     margin-top: 0;
   }
 
-  :global(.page-home main > section + #agenti) {
-    margin-top: clamp(2.5rem, 4cqw, 4rem);
+  .rest {
+    margin-top: var(--all-gap);
+  }
+
+  /* ---------- přichytávání na dotyku ----------
+     Jen prst (nativní scroll-snap); u myši krokuje po pracích src/scripts/work-snap.ts. Podmínka je
+     doplněk té ve smooth-scroll.ts, takže pro každý vstup běží jediný mechanismus.
+     mandatory: švih vždy dojede přesně a díky scroll-snap-stop právě o jednu práci. Každý obsah stránky
+     leží v nějaké ploše: co se vejde na obrazovku, je na zastávce vidět celé, a uvnitř vyšší plochy se
+     posouvá volně, takže posun nikde neuvízne. */
+  @media (prefers-reduced-motion: no-preference) and (hover: none),
+    (prefers-reduced-motion: no-preference) and (pointer: coarse) {
+    :global(html:has(> .page-home)) {
+      scroll-snap-type: y mandatory;
+    }
+
+    .hero,
+    .video-section,
+    .work,
+    .rest {
+      scroll-snap-align: start;
+    }
+
+    /* nadpis prací dole na obrazovce, tedy přesně o výšku okna před první prací: s bližší zastávkou by
+       tah prstem první práci přejel a švih by dojel až na druhou */
+    .works-head {
+      scroll-snap-align: end;
+    }
+
+    .work,
+    .rest {
+      scroll-snap-stop: always;
+    }
+
+    /* práce od horní hrany okna, ne až pod lištou (ta při posunu dolů odjede) */
+    .work {
+      scroll-margin-top: calc(-1 * (var(--header-h) + 1rem));
+    }
+
+    /* zastávka za poslední prací začíná odkazem na další projekty */
+    .rest {
+      scroll-margin-top: calc(var(--all-pad) + 3.75rem + var(--all-gap) - var(--header-h) - 1rem);
+    }
+
+    :global(.page-home .site-footer) {
+      scroll-snap-align: end;
+    }
   }
 
   /* ---------- křivka při posunu ----------
-     Vrstva přes celou výšku <main> za sekcemi. Barevné plochy prací jsou neprůhledné, křivka
-     vede za nimi a vidět je v mezerách. Nic nepřeteče do stran (overflow: clip). */
+     Vrstva nad obsahem, pod hlavičkou a přehrávaným videem. Výšku nastaví skript podle konce
+     křivky, takže nezasahuje nad 3D scény. Nic nepřeteče do stran (overflow: clip). */
   .spline {
     position: absolute;
     inset: 0;
-    z-index: 0;
+    z-index: 2;
     overflow: clip;
     pointer-events: none;
     contain: strict;
@@ -390,19 +454,14 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
   }
 
   .hero .hero-text :global(.hero-focus) {
-    grid-template-columns: auto 1fr;
+    grid-template-columns: minmax(0, 1fr);
     font-size: clamp(2.25rem, 5cqw, 6rem);
     font-weight: 600;
     letter-spacing: -0.03em;
   }
 
   .hero .hero-text :global(.focus-window) {
-    grid-area: 2 / 1 / auto / span 2;
-    justify-self: start;
-  }
-
-  .hero .hero-text :global(.focus-toggle) {
-    grid-area: 1 / 2;
+    grid-area: 2 / 1;
   }
 
   /* na výšku: obličej nahoře, text pod ním; dvojník sahá pod text nejvýš bradou */
@@ -457,6 +516,11 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
     border-radius: 0;
   }
 
+  /* bez ztmavení dole: tlačítko má vlastní plochu a křivka je na světlém obrázku dobře vidět */
+  .video-full :global(.video-poster::after) {
+    display: none;
+  }
+
   .video-text {
     --cap: 5.5rem;
     --side: calc(2 * var(--pad) + var(--lane));
@@ -473,65 +537,141 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
   .works {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    /* mezerami mezi pracemi je vidět křivka */
-    gap: clamp(3.5rem, 8cqw, 8rem) 0;
   }
 
+  /* Každá práce má výšku celé obrazovky: lvh = po schování adresního řádku, takže ani pak nevykoukne
+     další práce. Obsah se drží v horních 100svh, aby ho adresní řádek nezakryl; pruh pod ním vyplní
+     barva práce nebo obrázek. Místo rozděluje mřížka: název a text podle obsahu, obrázek dostane
+     zbytek. Velikosti písma a mezer ubývají s výškou (svh), na nízké obrazovce se zmenší i obrázek. */
   .work {
+    --_top: clamp(1rem, (100svh - 30rem) * 0.2, var(--header-h));
+    /* kousek plochy pod adresním řádkem */
+    --_bar: calc(100lvh - 100svh);
     position: relative;
     container-type: inline-size;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    height: 100vh;
+    height: 100lvh;
     min-width: 0;
-  }
-
-  .work--full {
-    min-height: 100svh;
+    padding-bottom: var(--_bar);
+    overflow: clip;
   }
 
   .work-title {
     position: relative;
     z-index: 1;
-    padding: clamp(1.25rem, 3cqw, 2.25rem) var(--pad) clamp(0.875rem, 1.5cqw, 1.25rem);
+    padding: var(--_top) var(--pad) clamp(0.5rem, 1.5svh, 1.25rem);
   }
 
   .work-title :global(.big) {
-    --cap: calc(14rem / var(--n));
+    --cap: calc(min(14rem, 22svh) / var(--n));
   }
 
+  /* Obrázek vyplní svou plochu (jako cover), jen ne za cenu uříznutí toho podstatného: velikost
+     omezí volné místo pro podstatnou část (--sx --sy --sw --sh z home.ts). Co pak nevyjde,
+     doplní barva práce a hrana obrázku se do ní rozplyne.
+     --bx, --by: pruh vlevo a nahoře, který patří textu. */
   .work-pic {
+    --bx: 0px;
+    --by: 0px;
+    --_cut: var(--cut, 0);
     position: relative;
     display: block;
-    flex: none;
-    aspect-ratio: var(--ratio, 1);
-    overflow: hidden;
+    container-type: size;
+    min-width: 0;
+    min-height: 0;
+    overflow: clip;
   }
 
   .work-pic img {
+    --_h: min(
+      max(100cqh, 100cqw / (var(--r) * (1 - 2 * var(--_cut)))),
+      (100cqh - var(--by)) / var(--sh),
+      (100cqw - var(--bx)) / (var(--sw) * var(--r))
+    );
+    --_w: calc(var(--_h) * var(--r));
+    /* podstatná část doprostřed volného místa, ale tak, aby obrázek zakryl celou plochu, když na to stačí */
+    --_x: clamp(
+      var(--bx) - var(--sx) * var(--_w),
+      clamp(
+        min(var(--_w) * var(--_cut) * -1, 100cqw - var(--_w) * (1 - var(--_cut))),
+        (100cqw + var(--bx)) / 2 - var(--_w) * (var(--sx) + var(--sw) / 2),
+        max(var(--_w) * var(--_cut) * -1, 100cqw - var(--_w) * (1 - var(--_cut)))
+      ),
+      100cqw - var(--_w) * (var(--sx) + var(--sw))
+    );
+    --_y: clamp(
+      var(--by) - var(--sy) * var(--_h),
+      clamp(
+        min(0px, 100cqh - var(--_h)),
+        (100cqh + var(--by)) / 2 - var(--_h) * (var(--sy) + var(--sh) / 2),
+        max(0px, 100cqh - var(--_h))
+      ),
+      100cqh - var(--_h) * (var(--sy) + var(--sh))
+    );
+    /* měkká hrana (4 % obrázku) jen tam, kde obrázek končí uvnitř plochy */
+    --_l: clamp(0px, (var(--_x) + var(--_w) * var(--_cut)) * 99, var(--_w) * 0.04);
+    --_r: clamp(0px, (100cqw - var(--_x) - var(--_w) * (1 - var(--_cut))) * 99, var(--_w) * 0.04);
+    --_t: clamp(0px, var(--_y) * 99, var(--_h) * 0.04);
+    --_b: clamp(0px, (100cqh - var(--_y) - var(--_h)) * 99, var(--_h) * 0.04);
+    --_mask: linear-gradient(
+        to right,
+        transparent calc(var(--_cut) * 100%),
+        #000 calc(var(--_cut) * 100% + var(--_l)),
+        #000 calc((1 - var(--_cut)) * 100% - var(--_r)),
+        transparent calc((1 - var(--_cut)) * 100%)
+      ),
+      linear-gradient(transparent, #000 var(--_t), #000 calc(100% - var(--_b)), transparent);
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: var(--pos, 50% 50%);
+    left: var(--_x);
+    top: var(--_y);
+    width: var(--_w);
+    height: var(--_h);
+    max-width: none;
+    -webkit-mask-image: var(--_mask);
+    mask-image: var(--_mask);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
   }
 
   .work--brighten img {
     filter: brightness(1.75);
   }
 
+  /* na telefonu jiný soubor (<picture>), a tedy i jiné rozměry a podstatná část */
+  @media (max-width: 39.99rem) {
+    .work--phone .work-pic {
+      --r: var(--p-r);
+      --sx: var(--p-sx);
+      --sy: var(--p-sy);
+      --sw: var(--p-sw);
+      --sh: var(--p-sh);
+    }
+  }
+
   .work-text {
-    flex: 1;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.875rem;
-    padding: 1.25rem var(--pad) clamp(1.5rem, 3.5cqw, 3.5rem);
+    gap: clamp(0.5rem, 1.4svh, 0.875rem);
+    min-width: 0;
+    /* vpravo úzký volný pruh, kudy kolem textu projede křivka */
+    padding: clamp(0.625rem, 1.8svh, 1.25rem) calc(var(--pad) + 0.75rem) clamp(0.75rem, 3svh, 3rem) var(--pad);
+  }
+
+  .work-text .say {
+    font-size: clamp(1.0625rem, 3svh, clamp(1.1875rem, 1rem + 0.7vw, 1.625rem));
+    line-height: 1.3;
+  }
+
+  .work-text .small {
+    font-size: clamp(0.875rem, 2.1svh, 1rem);
+    line-height: 1.4;
   }
 
   .how {
-    margin-top: auto;
-    padding-top: 0.375rem;
+    padding-top: 0.25rem;
     color: var(--bg);
     text-decoration: none;
   }
@@ -548,7 +688,7 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
     position: relative;
     isolation: isolate;
     display: block;
-    padding: 1.0625rem 1.5rem;
+    padding: clamp(0.75rem, 1.8svh, 1.0625rem) 1.5rem;
     background: var(--ink);
     font-size: 1.0625rem;
     font-weight: 700;
@@ -590,17 +730,21 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
   }
 
   .works-all {
-    padding: clamp(2rem, 4cqw, 4rem) var(--pad) 0;
-  }
-
-  /* větší telefon a tablet: obrázek na šířku */
-  @media (min-width: 40rem) {
-    .work--full .work-pic {
-      aspect-ratio: 4 / 3;
-    }
+    padding: var(--all-pad) var(--pad) 0;
   }
 
   @media (min-width: 48rem) {
+    .work--full .work-title :global(.big) {
+      --cap: 19svh;
+    }
+
+    .work--half .work-title :global(.big) {
+      --cap: calc(26svh / var(--n));
+    }
+  }
+
+  /* dvojice vedle sebe; na telefonu (i na šířku) je každá práce samostatná obrazovka */
+  @media (min-width: 48rem) and (min-height: 30.01rem) {
     .works {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -608,71 +752,131 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
     .work--full {
       grid-column: 1 / -1;
     }
-
-    .work--full .work-title :global(.big) {
-      --cap: 19svh;
-    }
-
-    .work--half .work-title :global(.big) {
-      --cap: max(16svh, 6rem);
-    }
   }
 
-  /* počítač: název přes celou šířku, pod ním obrázek od kraje ke kraji a text na jeho klidné části.
-     Obrázek má nejmenší výšku podle svého poměru stran; když je okno vyšší, vyplní zbytek
-     a ořízne se jen po stranách. */
-  @media (min-width: 48rem) and (min-aspect-ratio: 5/4) {
+  /* počítač: název přes celou šířku, pod ním obrázek od kraje ke kraji a text na jeho klidné části */
+  @media (min-width: 48rem) and (min-height: 30.01rem) and (min-aspect-ratio: 5/4) {
     .work--full {
-      display: grid;
+      /* šířka textu; podstatná část obrázku stojí až vedle něj */
+      --_tw: max(31cqw, 16rem);
       grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
     }
 
     .work--full .work-pic {
+      --bx: calc(var(--_tw) + 2cqw);
+      --by: calc(var(--lap, 0) * 1cqw);
       grid-area: 2 / 1;
-      aspect-ratio: auto;
-      min-height: calc(100cqw / var(--wide));
       margin-top: calc(var(--lap, 0) * -1cqw);
+      margin-bottom: calc(-1 * var(--_bar));
       -webkit-mask-image: linear-gradient(transparent, #000 calc(var(--fade, 0) * 1%));
       mask-image: linear-gradient(transparent, #000 calc(var(--fade, 0) * 1%));
-    }
-
-    .work--full .work-pic img {
-      object-position: 50% 20%;
     }
 
     .work--full .work-pic::after {
       content: '';
       position: absolute;
       inset: 0;
-      background: linear-gradient(to right, color-mix(in srgb, var(--bg) 90%, transparent) 27%, transparent 40%);
+      background: linear-gradient(
+        to right,
+        color-mix(in srgb, var(--bg) 90%, transparent) calc(var(--_tw) - 4cqw),
+        transparent calc(var(--_tw) + 9cqw)
+      );
+    }
+
+    .work--full.work--cutout .work-pic::after {
+      display: none;
     }
 
     .work--full .work-text {
       z-index: 1;
       grid-area: 2 / 1;
       align-self: end;
-      width: 31cqw;
-      padding: 1rem 2cqw clamp(1.5rem, 3.5cqw, 3.5rem) var(--pad);
+      width: var(--_tw);
+      padding-right: 2cqw;
     }
 
     .work--full.work--middle .work-text {
       align-self: center;
     }
+  }
 
-    /* jednolité pozadí obrázku splyne s plochou, zvíře stojí celé vpravo */
-    .work--cutout .work-pic::after {
-      display: none;
+  /* širší dvojice: v každé polovině text vlevo, obrázek na výšku vpravo až dolů */
+  @media (min-width: 64rem) and (min-height: 30.01rem) and (min-aspect-ratio: 5/4) {
+    .work--half {
+      grid-template: auto minmax(0, 1fr) / 46% minmax(0, 1fr);
     }
 
-    .work--full.work--cutout .work-pic img {
-      --_edge: transparent, #000 4%, #000 96%, transparent;
-      inset: 0 6cqw 0 auto;
-      width: auto;
-      aspect-ratio: 1;
-      -webkit-mask-image: linear-gradient(to right, var(--_edge)), linear-gradient(var(--_edge));
-      mask-image: linear-gradient(to right, var(--_edge)), linear-gradient(var(--_edge));
-      -webkit-mask-composite: source-in;
-      mask-composite: intersect;
+    .work--half .work-title {
+      grid-area: 1 / 1 / auto / span 2;
+    }
+
+    .work--half .work-pic {
+      grid-area: 2 / 2;
+      margin-bottom: calc(-1 * var(--_bar));
+    }
+
+    .work--half .work-text {
+      grid-area: 2 / 1;
+      align-self: end;
+      padding-right: 0.75rem;
+    }
+
+    .work--half .say {
+      font-size: clamp(1.0625rem, min(3svh, 3.6cqw), 1.625rem);
+    }
+  }
+
+  /* telefon na šířku a jiná nízká okna: název na jednom řádku, pod ním text vlevo a obrázek vpravo */
+  @media (max-height: 30rem) and (min-aspect-ratio: 5/4) {
+    .work {
+      --_top: 0.625rem;
+      grid-template: auto minmax(0, 1fr) / 58% minmax(0, 1fr);
+    }
+
+    .work-title {
+      grid-area: 1 / 1 / auto / span 2;
+      padding-bottom: 0.375rem;
+    }
+
+    .work .work-title :global(.big) {
+      --cap: 17svh;
+      --em: var(--em1);
+    }
+
+    .work .work-title :global(:is(.row, .ln)) {
+      display: inline;
+    }
+
+    .work-pic {
+      grid-area: 2 / 2;
+      margin-bottom: calc(-1 * var(--_bar));
+    }
+
+    .work-text {
+      grid-area: 2 / 1;
+      align-self: end;
+      gap: 0.5rem;
+      padding: 0.25rem 0.75rem 0.75rem var(--pad);
+    }
+
+    .work-text .say {
+      max-width: 48ch;
+      font-size: clamp(1rem, 4.4svh, 1.125rem);
+    }
+
+    .work-text .small {
+      max-width: 64ch;
+      font-size: 0.8125rem;
+      line-height: 1.35;
+    }
+
+    .work-text :global(.tag) {
+      height: 1.625rem;
+    }
+
+    .how-btn {
+      padding: 0.6875rem 1.125rem;
+      font-size: 1rem;
     }
   }
 

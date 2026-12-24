@@ -4,16 +4,15 @@
  * takže se dá použít i s jiným vzhledem.
  *
  * Značky v HTML:
- *   [data-focus-run]     obal (může jich být víc); při najetí myší a fokusu z klávesnice smyčka stojí
+ *   [data-focus-run]     obal (může jich být víc)
  *   [data-focus-word]    slova v pořadí; první má v HTML data-state="in", ostatní nic
- *   [data-focus-toggle]  tlačítko pozastavit / pustit (uvnitř obalu, nepovinné)
  * Co skript nastavuje:
  *   data-state="in|out"           na slově: stojí nebo přijíždí / odjíždí; bez atributu čeká skryté
  *   data-loop="running|held"      na obalu: smyčka běží / dočasně stojí (bez atributu skript neběží)
- *   data-paused                   na obalu: pozastavil ji návštěvník tlačítkem
  *   --focus-move                  na obalu: doba výměny pro CSS
  *
- * Rozvržení se nečte. S prefers-reduced-motion smyčka neběží a stojí první slovo.
+ * Běží sama a pořád dokola; stojí jen mimo obrazovku a na skryté kartě. S prefers-reduced-motion
+ * neběží vůbec a stojí první slovo. Rozvržení se nečte.
  */
 
 /** Jak dlouho slovo stojí v klidu (ms). */
@@ -22,12 +21,11 @@ const HOLD_MS = 2400;
 const MOVE_MS = 900;
 
 /** Proč smyčka zrovna stojí. Běží, jen když není žádný důvod. */
-type Reason = 'offscreen' | 'hidden' | 'hover' | 'focus' | 'paused' | 'reduced';
+type Reason = 'offscreen' | 'hidden' | 'reduced';
 
 export function startWordLoop(box: HTMLElement) {
   const words = [...box.querySelectorAll<HTMLElement>('[data-focus-word]')];
   if (words.length < 2) return;
-  const toggle = box.querySelector<HTMLButtonElement>('[data-focus-toggle]');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   // než se ozve IntersectionObserver, smyčka čeká
   const reasons = new Set<Reason>(['offscreen']);
@@ -38,7 +36,6 @@ export function startWordLoop(box: HTMLElement) {
   /** Naplánuje další výměnu; rozjetá výměna vždy doběhne, ať slovo nezůstane napůl. */
   const plan = () => {
     box.dataset.loop = reasons.size ? 'held' : 'running';
-    box.toggleAttribute('data-paused', reasons.has('paused'));
     if (moving) return;
     clearTimeout(timer);
     if (!reasons.size) timer = window.setTimeout(next, HOLD_MS);
@@ -84,22 +81,6 @@ export function startWordLoop(box: HTMLElement) {
   const onVisibility = () => hold('hidden', document.hidden);
   document.addEventListener('visibilitychange', onVisibility);
   onVisibility();
-
-  // jen myš: po klepnutí prstem by „najetí“ zůstalo viset
-  box.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && hold('hover', true));
-  box.addEventListener('pointerleave', () => hold('hover', false));
-  box.addEventListener('focusin', (e) => (e.target as Element).matches(':focus-visible') && hold('focus', true));
-  box.addEventListener('focusout', () => hold('focus', false));
-
-  toggle?.addEventListener('click', () => {
-    const resume = reasons.has('paused');
-    if (resume) {
-      // výslovné „pustit“ platí, i když je na tlačítku pořád myš nebo fokus
-      reasons.delete('hover');
-      reasons.delete('focus');
-    }
-    hold('paused', !resume);
-  });
 
   plan();
 }

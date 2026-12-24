@@ -12,6 +12,7 @@ import { checkTwin } from '../scripts/check-twin.mjs';
 import { serve } from '../scripts/serve-cv-gaze.mjs';
 import { TWIN_LIVE, TWIN_RENDER } from '../src/lib/twin';
 import { BLINK_GAP_MS, LIMITS, Mind } from '../src/three/twin/behavior';
+import { freeScroll } from './scroll';
 import type { TwinDebug, TwinHandle } from '../src/three/twin/stage';
 
 const WORK = fileURLToPath(new URL('../.astro/twin-test/', import.meta.url));
@@ -316,6 +317,7 @@ test.describe('úvod s modelem (testovací build)', () => {
   test('telefon: za prstem, při posunu dolů se dívá na obsah a stránka jede normálně', async ({ page }, info) => {
     test.skip(!isMobile(info.project.name), 'jen telefon');
     const { errors } = watch(page);
+    await freeScroll(page); // stojí se uprostřed úvodu
     await open(page, `${server.url}?3d=software`, true);
     await firstState(page);
     await live(page);

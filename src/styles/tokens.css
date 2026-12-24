@@ -68,12 +68,6 @@
   --reveal-y-lg: clamp(1.4375rem, 2.99vw, 2.3rem);
   /* náhled ve velké kartě se usadí z tohoto měřítka na 1 (1 + 0,06 × 1,15) */
   --reveal-scale: 1.069;
-  /* karta videa: počáteční měřítko při posunu (1 − rozdíl × 1,15), desktop / telefon
-     (čte src/scripts/scroll-fx.ts při startu a změně velikosti) */
-  --reel-scale-start: 0.816;
-  --reel-scale-start-narrow: 0.839;
-  /* křivka při posunu: krytí pod textem (0 = vůbec není vidět; její trasa vede mimo texty) */
-  --spline-dim: 0;
 
   --focus-ring: 3px solid var(--color-primary);
 

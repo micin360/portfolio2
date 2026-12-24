@@ -1,219 +1,126 @@
-import { createSpline } from './spline';
-
 /**
- * Efekty řízené polohou stránky (úvodní stránka) – jeden pasivní posluchač posunu
- * + requestAnimationFrame pro všechny:
- *
- * 1. Karta videa (#ukazka, [data-reel]) při průjezdu viewportem doroste ze zmenšené
- *    (zaoblené, s okraji) na plnou velikost – na telefonu na plnou šířku obrazovky.
- *    Proč ne CSS `animation-timeline: view()`: minifikátor při buildu sloučil
- *    `animation` + `animation-timeline` do zkratky `animation: … view()`, kterou
- *    Chrome zahodí jako neplatnou – karta se nezvětšovala vůbec.
- * 2. Křivka ([data-spline], src/scripts/spline.ts) se s posunem vykresluje přes
- *    #ukazka → #prace a při posunu zpět mizí (lehký dojezd). Vedle textů jede v pruhu,
- *    který jim rozvržení nechává prázdný (--lane), za barevnými plochami prací je schovaná
- *    a vidět je v mezerách mezi nimi. Text proto nikdy nekříží.
+ * Křivka ([data-spline]) na úvodní stránce: s posunem se vykresluje od videa přes práce k tlačítku
+ * „Další projekty“ a při posunu zpět mizí. Tady se měří stránka a sleduje posun; tvar trasy je
+ * ve spline-route.ts, kreslení ve spline.ts.
  *
  * Pravidla (docs/animace.md):
- * - funguje stejně s myší (Lenis) i s nativním dotykovým posunem;
- * - jen transform (`scale`) – rozvržení se nemění (CLS 0);
- * - při posunu se nečte rozvržení (jen scrollY); rozměry se měří při startu a při
- *   změně velikosti (ResizeObserver, resize); mimo okolí viewportu se nedělá nic;
- *   will-change jen po dobu, kdy je prvek poblíž;
- * - bez JS, s prefers-reduced-motion nebo před spuštěním skriptu: karta v plné
- *   velikosti, křivka se neukazuje.
+ * - jeden pasivní posluchač posunu + requestAnimationFrame, stejně pro myš (Lenis) i nativní dotyk;
+ * - při posunu se nečte rozvržení (jen scrollY); měří se při startu a při změně velikosti nebo jazyka;
+ *   mimo okolí křivky se nedělá nic a po dojezdu smyčka stojí;
+ * - bez JS a s prefers-reduced-motion se křivka neukazuje.
+ *
+ * Barva podle plochy: na práci barva jejího písma, na videu data-line, jinde --color-primary.
  */
+import { createSpline, type Area } from './spline';
+import { routePoints, type Block, type Layout } from './spline-route';
+
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-const narrow = matchMedia('(max-width: 47.99rem)');
 
-interface Effect {
-  el: HTMLElement;
-  near: boolean;
-  /** změří rozměry (jen při startu a změně velikosti) */
-  measure(): void;
-  /** zapíše stav pro danou polohu stránky (bez čtení rozvržení); true = chce další snímek (dojezd) */
-  apply(y: number, vh: number, instant?: boolean): boolean | void;
-  reset(): void;
-  /** vrstva (will-change) po dobu, kdy je prvek poblíž; u velkých prvků ne */
-  layer?: boolean;
-}
+/** Texty, přes které křivka nesmí (obří názvy smí). */
+const TEXTS = 'p, .tag, .how-btn';
 
-/** Číselný token z tokens.css (čte se jen při startu a změně velikosti). */
-function token(name: string, fallback: number) {
-  const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
-  return Number.isFinite(v) ? v : fallback;
-}
+/** Změří stránku (souřadnice vůči <main>). */
+function measure(main: HTMLElement): { layout: Layout; areas: Area[] } {
+  const origin = main.getBoundingClientRect();
+  const rel = (el: Element) => {
+    const b = el.getBoundingClientRect();
+    return { left: b.left - origin.left, right: b.right - origin.left, top: b.top - origin.top, bottom: b.bottom - origin.top };
+  };
+  const one = (selector: string) => main.querySelector<HTMLElement>(selector)!;
+  const range = document.createRange();
+  /** Nejpravější bod textu (řádky, ne šířka odstavce). Nabíhání posouvá jen svisle, šířku nemění. */
+  const textRight = (box: Element) => {
+    let right = 0;
+    for (const el of box.querySelectorAll(TEXTS)) {
+      if (el.matches('p')) range.selectNodeContents(el);
+      else range.selectNode(el);
+      for (const r of range.getClientRects()) right = Math.max(right, r.right - origin.left);
+    }
+    return right;
+  };
+  /** Svislý rozsah textu z obalu bez okrajů: ten se při nabíhání nehýbe. */
+  const block = (box: Element, right: number): Block => {
+    const b = rel(box);
+    const cs = getComputedStyle(box);
+    return { textRight: textRight(box), textTop: b.top + parseFloat(cs.paddingTop), textBottom: b.bottom - parseFloat(cs.paddingBottom), right };
+  };
 
-/** Poloha prvku v dokumentu bez vlivu transformace. */
-function docTop(el: HTMLElement) {
+  const W = main.clientWidth;
+  const primary = getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim();
+  const videoEl = one('[data-reel]');
+  const video = rel(videoEl);
+  const colored: Area[] = [{ ...video, color: videoEl.dataset.line || primary }];
+  const rows: Block[][] = [];
+  let rowTop = NaN;
+  for (const el of main.querySelectorAll<HTMLElement>('.work')) {
+    const b = rel(el);
+    colored.push({ ...b, color: getComputedStyle(el).color });
+    if (Math.abs(b.top - rowTop) < 2) rows[rows.length - 1].push(block(el.querySelector('.work-text')!, b.right));
+    else rows.push([block(el.querySelector('.work-text')!, b.right)]);
+    rowTop = b.top;
+  }
+  // pruhy pozadí stránky mezi barevnými plochami (ty jsou v řádcích vždy přes celou šířku)
+  const areas: Area[] = [];
   let y = 0;
-  for (let n: HTMLElement | null = el; n; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
-  return y;
-}
+  for (const a of colored) {
+    if (a.top > y + 0.5) areas.push({ left: 0, right: W, top: y, bottom: a.top, color: primary });
+    areas.push(a);
+    y = Math.max(y, a.bottom);
+  }
+  areas.push({ left: 0, right: W, top: y, bottom: main.offsetHeight, color: primary });
 
-/** Karta videa: od vjezdu horní hrany zespodu do 25 % výšky viewportu. */
-function reelEffect(el: HTMLElement): Effect {
-  const RANGE = 0.75;
-  let top = 0;
-  let s0 = 0.816;
-  let last = -1;
+  const button = rel(one('.works-all .btn'));
   return {
-    el,
-    near: false,
-    measure() {
-      top = docTop(el);
-      // telefon (karta na plnou šířku): na začátku ~8 % okraj z každé strany
-      s0 = narrow.matches ? token('--reel-scale-start-narrow', 0.839) : token('--reel-scale-start', 0.816);
-      last = -1;
+    layout: {
+      width: W,
+      stroke: Math.min(14, Math.max(4, W * 0.01)),
+      video: { top: video.top, height: video.bottom - video.top },
+      caption: block(one('.video-text'), W),
+      rows,
+      end: { right: button.right, middle: (button.top + button.bottom) / 2 },
     },
-    apply(y, vh) {
-      const p = Math.min(1, Math.max(0, (y - (top - vh)) / (vh * RANGE)));
-      const e = 1 - (1 - p) * (1 - p); // plynulý dojezd
-      const s = s0 + (1 - s0) * e;
-      if (Math.abs(s - last) < 0.0005) return;
-      last = s;
-      el.style.scale = s.toFixed(4);
-    },
-    reset() {
-      el.style.scale = '';
-    },
+    areas,
   };
 }
 
-/** Obdélník prvku vůči počátku (bez vlivu transformací – vstupní animace, měřítko karty). */
-function docRect(el: HTMLElement, originTop: number) {
-  let x = 0;
-  let y = 0;
-  for (let n: HTMLElement | null = el; n; n = n.offsetParent as HTMLElement | null) {
-    x += n.offsetLeft;
-    y += n.offsetTop;
-  }
-  return { x, y: y - originTop, w: el.offsetWidth, h: el.offsetHeight };
-}
-
-const wide = matchMedia('(min-width: 48rem)');
-
-/** Trasa křivky podle skutečného rozvržení (souřadnice vůči <main>). */
-function splineRoute(W: number, box: (selector: string) => ReturnType<typeof docRect>) {
-  const big = wide.matches;
-  const video = box('[data-reel]');
-  const caption = box('#ukazka .video-text');
-  const head = box('#prace .works-head');
-  const end = box('#prace .works-all .btn');
-  // řádky prací: dvojice vedle sebe je jeden
-  const rows: { top: number; bottom: number }[] = [];
-  for (const el of document.querySelectorAll<HTMLElement>('#prace .work')) {
-    const top = el.offsetTop;
-    const bottom = top + el.offsetHeight;
-    const last = rows[rows.length - 1];
-    if (last && Math.abs(last.top - top) < 2) last.bottom = Math.max(last.bottom, bottom);
-    else rows.push({ top, bottom });
-  }
-  const shift = box('#prace .work').y - rows[0].top;
-  // prázdný pruh vpravo vedle textů
-  const lane = big ? W * 0.94 : W - 22;
-  const pts = [
-    { x: W * 0.5, y: video.y + video.h * 0.4 },
-    { x: lane, y: video.y + video.h * 0.85 },
-    { x: lane, y: video.y + video.h },
-    { x: lane, y: caption.y + caption.h },
-    { x: W * 0.62, y: (caption.y + caption.h + head.y) / 2 },
-    { x: lane, y: head.y },
-    { x: lane, y: head.y + head.h },
-  ];
-  // v mezerách střídavě zprava doleva a zpět
-  rows.forEach((r, i) => {
-    const next = rows[i + 1];
-    if (!next) return;
-    const [from, to] = i % 2 ? [0.24, 0.6] : [0.76, 0.4];
-    pts.push({ x: W * from, y: r.bottom + shift }, { x: W * to, y: next.top + shift });
-  });
-  // konec vedle tlačítka „Další projekty“
-  const x = Math.min(W - 22, end.x + end.w + (big ? W * 0.08 : 32));
-  pts.push({ x: big ? W * 0.62 : W * 0.8, y: rows[rows.length - 1].bottom + shift }, { x, y: end.y + end.h / 2 });
-  return pts;
-}
-
-function splineEffect(el: HTMLElement): Effect {
+function init(el: HTMLElement) {
   const main = el.parentElement as HTMLElement;
   const spline = createSpline(el);
+  let vh = 0;
   let origin = 0;
   let key = '';
-  return {
-    el,
-    near: false,
-    layer: false,
-    measure() {
-      origin = docTop(main);
-      const W = main.clientWidth;
-      const pts = splineRoute(W, (selector) => docRect(document.querySelector<HTMLElement>(selector)!, origin));
-      const now = JSON.stringify([W, pts]);
-      if (now === key) return;
-      key = now;
-      const text = [...document.querySelectorAll<HTMLElement>('#ukazka .video-text > *, #prace .works-head > *, #prace .works-all .btn')].map((t) =>
-        docRect(t, origin),
-      );
-      el.hidden = false;
-      spline.build({ pts, width: W, stroke: Math.min(14, Math.max(4, W * 0.01)), text });
-    },
-    apply(y, vh, instant) {
-      return spline.frame(y, vh, origin, instant);
-    },
-    reset() {
-      spline.clear();
-      el.hidden = true;
-      key = '';
-    },
-  };
-}
-
-function init() {
-  if (!('IntersectionObserver' in window)) return;
-  const effects: Effect[] = [
-    ...[...document.querySelectorAll<HTMLElement>('[data-reel]')].map(reelEffect),
-    ...[...document.querySelectorAll<HTMLElement>('[data-spline]')].map(splineEffect),
-  ];
-  if (!effects.length) return;
-
-  let vh = 0;
   let frame = 0;
+  let near = false;
   let running = false;
 
-  const applyAll = (all: boolean, instant = false) => {
-    const y = window.scrollY;
-    let more = false;
-    for (const fx of effects) if ((all || fx.near) && fx.apply(y, vh, instant)) more = true;
-    return more;
-  };
-  const tick = () => {
+  const tick = (now: number) => {
     frame = 0;
-    // dojezd (křivka): další snímek jen dokud se nedorovná, pak smyčka stojí
-    if (applyAll(false)) frame = requestAnimationFrame(tick);
+    // dojezd: další snímek jen dokud se nedorovná, pak smyčka stojí
+    if (spline.frame(window.scrollY, vh, origin, now)) frame = requestAnimationFrame(tick);
   };
   const onScroll = () => {
-    if (!frame && effects.some((fx) => fx.near)) frame = requestAnimationFrame(tick);
+    if (near) frame ||= requestAnimationFrame(tick);
   };
   const remeasure = () => {
     vh = window.innerHeight;
-    effects.forEach((fx) => fx.measure());
-    if (frame) cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => {
-      frame = 0;
-      applyAll(true, true);
-    });
+    origin = main.getBoundingClientRect().top + window.scrollY;
+    const { layout, areas } = measure(main);
+    const pts = routePoints(layout);
+    const now = JSON.stringify([layout.stroke, pts, areas]);
+    // jen jiná výška okna (adresní řádek): tvar platí dál a hrot plynule dojede
+    if (now === key) return onScroll();
+    key = now;
+    el.hidden = false;
+    spline.build({ pts, stroke: layout.stroke, areas });
+    spline.frame(window.scrollY, vh, origin, 0, true);
   };
 
   const io = new IntersectionObserver(
     (entries) => {
-      for (const entry of entries) {
-        const fx = effects.find((f) => f.el === entry.target);
-        if (!fx) continue;
-        fx.near = entry.isIntersecting;
-        // vrstva jen po dobu, kdy je prvek poblíž (ne trvale)
-        if (fx.layer !== false) fx.el.style.willChange = fx.near ? 'transform' : '';
-        // poslední stav při odjezdu (rychlý posun, skok na kotvu)
-        fx.apply(window.scrollY, vh, true);
-      }
+      near = entries[entries.length - 1].isIntersecting;
+      // konečný stav při odjezdu (rychlý posun, skok na kotvu)
+      if (!near) spline.frame(window.scrollY, vh, origin, 0, true);
+      else onScroll();
     },
     { rootMargin: '25% 0px' },
   );
@@ -222,39 +129,35 @@ function init() {
   const start = () => {
     if (running) return;
     running = true;
-    vh = window.innerHeight;
-    effects.forEach((fx) => fx.measure());
-    applyAll(true, true);
+    remeasure();
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', remeasure, { passive: true });
-    narrow.addEventListener('change', remeasure);
-    wide.addEventListener('change', remeasure);
-    effects.forEach((fx) => io.observe(fx.el));
-    ro.observe(document.body);
+    addEventListener('langchange', remeasure);
+    io.observe(el);
+    // práce mají pevnou výšku: změnu textu (písmo, jazyk) je vidět jen na jejich obalu
+    for (const box of [main, ...main.querySelectorAll('.work-text, .video-text')]) ro.observe(box);
   };
-
   const stop = () => {
     if (!running) return;
     running = false;
     removeEventListener('scroll', onScroll);
     removeEventListener('resize', remeasure);
-    narrow.removeEventListener('change', remeasure);
-    wide.removeEventListener('change', remeasure);
+    removeEventListener('langchange', remeasure);
     io.disconnect();
     ro.disconnect();
-    if (frame) cancelAnimationFrame(frame);
+    cancelAnimationFrame(frame);
     frame = 0;
-    effects.forEach((fx) => {
-      fx.near = false;
-      fx.reset();
-      fx.el.style.willChange = '';
-    });
+    near = false;
+    key = '';
+    spline.clear();
+    el.hidden = true;
   };
 
   if (!reduce.matches) start();
   reduce.addEventListener('change', () => (reduce.matches ? stop() : start()));
 }
 
-init();
+const layer = document.querySelector<HTMLElement>('[data-spline]');
+if (layer && 'IntersectionObserver' in window) init(layer);
 
 export {};

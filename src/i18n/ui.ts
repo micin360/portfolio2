@@ -29,8 +29,6 @@ const cs = {
   'lang.label': 'Jazyk – angličtina (English)',
 
   'hero.focusLead': 'Dělám',
-  'hero.focusPause': 'Pozastavit střídání slov',
-  'hero.focusPlay': 'Pustit střídání slov',
   'hero.work': 'Prohlédnout práce',
   'hero.video': 'Pustit video',
   'hero.twinAlt': 'Hlava Martina Luskače jako digitální dvojník: 3D render MetaHumana podle vlastního skenu, ne fotografie',
@@ -154,8 +152,6 @@ const en: Record<UiKey, string> = {
   'lang.label': 'Language – English',
 
   'hero.focusLead': 'I make',
-  'hero.focusPause': 'Pause the changing words',
-  'hero.focusPlay': 'Play the changing words',
   'hero.work': 'See the work',
   'hero.video': 'Play video',
   'hero.twinAlt': 'The head of Martin Luskač as a digital double: a 3D render of a MetaHuman based on Martin’s own scan, not a photograph',

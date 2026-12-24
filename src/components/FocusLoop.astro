@@ -9,7 +9,6 @@
  */
 import { LANGS, tt, type Bi } from '../i18n/bi';
 import { site } from '../site.config';
-import Icon from './Icon.astro';
 import T from './T.astro';
 
 interface Props {
@@ -37,10 +36,6 @@ const sentence = Object.fromEntries(
       ))
     }
   </span>
-  <button class="btn btn--icon focus-toggle" type="button" data-focus-toggle>
-    <span class="when-running"><Icon name="pause" /><span class="visually-hidden"><T k="hero.focusPause" /></span></span>
-    <span class="when-paused"><Icon name="play" /><span class="visually-hidden"><T k="hero.focusPlay" /></span></span>
-  </button>
 </div>
 
 <script>
@@ -51,7 +46,7 @@ const sentence = Object.fromEntries(
   .focus-loop {
     position: relative;
     display: grid;
-    grid-template-columns: auto auto auto;
+    grid-template-columns: auto auto;
     align-items: center;
     gap: 0 0.28em;
     width: max-content;
@@ -92,45 +87,14 @@ const sentence = Object.fromEntries(
     }
   }
 
-  /* místo tlačítka je vyhrazené pořád; ukáže se, jen když smyčka opravdu funguje */
-  .focus-toggle {
-    --_bg: transparent;
-    --_fg: var(--color-text-2);
-    width: 2.75rem;
-    height: 2.75rem;
-    margin-block: -0.5rem;
-    visibility: hidden;
-  }
-
-  .focus-toggle :global(.icon) {
-    width: 1.25rem;
-    height: 1.25rem;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .focus-loop[data-loop] .focus-toggle {
-      visibility: visible;
-    }
-  }
-
-  .focus-loop:not([data-paused]) .when-paused,
-  .focus-loop[data-paused] .when-running {
-    display: none;
-  }
-
-  /* úzký displej: „Dělám“ a tlačítko nahoře, slovo na vlastním řádku */
+  /* úzký displej: slovo pod „Dělám“ na vlastním řádku */
   @media (max-width: 44rem) {
     .focus-loop {
-      grid-template-columns: auto 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .focus-window {
-      grid-area: 2 / 1 / auto / span 2;
       justify-self: start;
-    }
-
-    .focus-toggle {
-      grid-area: 1 / 2;
     }
   }
 </style>

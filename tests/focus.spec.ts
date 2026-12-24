@@ -3,7 +3,7 @@
  *   - slova jdou stále dokola (po posledním první), stojí HOLD_MS a mění se MOVE_MS;
  *   - jen transform a opacity, křivka z tokenů, nikdy dvě čitelná slova najednou;
  *   - místo má pevnou velikost, nic se neořízne (ani na 360 px), CLS 0;
- *   - stojí mimo obrazovku, ve skryté kartě, pod myší, při fokusu z klávesnice a po stisku tlačítka;
+ *   - běží sama, bez tlačítka, i pod myší; stojí jen mimo obrazovku a ve skryté kartě;
  *   - bez JS a s omezeným pohybem stojí první slovo; čtečky mají celý výčet a změny se nehlásí.
  * Čas skriptu řídí page.clock (nezávisí na rychlosti stroje); přechody se zastaví a čtou v daném čase.
  */
@@ -21,7 +21,6 @@ const SENTENCE = {
 };
 const TITLE = { cs: '3D, motion a grafika pro značky a hry', en: '3D, motion and graphics for brands and games' };
 const BOX = '[data-focus-run]';
-const TOGGLE = '[data-focus-toggle]';
 
 /** Časy z pojmenovaných konstant ve skriptu. */
 const script = readFileSync('src/scripts/focus-run.ts', 'utf8');
@@ -159,7 +158,6 @@ test.describe('smyčka „Dělám …“ v úvodu', () => {
             }
             const words = [...b.querySelectorAll<HTMLElement>('.focus-word')];
             const frame = document.querySelector('.hero')!.getBoundingClientRect();
-            const toggle = b.querySelector('[data-focus-toggle]')!.getBoundingClientRect();
             const box = b.getBoundingClientRect();
             const result = {
               frames,
@@ -167,8 +165,7 @@ test.describe('smyčka „Dělám …“ v úvodu', () => {
               durations: [...new Set(anims.map((a) => Number(a.effect!.getComputedTiming().duration)))],
               easings: [...new Set(anims.map((a) => String((a.effect as KeyframeEffect).getTiming().easing)))],
               cut: words.filter((w) => w.scrollWidth > mask.clientWidth + 0.5 || w.scrollHeight > mask.clientHeight + 1).map((w) => w.innerText),
-              right: frame.right - Math.max(box.right, toggle.right),
-              toggleSize: Math.min(toggle.width, toggle.height),
+              right: frame.right - box.right,
               overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
             };
             anims.forEach((a) => a.finish());
@@ -190,7 +187,6 @@ test.describe('smyčka „Dělám …“ v úvodu', () => {
           expect(s.frames[30].inn, 'příjezd nekončí na místě').toBeCloseTo(1, 1);
           expect(s.cut, 'oříznuté slovo').toEqual([]);
           expect(s.right, 'řádek přetéká rám').toBeGreaterThanOrEqual(12);
-          expect(s.toggleSize).toBeGreaterThanOrEqual(43.5);
           expect(s.overflowX, 'vodorovný posuvník').toBeLessThanOrEqual(0);
         }
         expect([...seen].sort()).toEqual([...WORDS[lang]].sort());
@@ -235,51 +231,16 @@ test.describe('smyčka „Dělám …“ v úvodu', () => {
     await toNextChange(page);
   });
 
-  test('stojí pod myší; tlačítko pozastaví a pustí i pod myší', async ({ page }, info) => {
-    test.skip(info.project.name === 'android', 'jen myš');
+  test('žádné tlačítko; slova se střídají sama, i pod myší', async ({ page }) => {
+    for (const path of ['en/', '']) {
+      await page.goto(path);
+      await expect(page.locator(`${BOX} button, ${BOX} a, ${BOX} svg`)).toHaveCount(0);
+      await expect(page.locator('main')).not.toContainText(/střídání slov|changing words/);
+    }
     await open(page);
     await page.locator('.focus-window').hover();
-    await expectStill(page, 'střídá se pod myší');
-    await page.mouse.move(2, 2);
+    for (let k = 0; k < 3; k++) await toNextChange(page);
     await loop(page, 'running');
-    await toNextChange(page);
-
-    await page.locator(TOGGLE).click();
-    await expect(page.locator(TOGGLE)).toHaveAccessibleName('Pustit střídání slov');
-    await page.mouse.move(2, 2);
-    await expectStill(page, 'střídá se po pozastavení');
-    await page.locator(TOGGLE).click();
-    await expect(page.locator(TOGGLE)).toHaveAccessibleName('Pozastavit střídání slov');
-    await loop(page, 'running');
-    await toNextChange(page);
-  });
-
-  test('klávesnice: fokus smyčku zastaví, Enter pozastaví a znovu pustí', async ({ page }) => {
-    await open(page, 'en/');
-    await page.keyboard.press('Shift');
-    await page.locator(TOGGLE).focus();
-    await expectStill(page, 'střídá se při fokusu');
-    await page.keyboard.press('Enter');
-    await expect(page.locator(TOGGLE)).toHaveAccessibleName('Play the changing words');
-    await page.keyboard.press('Enter');
-    await expect(page.locator(TOGGLE)).toHaveAccessibleName('Pause the changing words');
-    await loop(page, 'running');
-    await toNextChange(page);
-    await page.locator(TOGGLE).blur();
-    await page.locator(TOGGLE).focus();
-    await loop(page, 'held');
-    await page.locator(TOGGLE).blur();
-    await loop(page, 'running');
-  });
-
-  test('klepnutí na telefonu pozastaví a pustí, slovo nezůstane „pod myší“', async ({ page }, info) => {
-    test.skip(info.project.name !== 'android', 'jen telefon');
-    await open(page);
-    await page.locator(TOGGLE).tap();
-    await expectStill(page, 'střídá se po pozastavení');
-    await page.locator(TOGGLE).tap();
-    await loop(page, 'running');
-    await toNextChange(page);
   });
 
   test('přepnutí jazyka uprostřed výměny: totéž slovo v druhém jazyce, smyčka jede dál', async ({ page }) => {
@@ -302,7 +263,6 @@ test.describe('smyčka „Dělám …“ v úvodu', () => {
     await expect(first).toHaveCSS('opacity', '1');
     await expect(first).toHaveCSS('transform', 'none');
     await expect(page.locator('.focus-lead')).toHaveText('Dělám', { useInnerText: true });
-    await expect(page.locator(TOGGLE)).toBeHidden();
     await expect(page.locator('[data-focus-text]')).toHaveText(SENTENCE.cs, { useInnerText: true });
   };
 
