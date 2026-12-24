@@ -6,16 +6,17 @@
  *   4. posun rozvržení při načtení (CLS 0) a rozvržení nečeká na skripty
  *   5. zvýraznění, které po klepnutí „visí“; hover myší a fokus z klávesnice
  *   6. přepnutí jazyka na místě (bez načtení stránky)
- *   7. lišta, video „až po kliknutí“; zvětšení karty videa, vstupní animace,
+ *   7. lišta, video „až po kliknutí“ a pořád stejně velké, vstupní animace,
  *      obrázky, plánování 3D míst a ?3d=off
  *   8. detail projektu a návrat, výpis projektů, interní odkazy
  * Vzhled úvodní stránky (barvy prací, výřezy, nadpisy, šířky) je v tests/home.spec.ts,
- * vnitřních stránek v tests/pages.spec.ts,
+ * vnitřních stránek v tests/pages.spec.ts, přichytávání na práce v tests/snap.spec.ts,
  * 3D scény mají vlastní testy v tests/three.spec.ts.
  *
  * Nový ovladač = nový řádek v CONTROLS níže. Nová sekce = src/lib/nav.ts + SECTIONS níže.
  */
 import { test, expect, type Page, type CDPSession, type ConsoleMessage } from '@playwright/test';
+import { freeScroll } from './scroll';
 
 const BASE = '/portfolio2/';
 
@@ -60,7 +61,6 @@ const CONTROLS: Control[] = [
     focus: '.title a:visible',
     ring: { within: '.title a:visible', pseudo: '::before' },
   },
-  { name: 'pozastavení slov v úvodu', path: '', target: '[data-focus-toggle]', layer: { within: null, pseudo: '::before' } },
   { name: 'odkaz na práce v úvodu', path: '', target: '.hero-work', layer: { within: null, pseudo: '::before' } },
   {
     name: 'karta projektu (Lab)',
@@ -311,7 +311,7 @@ test.describe('konzole bez chyb', () => {
 test.describe('sekce úvodní stránky', () => {
   test('všechny sekce existují ve správném pořadí, 3D místa jsou ve svých sekcích', async ({ page }) => {
     await page.goto('');
-    const ids = await page.locator('main > section').evaluateAll((els) => els.map((e) => e.id));
+    const ids = await page.locator('main section').evaluateAll((els) => els.map((e) => e.id));
     expect(ids).toEqual(SECTIONS);
     for (const [slot, section] of Object.entries(SLOTS)) {
       await expect(page.locator(`#${section} [data-model-slot="${slot}"]`)).toHaveCount(1);
@@ -653,6 +653,7 @@ test.describe('myš a klávesnice (desktop)', () => {
 test.describe('přepnutí jazyka na místě', () => {
   test('texty, lang, title a adresa bez navigace; pozice zůstane; volba přežije reload', async ({ page }, info) => {
     const mobile = isMobile(info.project.name);
+    await freeScroll(page);
     await page.goto('');
     await page.waitForLoadState('load');
     await expect(page.locator('html')).toHaveAttribute('lang', 'cs');
@@ -753,6 +754,7 @@ test.describe('lišta', () => {
   const to = (page: Page, y: number) => page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
 
   test('při posunu dolů odjede, nahoru se vrátí a fokus z klávesnice ji ukáže', async ({ page }) => {
+    await freeScroll(page);
     for (const path of ['', DETAIL]) {
       await page.goto(path);
       await page.waitForLoadState('load');
@@ -812,7 +814,6 @@ test.describe('video až po kliknutí', () => {
     expect(external, 'YouTube se načetlo bez kliknutí').toEqual([]);
     await expect(page.locator('#ukazka iframe')).toHaveCount(0);
     const card = page.locator('#ukazka .video-full');
-    // výška rozvržení (offsetHeight) – měřítko karty se mění s posunem
     const height = () => card.evaluate((el) => (el as HTMLElement).offsetHeight);
     const before = await height();
     await page.locator('#ukazka .video-poster').click();
@@ -825,77 +826,40 @@ test.describe('video až po kliknutí', () => {
 });
 
 /* ------------------------------------------------------------------ */
-/* Plynulost: karta videa, vstupní animace, obrázky, 3D v klidu          */
+/* Video bez pohybu, vstupní animace, obrázky, 3D v klidu               */
 /* ------------------------------------------------------------------ */
 
-/** Poloha karty videa v dokumentu (bez transformace) a výška viewportu. */
-async function reelGeometry(page: Page) {
-  return page.evaluate(() => {
-    const card = document.querySelector('#ukazka .video-full') as HTMLElement;
-    let top = 0;
-    for (let n: HTMLElement | null = card; n; n = n.offsetParent as HTMLElement | null) top += n.offsetTop;
-    return { top, vh: window.innerHeight };
-  });
-}
-
-/** Posune na y (okamžitě) a po dvou snímcích vrátí měřítko karty videa. */
-async function reelScaleAt(page: Page, y: number) {
-  return page.evaluate(async (top) => {
-    window.scrollTo({ top, behavior: 'instant' });
-    await new Promise((r) => setTimeout(r, 80));
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const v = getComputedStyle(document.querySelector('#ukazka .video-full')!).scale;
-    return v === 'none' ? 1 : Number(v.split(' ')[0]);
-  }, y);
-}
-
-test.describe('karta videa se při posunu zvětší', () => {
-  test('měřítko na začátku průchodu < uprostřed < konec = 1; jen transform, CLS 0', async ({ page }, info) => {
-    await watchShifts(page);
-    const errors = collectErrors(page);
-    await blockExternal(page);
-    if (isMobile(info.project.name)) {
-      const cdp = await page.context().newCDPSession(page);
-      await touchMedia(cdp);
+test('video má od načtení konečnou velikost a polohu, s posunem se nemění; CLS 0', async ({ page }) => {
+  await watchShifts(page);
+  const errors = collectErrors(page);
+  await blockExternal(page);
+  await freeScroll(page);
+  await page.goto('');
+  await page.waitForLoadState('load');
+  const got = await page.evaluate(async () => {
+    const card = document.querySelector<HTMLElement>('#ukazka .video-full')!;
+    const at = () => {
+      const [b, p] = [card, card.querySelector('.video-poster')!].map((e) => e.getBoundingClientRect());
+      const cs = getComputedStyle(card);
+      return [b.left, b.top + scrollY, b.width, b.height, p.width, p.height].map((v) => Math.round(v)).join(' ') + ` ${cs.scale} ${cs.transform} ${cs.opacity} ${cs.clipPath}`;
+    };
+    const seen = new Set([at()]);
+    const top = card.getBoundingClientRect().top + scrollY;
+    for (let k = -1; k <= 1; k += 0.2) {
+      scrollTo({ top: Math.max(0, top + innerHeight * k), behavior: 'instant' });
+      for (let i = 0; i < 6; i++) {
+        await new Promise((r) => requestAnimationFrame(r));
+        seen.add(at());
+      }
     }
-    await page.goto('');
-    await page.waitForLoadState('load');
-    await page.waitForTimeout(300);
-    const { top, vh } = await reelGeometry(page);
-    const layoutBefore = await page.locator('#ukazka .video-full').evaluate((el) => (el as HTMLElement).offsetWidth);
-
-    const start = await reelScaleAt(page, top - vh + 4);
-    const mid = await reelScaleAt(page, top - vh + vh * 0.35);
-    const end = await reelScaleAt(page, top - vh * 0.1);
-    expect(start, 'na začátku průchodu je karta zmenšená').toBeLessThan(0.9);
-    // počáteční měřítko podle tokenu (o 15 % výraznější než v PR #5: telefon 0,839, desktop 0,816)
-    expect(start, 'počáteční měřítko karty neodpovídá tokenu').toBeCloseTo(isMobile(info.project.name) ? 0.839 : 0.816, 2);
-    expect(mid - start, 'uprostřed průchodu je karta větší než na začátku').toBeGreaterThan(0.03);
-    expect(mid, 'uprostřed ještě není v plné velikosti').toBeLessThan(0.999);
-    expect(end, 'na konci průchodu je karta v plné velikosti').toBeGreaterThanOrEqual(0.999);
-    // zpět nahoru: zase zmenšená (řízené polohou, ne jednorázově)
-    expect(await reelScaleAt(page, top - vh + 4)).toBeLessThan(0.9);
-
-    // rozvržení se nemění (šířka karty stejná), žádný posun rozvržení
-    expect(await page.locator('#ukazka .video-full').evaluate((el) => (el as HTMLElement).offsetWidth)).toBe(layoutBefore);
-    if (isMobile(info.project.name)) {
-      // telefon: karta dojede na plnou šířku obrazovky
-      const vw = await page.evaluate(() => document.documentElement.clientWidth);
-      expect(Math.abs(layoutBefore - vw), 'karta na telefonu není na plnou šířku').toBeLessThanOrEqual(1);
-    }
-    const shifts = await page.evaluate(() => (window as any).__shifts as { value: number }[]);
-    expect(shifts.reduce((s, e) => s + e.value, 0), `posun rozvržení: ${JSON.stringify(shifts)}`).toBe(0);
-    expect(errors, errors.join('\n')).toEqual([]);
+    return { seen: [...seen], width: card.offsetWidth, page: document.documentElement.clientWidth };
   });
-
-  test('s prefers-reduced-motion je karta rovnou v cílové velikosti', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('');
-    await page.waitForLoadState('load');
-    const { top, vh } = await reelGeometry(page);
-    expect(await reelScaleAt(page, top - vh + 4)).toBe(1);
-    expect(await reelScaleAt(page, top - vh + vh * 0.35)).toBe(1);
-  });
+  expect(got.seen, 'video se při posunu mění').toHaveLength(1);
+  expect(got.seen[0]).toMatch(/ none none 1 none$/);
+  expect(got.width, 'video není od kraje ke kraji').toBe(got.page);
+  const shifts = await page.evaluate(() => (window as any).__shifts as { value: number }[]);
+  expect(shifts.reduce((s, e) => s + e.value, 0), `posun rozvržení: ${JSON.stringify(shifts)}`).toBe(0);
+  expect(errors, errors.join('\n')).toEqual([]);
 });
 
 test.describe('vstupní animace a obrázky', () => {
@@ -1016,7 +980,7 @@ async function splineState(page: Page) {
       progress: Number(s.dataset.progress ?? 'NaN'),
       from: Number(s.dataset.from ?? 'NaN'),
       to: Number(s.dataset.to ?? 'NaN'),
-      start: top(video) - top(main) + video.offsetHeight * 0.4,
+      start: top(video) - top(main) + video.offsetHeight * 0.35,
       endTop: top(end) - top(main),
       endBottom: top(end) - top(main) + end.offsetHeight,
       chunks: s.querySelectorAll('svg').length,
@@ -1038,15 +1002,17 @@ async function splineAt(page: Page, y: number) {
   return prev;
 }
 
-/** Křivka sedí na sekce: začíná za videem a končí u tlačítka „Další projekty“. */
+/** Křivka sedí na sekce: začíná na videu a končí u tlačítka „Další projekty“. */
 function expectFits(s: Awaited<ReturnType<typeof splineState>>, label: string) {
-  expect(Math.abs(s.from - s.start), `${label}: začátek křivky není za videem`).toBeLessThanOrEqual(2);
+  expect(Math.abs(s.from - s.start), `${label}: začátek křivky není na videu`).toBeLessThanOrEqual(2);
   expect(s.to, `${label}: konec křivky nad tlačítkem`).toBeGreaterThanOrEqual(s.endTop);
   expect(s.to, `${label}: konec křivky pod tlačítkem`).toBeLessThanOrEqual(s.endBottom);
   expect(s.chunks, `${label}: křivka není rozdělená na úseky`).toBeGreaterThan(3);
 }
 
 test.describe('křivka při posunu', () => {
+  test.beforeEach(({ page }) => freeScroll(page));
+
   test('průběh 0 → mezi → 1, při posunu zpět klesá; CLS 0, bez přetečení, konzole bez chyb', async ({ page }) => {
     await watchShifts(page);
     const errors = collectErrors(page);

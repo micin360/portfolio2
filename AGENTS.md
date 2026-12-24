@@ -23,8 +23,11 @@ v `README.md`; tvrdit jen to, co majitel potvrdil (všechno jsou zatím vlastní
     posluchač + rAF, rozměry jen při změně velikosti); `will-change` jen krátce kolem animace;
   - těžká práce (3D) v klidu a s předstihem, ne při posunu; na dotyku žádný `backdrop-filter` na pevných prvcích;
   - `prefers-reduced-motion`: nic se neskrývá ani nehýbe; nic se samo nehýbe déle než 5 s
-    (WCAG 2.2.2); jediná výjimka je smyčka „Dělám …“ v úvodu, která má tlačítko pro pozastavení (bod 16).
-- Plynulý scroll (Lenis) jen pro myš; dotyk, kotvy, klávesnice a čtečky zůstávají nativní.
+    (WCAG 2.2.2); jediná výjimka je smyčka „Dělám …“ v úvodu, která běží pořád a bez tlačítka (rozhodnutí majitele, bod 16).
+- Plynulý scroll (Lenis) jen pro myš; dotyk, klávesnice a čtečky zůstávají nativní.
+- Práce na úvodu mají výšku obrazovky (`100lvh`, obsah uvnitř `100svh`) a posun se na ně přichytává: na dotyku
+  nativní `scroll-snap` (`HomePage.astro`), u myši `src/scripts/work-snap.ts`. Pro jeden vstup nikdy obojí. Nový
+  obsah úvodu musí ležet v ploše se `scroll-snap-align`, jinak k němu prst nedojede.
 - Výjimka jen s důvodem: `/* check:ui allow <hover|focus|safe-area>: důvod */`.
 - Nový ovladač → řádek v `CONTROLS` v `tests/ui.spec.ts`; nová sekce úvodní stránky → `src/lib/nav.ts`.
 

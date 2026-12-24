@@ -33,12 +33,34 @@ stránkou se 4× zpomaleným CPU) a `tests/ui.spec.ts`.
 `<svg>` úseky (nejvýš ~220 px na výšku), `stroke-dashoffset` se mění jen u úseku s hrotem,
 takže prohlížeč překresluje jen malou plochu kolem hrotu. Hotové a skryté úseky se nepřekreslují.
 Při posunu se nečte rozvržení. Tvar a délka se počítají jen při změně velikosti nebo jazyka.
-Žádná vrstva přes celou obrazovku nad 3D scénami. Křivka je za sekcemi: vedle textů jede v pruhu,
-který jim rozvržení nechává prázdný (`--lane`), za barevnými plochami prací není vidět a ukáže se
-v mezerách mezi nimi. Kdyby se s textem přece potkala, maska ji pod ním schová (`--spline-dim: 0`).
-Hlídá `tests/home.spec.ts`. S `prefers-reduced-motion` a bez JS se
-neukazuje: má smysl jen jako doprovod posunu, staticky by byla jen další čára za textem
-(a bez JS nejde tvar spočítat z rozvržení).
+Vrstva křivky končí s ní, nad 3D scény níž na stránce nezasahuje.
+
+- **Vrstvy.** Křivka leží nad veškerým obsahem (`pointer-events: none`, `aria-hidden`). Nad ní zůstává jen
+  hlavička a video, které se zrovna přehrává.
+- **Barva podle plochy.** Úsek má pro každou plochu, do které zasahuje, vlastní `<svg>` přesně přes jejich
+  průnik a v něm tutéž čáru v barvě té plochy: na práci barva jejího písma (`src/lib/work-colors.ts`), na videu
+  `data-line`, jinde `--color-primary`. Zbytek ořízne okraj `<svg>`, takže je přechod ostrý i uprostřed
+  dvojice. Žádný `mix-blend-mode`, maska ani `clip-path`.
+- **Text.** Přes obří názvy a obrázky vést smí, přes větu, štítky a odkaz ne: v jejich výšce jede volným
+  pruhem vedle nich.
+- **Dojezd.** Vykreslená délka jde za posunem jako tlumená pružina bez překmitu (`STIFFNESS` ve `spline.ts`),
+  takže se i při přichycení na práci hladce rozjede a dojede.
+
+S `prefers-reduced-motion` a bez JS se neukazuje: má smysl jen jako doprovod posunu (a bez JS nejde
+tvar spočítat z rozvržení). Hlídá `tests/home.spec.ts` a `tests/ui.spec.ts`.
+
+#### Tvar křivky
+
+Mění se jen v `src/scripts/spline-route.ts`; kreslení, barvy a měření stránky zůstávají beze změny.
+
+- `routePoints` vrací body, kterými křivka projde, shora dolů. Začátek je u videa (`START`), konec vedle
+  tlačítka „Další projekty“. Oblouky mezi body jsou hladké samy od sebe a nikdy nevyjedou mimo své konce.
+- Konstanty nahoře v souboru: `LEAN` (jak prudce smí oblouk do strany), `RADIUS` (jak velké
+  jsou oblouky), `EDGE` a `INSET` (jak blízko
+  k okraji), `NARROW` (kdy se oblouk vyklene nad textem na druhou stranu), `SHORT`, `GAP` (mezera od textu).
+- Další oblouk = další `go(y, odkud, kam, cíl)`; `y` musí jít pořád dolů. `odkud` a `kam` ve výšce textu
+  bere z `lane()`, tím zůstane čára mimo něj.
+- Tloušťka je `stroke` v `src/scripts/scroll-fx.ts`.
 
 ### Principy animace (Disney / *The Illusion of Life*, převedené na rozhraní)
 
@@ -71,16 +93,17 @@ neukazuje: má smysl jen jako doprovod posunu, staticky by byla jen další čá
 ### Přístupnost
 
 13. **`prefers-reduced-motion: reduce`.** Nic se neskrývá ani nehýbe: obsah je vidět hned,
-    karta videa má rovnou plnou velikost, plynulý posun je vypnutý. (WCAG 2.3.3 Animation
+    křivka se neukazuje, plynulý posun i přichytávání na práce jsou vypnuté. (WCAG 2.3.3 Animation
     from Interactions, technika C39. [W3C Understanding 2.3.3](https://www.w3.org/WAI/WCAG21/Understanding/animation-from-interactions))
 14. **Nic se samo nehýbe déle než 5 s** (WCAG 2.2.2 Pause, Stop, Hide, úroveň A).
-    Jediná výjimka je smyčka „Dělám …“ v úvodu: běží pořád, a proto má tlačítko pro pozastavení (bod 16).
+    Jediná výjimka je smyčka „Dělám …“ v úvodu: běží pořád a bez tlačítka, protože to tak chce
+    majitel (bod 16).
     ([W3C Understanding 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide))
 15. **Bez JS je všechno vidět.** Co závisí na skriptu, se řídí třídami `html.js` / `html.motion`.
 
 ### Vyměňující se zaměření v úvodu („Dělám …“)
 
-16. **Stálá smyčka, kterou jde zastavit.** Za pevným slovem „Dělám“ / „I make“ se v jednom okně
+16. **Stálá smyčka.** Za pevným slovem „Dělám“ / „I make“ se v jednom okně
     s maskou stále dokola střídají zaměření (`focus` v `src/site.config.ts`). Je to hlavní věta
     úvodu, žádný koncový stav nemá.
     - Slovo stojí 2,4 s (`HOLD_MS`) a výměna trvá 0,9 s (`MOVE_MS`). Obě konstanty jsou nahoře
@@ -88,17 +111,15 @@ neukazuje: má smysl jen jako doprovod posunu, staticky by byla jen další čá
     - Slovo vyjede zespodu a odjede nahoru, jen `transform` a `opacity`, s křivkou
       `--ease-standard` (měkký dojezd). Odjezd má výjimečně stejnou dobu i křivku jako příjezd:
       obě slova jedou jako jeden pás a nepřekryjí se. Po posledním slově přijede zespodu první.
-    - Smyčka stojí, když řádek není na obrazovce, když je karta prohlížeče skrytá, když je na řádku
-      myš a když má tlačítko fokus z klávesnice. Rozjetá výměna vždy doběhne. Pak slovo znovu
-      stojí celých 2,4 s.
-    - Tlačítko pozastavit / pustit je povinné (WCAG 2.2.2). Výslovné „pustit“ platí, i když je
-      na řádku pořád myš nebo fokus.
-    - Okno má pevnou výšku řádku a šířku nejdelšího slova v daném jazyce (slova leží přes sebe),
-      místo tlačítka je vyhrazené předem. CLS 0. Do 44 rem je slovo na vlastním řádku.
+    - Běží sama. Stojí, jen když řádek není na obrazovce nebo když je karta prohlížeče skrytá. Rozjetá
+      výměna vždy doběhne. Pak slovo znovu stojí celých 2,4 s.
+    - Tlačítko pro pozastavení majitel výslovně nechce. Je to vědomá odchylka od WCAG 2.2.2; kdo pohyb
+      nechce, má `prefers-reduced-motion` (stojí první slovo).
+    - Okno má pevnou výšku řádku a šířku nejdelšího slova v daném jazyce (slova leží přes sebe). CLS 0.
+      Do 44 rem je slovo na vlastním řádku.
     - Slova jsou společná pro oba jazyky (uvnitř `T`): přepnutí jazyka jen vymění text.
     - Čtečky mají celý výčet jako jednu větu. Střídající se slova jsou `aria-hidden`, změny se
-      nehlásí (žádné `aria-live`). Bez JS a s `prefers-reduced-motion` stojí první slovo
-      a tlačítko se neukáže.
+      nehlásí (žádné `aria-live`). Bez JS a s `prefers-reduced-motion` stojí první slovo.
     - Logika je oddělená od vzhledu: `focus-run.ts` jen přepíná atributy (popis nahoře v souboru),
       pohyb a vzhled jsou v CSS v `src/components/FocusLoop.astro`, velikost písma určuje sekce.
     - Hlídá `tests/focus.spec.ts`; kontrast na renderu dvojníka `check:contrast`.
@@ -133,8 +154,6 @@ neukazuje: má smysl jen jako doprovod posunu, staticky by byla jen další čá
 | `--reveal-y` | 0,8625–1,2938 rem (1,61vw) | dráha nabíhání textu (`data-reveal`) |
 | `--reveal-y-lg` | 1,4375–2,3 rem (2,99vw) | dráha nabíhání velkých prvků (`data-reveal="lg"`) |
 | `--reveal-scale` | 1,069 | náhled ve velké kartě se usadí z tohoto měřítka na 1 |
-| `--reel-scale-start` | 0,816 | karta videa na počítači: počáteční měřítko (→ 1 podle posunu) |
-| `--reel-scale-start-narrow` | 0,839 | karta videa na telefonu (pod 48 rem): počáteční měřítko → plná šířka |
 
 Síla efektů (dráhy, měřítka, odstup) je od PR #6 o 15 % větší než v PR #5
 (přání majitele: „o 15 % výraznější“). Doby a křivky zůstaly: nejdelší dráha je 2,3 rem
@@ -148,8 +167,25 @@ uvnitř ořezu rámečku) – follow through: obrázek dobíhá o chvíli déle 
 Spouští se s předstihem (6 % výšky pod spodním okrajem), `will-change` se nastaví zhruba
 půl obrazovky předem a zruší po doběhnutí.
 
-Efekty svázané s posunem (karta videa, křivka) nemají dobu: jejich stav určuje poloha
-stránky. Karta: `scale` 0,816 → 1 (telefon 0,839 → 1 na plnou šířku; tokeny `--reel-scale-start*`) s plynulým dojezdem.
+Efekt svázaný s posunem je jediný, křivka: nemá dobu, její stav určuje poloha stránky. Video v ukázce
+má od načtení konečnou velikost i polohu a s posunem se nemění.
+
+## Přichytávání na práce
+
+Každá práce na úvodu má výšku obrazovky a posun na ní zastaví. Pro každý vstup běží jediný mechanismus:
+
+- **Prst:** nativní `scroll-snap` v CSS (`src/components/pages/HomePage.astro`), `mandatory`
+  a `scroll-snap-stop: always` na pracích, takže jeden švih = jedna práce. Celý zbytek stránky pod pracemi
+  (`.rest`) je jedna vyšší plocha, uvnitř které se posouvá volně.
+- **Myš a touchpad:** `src/scripts/work-snap.ts` uvnitř Lenisu. První pohyb kolečkem rozjede stránku na
+  další práci (`MOVE_S`), dojezd setrvačnosti se zahodí. Mimo práce je posun volný a krajní práce se chytí, až
+  když je blízko (`CATCH`). `lenis/snap` se nepoužívá: čeká, až se kolečko uklidní, a setrvačnost touchpadu
+  ho pustí o několik prací dál.
+- **Klávesnice, posuvník, kotvy, Zpět, hledání na stránce:** beze změny, nativně.
+- **`prefers-reduced-motion`:** žádné přichytávání, jen obyčejný posun.
+
+Svižnost posunu kolečkem mimo práce určuje `LERP` a dojezd na kotvu `ANCHOR_S` v `src/scripts/smooth-scroll.ts`.
+Hlídá `tests/snap.spec.ts`.
 
 ## Jak přidat animaci
 

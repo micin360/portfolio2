@@ -1,19 +1,34 @@
 /**
- * Plynulý (setrvačný) posun kolečkem myši – Lenis (MIT).
+ * Svižný plynulý posun kolečkem myši – Lenis (MIT). Na úvodní stránce navíc krokuje po pracích
+ * (work-snap.ts).
  *
  * Jen pro jemný ukazatel s hoverem (myš, touchpad) a bez prefers-reduced-motion.
- * Dotyk zůstává nativní (Lenis ho bez `syncTouch` nepřebírá), stejně jako
+ * Dotyk zůstává nativní (Lenis ho bez `syncTouch` nepřebírá; přichytávání má v CSS), stejně jako
  * klávesnice, posuvník a čtečky obrazovky: Lenis jen sleduje nativní posun.
  * Kotvy na stejné stránce dojedou plynule a fokus se přesune na cíl
  * (jako u nativní kotvy).
  */
+import type Lenis from 'lenis';
+import { createWorkSnap } from './work-snap';
+
+/** Dojezd kolečka: část zbývající dráhy za snímek (60 fps). Vyšší = kratší dojezd. */
+const LERP = 0.2;
+/** Dojezd na kotvu (s). */
+const ANCHOR_S = 0.6;
+
 const fine = matchMedia('(hover: hover) and (pointer: fine)');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
 async function start() {
   if (!fine.matches || reduce.matches) return;
-  const { default: Lenis } = await import('lenis');
-  const lenis = new Lenis({ lerp: 0.11, wheelMultiplier: 1, smoothWheel: true, syncTouch: false });
+  const { default: LenisClass } = await import('lenis');
+  const lenis: Lenis = new LenisClass({
+    lerp: LERP,
+    wheelMultiplier: 1,
+    smoothWheel: true,
+    syncTouch: false,
+    virtualScroll: createWorkSnap(() => lenis),
+  });
   (window as unknown as { __lenis?: unknown }).__lenis = lenis;
 
   const raf = (t: number) => {
@@ -37,7 +52,7 @@ async function start() {
     target.focus({ preventScroll: true });
     lenis.scrollTo(target, {
       offset: id === 'main' || id === 'uvod' ? 0 : offset,
-      duration: 1.2,
+      duration: ANCHOR_S,
     });
   });
 }

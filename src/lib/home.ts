@@ -10,9 +10,12 @@ interface Img {
   h: number;
 }
 
+/** zleva, shora, zprava, zdola */
+type Box = [number, number, number, number];
+
 export interface HomeWork {
   slug: string;
-  /** full = přes celou obrazovku, half = polovina dvojice (dvě za sebou) */
+  /** full = přes celou šířku, half = polovina dvojice (dvě za sebou); výšku celé obrazovky mají obě */
   layout: 'full' | 'half';
   text: Bi;
   /** neoficiální studie a koncepty to musí říct hned tady */
@@ -22,18 +25,20 @@ export interface HomeWork {
   phone?: Img;
   /** popis obrázku; bez něj se vezme z textů projektu podle souboru */
   alt?: Bi;
-  /** poměr stran na telefonu, u dvojice všude (výchozí 1) */
-  ratio?: string;
-  /** výřez (object-position), aby zůstalo vidět to podstatné */
-  pos?: string;
-  /** full na počítači: nejmenší poměr stran obrázku (šířka : výška) */
-  wide?: number;
+  /**
+   * To podstatné z obrázku: zleva, shora, zprava, zdola (podíly šířky a výšky souboru). Obrázek vyplní
+   * svou plochu, ale nikdy se nezvětší tak, aby se tahle část uřízla nebo se dostala pod text.
+   */
+  focus: Box;
+  phoneFocus?: Box;
+  /** kolik z šířky souboru po každé straně neukazovat (černé pruhy v souboru) */
+  cut?: number;
   /** full na počítači: o kolik % šířky zajede název do obrázku a kde (% výšky) končí měkký horní okraj */
   lap?: number;
   fade?: number;
   /** full na počítači: text je v půlce výšky, dole je obrázek světlý */
   middle?: boolean;
-  /** obrázek s jednolitým pozadím v barvě práce: na počítači stojí celý vpravo */
+  /** obrázek má jednolité pozadí v barvě práce: text pod sebou nepotřebuje ztmavení */
   cutout?: boolean;
   /** velmi tmavý render se zesvětlí stejně jako v úvodu */
   brighten?: boolean;
@@ -56,8 +61,8 @@ export const HOME_WORKS: HomeWork[] = [
     img: { src: `${P}cosmetic-bottles-2.webp`, w: 1385, h: 779 },
     phone: { src: `${P}cosmetic-bottles-1.webp`, w: 432, h: 770 },
     alt: { cs: 'Render kosmetické lahvičky na podstavci', en: 'A render of a cosmetic bottle on a pedestal' },
-    pos: '50% 61%',
-    wide: 1.92,
+    focus: [0.43, 0.1, 0.57, 0.83],
+    phoneFocus: [0.37, 0.33, 0.62, 0.79],
     lap: 2,
     fade: 10,
     middle: true,
@@ -70,8 +75,7 @@ export const HOME_WORKS: HomeWork[] = [
       en: 'I put the outfit together from patterns, sculpted the details and rigged the crossbow.',
     },
     img: { src: `${P}metahuman-marvelous-substance-1.webp`, w: 1385, h: 776 },
-    pos: '70% 50%',
-    wide: 1.785,
+    focus: [0.35, 0.16, 0.83, 0.98],
     lap: 3.4,
     fade: 15,
   },
@@ -87,8 +91,7 @@ export const HOME_WORKS: HomeWork[] = [
       en: 'An unofficial study with no connection to the Teenage Engineering brand.',
     },
     img: { src: `${P}button-device-1.webp`, w: 611, h: 1086 },
-    ratio: '4 / 5',
-    pos: '50% 49%',
+    focus: [0.16, 0.17, 0.98, 0.82],
   },
   {
     slug: 'car-body-detail',
@@ -102,7 +105,7 @@ export const HOME_WORKS: HomeWork[] = [
       en: 'An unofficial study with no connection to the Porsche brand.',
     },
     img: { src: `${P}car-body-detail-1.webp`, w: 663, h: 1178 },
-    ratio: '4 / 5',
+    focus: [0.28, 0.42, 0.75, 0.66],
   },
   {
     slug: 'cat',
@@ -112,7 +115,7 @@ export const HOME_WORKS: HomeWork[] = [
       en: 'I cast rays from a plane inside my own model and they adapt to its shape.',
     },
     img: { src: `${P}cat-3.webp`, w: 637, h: 637 },
-    wide: 2.05,
+    focus: [0.1, 0.13, 0.88, 0.73],
     cutout: true,
   },
   {
@@ -123,8 +126,7 @@ export const HOME_WORKS: HomeWork[] = [
       en: 'I placed the character in a night scene, the fire and smoke are Niagara effects.',
     },
     img: { src: `${P}metahuman-niagara-set-dressing-2.webp`, w: 1382, h: 780 },
-    pos: '78% 50%',
-    wide: 1.772,
+    focus: [0.36, 0.06, 0.8, 0.98],
     lap: 1.2,
     fade: 6,
   },
@@ -136,8 +138,8 @@ export const HOME_WORKS: HomeWork[] = [
       en: 'I scanned myself, cleaned the scan up and turned it into a character in MetaHuman.',
     },
     img: { src: `${P}metahuman-likeness-1.webp`, w: 1385, h: 779 },
-    // soubor má po stranách černé pruhy, tenhle poměr je odřízne
-    ratio: '19 / 20',
+    focus: [0.32, 0.1, 0.67, 0.95],
+    cut: 0.217,
     brighten: true,
   },
   {
@@ -148,7 +150,7 @@ export const HOME_WORKS: HomeWork[] = [
       en: 'The red strips are cloth that I set in motion with forces in a simulation.',
     },
     img: { src: `${P}cloth-1.webp`, w: 1385, h: 776 },
-    ratio: '19 / 20',
+    focus: [0.3, 0.3, 0.5, 0.55],
   },
   {
     slug: 'pcg-foliage',
@@ -158,7 +160,7 @@ export const HOME_WORKS: HomeWork[] = [
       en: 'Rules place the vegetation: rocks keep their space clear and mushrooms grow only near certain plants.',
     },
     img: { src: `${P}pcg-foliage-1.webp`, w: 987, h: 646 },
-    wide: 1.778,
+    focus: [0.45, 0.3, 0.55, 0.4],
     lap: 3,
     fade: 18,
   },
