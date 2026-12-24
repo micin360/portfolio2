@@ -51,7 +51,7 @@ Nad 3D scénou v kontaktu leží jen krátký měkký konec ve vlastní vrstvě,
   dvojice. Žádný `mix-blend-mode`, maska ani `clip-path`.
 - **Text.** Přes obří názvy a obrázky vést smí, přes větu, štítky, tlačítka, odkazy a obličej v úvodu ne:
   v jejich výšce jede volným pruhem vedle nich. Čemu se vyhýbá, je v `TEXTS` ve `scroll-fx.ts`, obličej je `TWIN_HEAD`
-  v `src/lib/twin.ts`. Na telefonu mají texty vpravo o 0,75 rem větší okraj, aby pruh zbyl.
+  v `src/lib/face.ts`. Na telefonu mají texty vpravo o 0,75 rem větší okraj, aby pruh zbyl.
 - **Dojezd.** Vykreslená délka jde za posunem jako tlumená pružina bez překmitu (`STIFFNESS` ve `spline.ts`),
   takže se i při přichycení hladce rozjede a dojede.
 

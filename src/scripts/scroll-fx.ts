@@ -13,7 +13,7 @@
  */
 import { createSpline, type Area } from './spline';
 import { routePoints, type Layout, type Rect } from './spline-route';
-import { TWIN_HEAD } from '../lib/twin';
+import { TWIN_HEAD } from '../lib/face';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 

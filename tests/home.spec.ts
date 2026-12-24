@@ -12,7 +12,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { contrast } from '../scripts/contrast.mjs';
 import { emWidth } from '../src/lib/wide-font';
 import { HOME_WORKS } from '../src/lib/home';
-import { TWIN_HEAD } from '../src/lib/twin';
+import { TWIN_HEAD } from '../src/lib/face';
 import { WORK_COLORS } from '../src/lib/work-colors';
 import { freeScroll } from './scroll';
 
@@ -288,6 +288,7 @@ for (const size of SIZES) {
         await scrollDown(page);
         await expect(layer).toHaveAttribute('data-progress', '1');
         const got = await page.evaluate(async (head) => {
+          const glowOn = getComputedStyle(document.querySelector('[data-spline-end] svg:has(circle)')!).opacity;
           const main = document.querySelector('main')!.getBoundingClientRect();
           const rel = (r: DOMRect) => ({ left: r.left - main.left, right: r.right - main.left, top: r.top - main.top, bottom: r.bottom - main.top });
           const probe = document.createElement('i');
@@ -388,7 +389,7 @@ for (const size of SIZES) {
             start: line[0][1],
             end: [(last[0] - contact.left) / (contact.right - contact.left), (last[1] - contact.top) / (contact.bottom - contact.top)],
             glow: document.querySelectorAll('[data-spline-end] svg:has(circle) path').length,
-            glowOn: getComputedStyle(document.querySelector('[data-spline-end] svg:has(circle)')!).opacity,
+            glowOn,
             filters: [...document.querySelectorAll('[data-spline] *, [data-spline-end], [data-spline-end] *')].filter((e) => getComputedStyle(e).filter !== 'none' || e.tagName === 'filter').length,
             underText: z('.spline-end') < z('.contact-text'),
             radius: Math.round(radius),
