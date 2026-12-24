@@ -50,10 +50,10 @@ export const WORK_GROUPS = [
 ] as const satisfies readonly { id: string; group: ProjectGroup; key: UiKey }[];
 
 /**
- * Hlavní práce v pořadí ze `site.work`, výběr na úvodní stránku (`site.home`)
- * a ostatní projekty (Lab) podle `order`.
+ * Hlavní práce v pořadí ze `site.work` a ostatní projekty (Lab) podle `order`.
+ * Výběr na úvodní stránku je v src/lib/home.ts.
  */
-export async function getWork(): Promise<{ main: ProjectPair[]; home: ProjectPair[]; lab: ProjectPair[] }> {
+export async function getWork(): Promise<{ main: ProjectPair[]; lab: ProjectPair[] }> {
   const pairs = await getProjectPairs();
   const bySlug = new Map(pairs.map((p) => [projectSlug(p.cs), p]));
   const pick = (slugs: string[]) => slugs.flatMap((s) => bySlug.get(s) ?? []);
@@ -62,7 +62,6 @@ export async function getWork(): Promise<{ main: ProjectPair[]; home: ProjectPai
   if (lost.length) throw new Error(`Hlavní práce bez pole group (brands | games): ${lost.join(', ')}`);
   return {
     main,
-    home: pick(site.home),
     lab: pairs.filter((p) => !site.work.includes(projectSlug(p.cs))),
   };
 }

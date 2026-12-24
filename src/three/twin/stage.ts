@@ -33,7 +33,7 @@ const ACTIVE_MS = 4400;
 const DEAD_ZONE = 0.2;
 /** Od téhle vzdálenosti (px) k výzvě se zvedá obočí; na ní samotné úsměv. */
 const NEAR_PX = 170;
-const CTA = '.site-header a[href^="mailto:"], [data-twin-smile]';
+const CTA = '[data-twin-smile]';
 
 export interface TwinDebug {
   pose: Pose;

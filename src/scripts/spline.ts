@@ -1,8 +1,8 @@
 /**
  * Křivka (spline), která se s posunem stránky postupně vykresluje a při posunu zpět mizí.
- * Vede přes #profil → #ukazka → #prace (za obsahem: karty ji zakrývají, pod textem je
- * ztlumená maskou kvůli kontrastu). Tvar je vlastní, spočítaný z rozvržení naší stránky;
- * na úzké obrazovce jednodušší (méně zákrutů).
+ * Vede přes #ukazka → #prace za obsahem: barevné plochy prací ji zakrývají, texty míjí a kdyby
+ * se s nimi přece potkala, maska ji pod nimi schová (--spline-dim). Trasu počítá scroll-fx.ts
+ * z rozvržení stránky.
  *
  * Technika (docs/animace.md, výjimka „čára při posunu“):
  * - Křivka se jednou (při startu a změně velikosti / jazyka) navzorkuje na lomenou čáru
@@ -117,7 +117,7 @@ export function createSpline(container: HTMLElement) {
     const cs = getComputedStyle(document.documentElement);
     const from = hex(cs.getPropertyValue('--color-primary') || '#009aff');
     const to = hex(cs.getPropertyValue('--color-accent') || '#ff005b');
-    const dim = parseFloat(cs.getPropertyValue('--spline-dim')) || 0.22;
+    const dim = parseFloat(cs.getPropertyValue('--spline-dim')) || 0;
     const pad = g.stroke;
     const frag = document.createDocumentFragment();
 
@@ -213,7 +213,7 @@ export function createSpline(container: HTMLElement) {
         if (masked) p.setAttribute('mask', `url(#${id}m)`);
         return p;
       };
-      const paths = [mk(dim, false), mk(1, true)];
+      const paths = dim ? [mk(dim, false), mk(1, true)] : [mk(1, true)];
       svg.append(defs, ...paths);
       svg.style.visibility = 'hidden';
       frag.append(svg);

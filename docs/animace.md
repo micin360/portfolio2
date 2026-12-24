@@ -33,8 +33,10 @@ stránkou se 4× zpomaleným CPU) a `tests/ui.spec.ts`.
 `<svg>` úseky (nejvýš ~220 px na výšku), `stroke-dashoffset` se mění jen u úseku s hrotem,
 takže prohlížeč překresluje jen malou plochu kolem hrotu. Hotové a skryté úseky se nepřekreslují.
 Při posunu se nečte rozvržení. Tvar a délka se počítají jen při změně velikosti nebo jazyka.
-Žádná vrstva přes celou obrazovku nad 3D scénami. Křivka je za sekcemi a pod textem je
-ztlumená (`--spline-dim`, hlídá `check:contrast`). S `prefers-reduced-motion` a bez JS se
+Žádná vrstva přes celou obrazovku nad 3D scénami. Křivka je za sekcemi: vedle textů jede v pruhu,
+který jim rozvržení nechává prázdný (`--lane`), za barevnými plochami prací není vidět a ukáže se
+v mezerách mezi nimi. Kdyby se s textem přece potkala, maska ji pod ním schová (`--spline-dim: 0`).
+Hlídá `tests/home.spec.ts`. S `prefers-reduced-motion` a bez JS se
 neukazuje: má smysl jen jako doprovod posunu, staticky by byla jen další čára za textem
 (a bez JS nejde tvar spočítat z rozvržení).
 
@@ -49,7 +51,7 @@ neukazuje: má smysl jen jako doprovod posunu, staticky by byla jen další čá
 8. **Follow through / overlapping action → odstupňování a dvě rychlosti.** Prvky, které
    vjedou spolu, jdou po sobě s krátkým odstupem (`--stagger`, nejvýš 4 kroky, aby to nebylo
    pomalé). Průhlednost doběhne dřív než pohyb, takže text je čitelný dřív, než animace
-   skončí. Jméno v úvodu: druhý řádek navazuje na první, doprovodné texty přijdou po něm.
+   skončí.
 9. **Staging → co je důležité, hýbe se samo.** Najednou nabíhá jen to, co právě vjíždí
    do viewportu. Nic se nehýbe jen tak v pozadí.
 10. **Arcs, anticipation, squash & stretch** se na tomhle webu nepoužívají. Krátké svislé
@@ -71,8 +73,7 @@ neukazuje: má smysl jen jako doprovod posunu, staticky by byla jen další čá
 13. **`prefers-reduced-motion: reduce`.** Nic se neskrývá ani nehýbe: obsah je vidět hned,
     karta videa má rovnou plnou velikost, plynulý posun je vypnutý. (WCAG 2.3.3 Animation
     from Interactions, technika C39. [W3C Understanding 2.3.3](https://www.w3.org/WAI/WCAG21/Understanding/animation-from-interactions))
-14. **Nic se samo nehýbe déle než 5 s** (WCAG 2.2.2 Pause, Stop, Hide, úroveň A). Běžící pás
-    v kontaktu jede jen s posunem stránky. Ikona „posuňte“ se zopakuje jen dvakrát (3,6 s).
+14. **Nic se samo nehýbe déle než 5 s** (WCAG 2.2.2 Pause, Stop, Hide, úroveň A).
     Jediná výjimka je smyčka „Dělám …“ v úvodu: běží pořád, a proto má tlačítko pro pozastavení (bod 16).
     ([W3C Understanding 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide))
 15. **Bez JS je všechno vidět.** Co závisí na skriptu, se řídí třídami `html.js` / `html.motion`.
@@ -121,22 +122,21 @@ neukazuje: má smysl jen jako doprovod posunu, staticky by byla jen další čá
 | Token | Hodnota | Kdy |
 | --- | --- | --- |
 | `--ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` (M3 standard) | nabíhání s krátkou dráhou, stavové změny, hover |
-| `--ease-enter` | `cubic-bezier(0.05, 0.7, 0.1, 1)` (M3 emphasized decelerate) | vstup s dlouhou dráhou zpoza masky / okraje (jméno v úvodu, panel menu) |
+| `--ease-enter` | `cubic-bezier(0.05, 0.7, 0.1, 1)` (M3 emphasized decelerate) | vstup s dlouhou dráhou zpoza masky / okraje (teď nepoužitá) |
 | `--ease-exit` | `cubic-bezier(0.3, 0, 0.8, 0.15)` (M3 emphasized accelerate) | odchod (kratší než vstup) |
 | `--motion-state` | 150 ms (M3 short3) | stavová vrstva (hover, stisk), barva |
 | `--motion-small` | 300 ms (M3 medium2) | malý prvek nebo krátká dráha, odchod, **průhlednost textu** při nabíhání |
 | `--motion-enter` | 500 ms (M3 long2) | **pohyb textu** při nabíhání, průhlednost velkých prvků |
-| `--motion-enter-lg` | 700 ms (M3 extra-long1) | **pohyb velkých prvků** (karty prací, panel menu), prolnutí 3D scény, zoom náhledu |
-| `--motion-hero` | 900 ms (M3 extra-long3) | nejdelší dráha: jméno v úvodu vyjíždí zpoza masky; dobíhání náhledu v kartě |
-| `--stagger` | 69 ms | odstup sousedních prvků; nejvýš 4 kroky (276 ms), úseky odstavce po sobě |
+| `--motion-enter-lg` | 700 ms (M3 extra-long1) | **pohyb velkých prvků** (obrázky prací, karty), prolnutí 3D scény, zoom náhledu |
+| `--motion-hero` | 900 ms (M3 extra-long3) | nejdelší dráha: střídání slov „Dělám …“ (výchozí doba); dobíhání náhledu v kartě |
+| `--stagger` | 69 ms | odstup sousedních prvků; nejvýš 4 kroky (276 ms) |
 | `--reveal-y` | 0,8625–1,2938 rem (1,61vw) | dráha nabíhání textu (`data-reveal`) |
-| `--reveal-y-lg` | 1,4375–2,3 rem (2,99vw) | dráha nabíhání velkých prvků (`data-reveal="lg"`) a panelu menu |
+| `--reveal-y-lg` | 1,4375–2,3 rem (2,99vw) | dráha nabíhání velkých prvků (`data-reveal="lg"`) |
 | `--reveal-scale` | 1,069 | náhled ve velké kartě se usadí z tohoto měřítka na 1 |
 | `--reel-scale-start` | 0,816 | karta videa na počítači: počáteční měřítko (→ 1 podle posunu) |
 | `--reel-scale-start-narrow` | 0,839 | karta videa na telefonu (pod 48 rem): počáteční měřítko → plná šířka |
-| `--marquee-speed` | 0,4025 | běžící pás: px posunu pásu na 1 px posunu stránky |
 
-Síla efektů (dráhy, měřítka, odstup, rychlost pásu) je od PR #6 o 15 % větší než v PR #5
+Síla efektů (dráhy, měřítka, odstup) je od PR #6 o 15 % větší než v PR #5
 (přání majitele: „o 15 % výraznější“). Doby a křivky zůstaly: nejdelší dráha je 2,3 rem
 (asi 37 px) za 700 ms, tedy pořád pomalý, měkký pohyb.
 
@@ -148,7 +148,7 @@ uvnitř ořezu karty) – follow through: obrázek dobíhá o chvíli déle než
 Spouští se s předstihem (6 % výšky pod spodním okrajem), `will-change` se nastaví zhruba
 půl obrazovky předem a zruší po doběhnutí.
 
-Efekty svázané s posunem (karta videa, běžící pás) nemají dobu: jejich stav určuje poloha
+Efekty svázané s posunem (karta videa, křivka) nemají dobu: jejich stav určuje poloha
 stránky. Karta: `scale` 0,816 → 1 (telefon 0,839 → 1 na plnou šířku; tokeny `--reel-scale-start*`) s plynulým dojezdem.
 
 ## Jak přidat animaci

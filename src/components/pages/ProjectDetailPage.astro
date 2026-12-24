@@ -8,6 +8,7 @@
 import { getEntry, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Icon from '../Icon.astro';
+import ProjectTags from '../ProjectTags.astro';
 import T from '../T.astro';
 import VideoPoster from '../VideoPoster.astro';
 import type { Lang } from '../../i18n/ui';
@@ -71,15 +72,7 @@ const nextThumb = next.cs.data.thumbnailSmall ?? next.cs.data.thumbnail;
                 {t(inLab ? 'project.backLab' : 'project.back')}
               </a>
             </p>
-            <ul class="tags" aria-label={t('project.type')}>
-              {d.types.map((x) => (
-                <li class="tag tag--accent">{t(`type.${x}`)}</li>
-              ))}
-              {d.disciplines.map((x) => (
-                <li class="tag">{t(`discipline.${x}`)}</li>
-              ))}
-              <li class="tag" data-origin>{d.client ? `${t('project.client')}: ${d.client}` : t('project.own')}</li>
-            </ul>
+            <ProjectTags d={d} l={l} />
             <h1>{d.title}</h1>
             <p class="lead">{d.lead || d.description}</p>
             {d.date && (

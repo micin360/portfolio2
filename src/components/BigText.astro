@@ -1,0 +1,47 @@
+---
+/**
+ * Obří nadpis v nejširším řezu písma (.big v global.css). Řádky a jejich šířku spočítá
+ * src/lib/wide-font.ts při buildu, velikost písma se pak v CSS přizpůsobí místu.
+ * Velikost omezuje `--cap`, místo, které má zůstat volné, `--side`.
+ *   lines="fit"  telefon až 3 řádky, od 48 rem nejvýš 2 (výchozí)
+ *   lines="one"  od 48 rem jeden řádek
+ * `peers`: nadpisy, se kterými má mít stejnou velikost (dvojice, seznam).
+ */
+import { LANGS, type Bi } from '../i18n/bi';
+import { bigLines } from '../lib/wide-font';
+
+interface Props {
+  v: Bi;
+  lines?: 'fit' | 'one';
+  peers?: Bi[];
+}
+const { v, lines = 'fit', peers = [] } = Astro.props;
+const same = [v, ...peers].every((x) => x.cs === x.en);
+const versions = LANGS.slice(0, same ? 1 : undefined).map((l) => {
+  const own = bigLines(v[l]);
+  const all = [own, ...peers.map((p) => bigLines(p[l]))];
+  const max = (k: 'em1' | 'em2' | 'em3') => Math.max(...all.map((b) => b[k]));
+  const n = Math.max(...all.map((b) => b.rows.flat().length));
+  return { l, rows: own.rows, style: `--em1:${max('em1')};--em2:${max('em2')};--em3:${max('em3')};--n:${n}` };
+});
+---
+
+{
+  versions.map(({ l, rows, style }) => (
+    <span class:list={['big', `big--${lines}`]} data-l={same ? undefined : l} style={style}>
+      {rows.map((row, i) => (
+        <Fragment>
+          {i > 0 && ' '}
+          <span class="row">
+            {row.map((x, j) => (
+              <Fragment>
+                {j > 0 && ' '}
+                <span class="ln">{x}</span>
+              </Fragment>
+            ))}
+          </span>
+        </Fragment>
+      ))}
+    </span>
+  ))
+}

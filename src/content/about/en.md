@@ -45,8 +45,4 @@ languages:
   - "English B2 (maturita exam)"
 ---
 
-Since 2021 I have worked as a train dispatcher at Správa železnic, the Czech railway infrastructure manager. It teaches me precision, calm under pressure and how to lead people.
-
-Before that I freelanced in graphics and video, and I spent four years selling electronics, so I know how people choose and what convinces them.
-
-Now I want to go full throttle on creative work.
+Since 2021 I have worked as a train dispatcher at Správa železnic, the Czech railway infrastructure manager. It teaches me precision, calm under pressure and how to lead people. Now I want to go full throttle on creative work.

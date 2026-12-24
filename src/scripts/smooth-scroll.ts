@@ -5,7 +5,7 @@
  * Dotyk zůstává nativní (Lenis ho bez `syncTouch` nepřebírá), stejně jako
  * klávesnice, posuvník a čtečky obrazovky: Lenis jen sleduje nativní posun.
  * Kotvy na stejné stránce dojedou plynule a fokus se přesune na cíl
- * (jako u nativní kotvy). Menu (<dialog data-lenis-prevent>) se posouvá samo.
+ * (jako u nativní kotvy).
  */
 const fine = matchMedia('(hover: hover) and (pointer: fine)');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -21,15 +21,6 @@ async function start() {
     requestAnimationFrame(raf);
   };
   requestAnimationFrame(raf);
-
-  // otevřené menu: stránka pod ním stojí
-  const menu = document.querySelector('dialog#menu');
-  if (menu) {
-    new MutationObserver(() => (menu.hasAttribute('open') ? lenis.stop() : lenis.start())).observe(menu, {
-      attributes: true,
-      attributeFilter: ['open'],
-    });
-  }
 
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -47,8 +38,6 @@ async function start() {
     lenis.scrollTo(target, {
       offset: id === 'main' || id === 'uvod' ? 0 : offset,
       duration: 1.2,
-      // i když je posun právě zastavený (zavírané menu)
-      force: true,
     });
   });
 }

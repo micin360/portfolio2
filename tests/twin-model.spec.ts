@@ -297,7 +297,7 @@ test.describe('úvod s modelem (testovací build)', () => {
     expect(down.headPitch).toBeGreaterThan(0.05);
 
     // u výzvy v liště zvedne obočí, na ní se usměje
-    const cta = (await page.locator('.site-header a[href^="mailto:"]').boundingBox())!;
+    const cta = (await page.locator('.site-header [data-twin-smile]').boundingBox())!;
     const near = await at(cta.x + cta.width / 2, cta.y + cta.height + 60);
     expect(near.brow, 'obočí u výzvy').toBeGreaterThan(0.1);
     expect(near.smile).toBeLessThan(0.02);

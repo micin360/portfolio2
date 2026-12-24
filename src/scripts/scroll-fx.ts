@@ -9,19 +9,19 @@ import { createSpline } from './spline';
  *    Proč ne CSS `animation-timeline: view()`: minifikátor při buildu sloučil
  *    `animation` + `animation-timeline` do zkratky `animation: … view()`, kterou
  *    Chrome zahodí jako neplatnou – karta se nezvětšovala vůbec.
- * 2. Běžící pás v kontaktu ([data-marquee]) jede jen s posunem stránky, sám od sebe
- *    se nehýbe (WCAG 2.2.2: nic se samo nehýbe déle než 5 s).
- * 3. Křivka ([data-spline], src/scripts/spline.ts) se s posunem vykresluje přes
- *    #profil → #ukazka → #prace a při posunu zpět mizí (lehký dojezd).
+ * 2. Křivka ([data-spline], src/scripts/spline.ts) se s posunem vykresluje přes
+ *    #ukazka → #prace a při posunu zpět mizí (lehký dojezd). Vedle textů jede v pruhu,
+ *    který jim rozvržení nechává prázdný (--lane), za barevnými plochami prací je schovaná
+ *    a vidět je v mezerách mezi nimi. Text proto nikdy nekříží.
  *
  * Pravidla (docs/animace.md):
  * - funguje stejně s myší (Lenis) i s nativním dotykovým posunem;
- * - jen transform (`scale`, `translate`) – rozvržení se nemění (CLS 0);
+ * - jen transform (`scale`) – rozvržení se nemění (CLS 0);
  * - při posunu se nečte rozvržení (jen scrollY); rozměry se měří při startu a při
  *   změně velikosti (ResizeObserver, resize); mimo okolí viewportu se nedělá nic;
  *   will-change jen po dobu, kdy je prvek poblíž;
  * - bez JS, s prefers-reduced-motion nebo před spuštěním skriptu: karta v plné
- *   velikosti, pás stojí.
+ *   velikosti, křivka se neukazuje.
  */
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const narrow = matchMedia('(max-width: 47.99rem)');
@@ -80,32 +80,6 @@ function reelEffect(el: HTMLElement): Effect {
   };
 }
 
-/** Běžící pás: posun o část ujeté dráhy, dokola po šířce jedné skupiny. */
-function marqueeEffect(el: HTMLElement): Effect {
-  let speed = 0.4025;
-  let width = 0;
-  let last = NaN;
-  return {
-    el,
-    near: false,
-    measure() {
-      width = (el.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0;
-      speed = token('--marquee-speed', 0.4025);
-      last = NaN;
-    },
-    apply(y) {
-      if (!width) return;
-      const x = -((y * speed) % width);
-      if (Math.abs(x - last) < 0.25) return;
-      last = x;
-      el.style.translate = `${x.toFixed(1)}px 0`;
-    },
-    reset() {
-      el.style.translate = '';
-    },
-  };
-}
-
 /** Obdélník prvku vůči počátku (bez vlivu transformací – vstupní animace, měřítko karty). */
 function docRect(el: HTMLElement, originTop: number) {
   let x = 0;
@@ -117,75 +91,70 @@ function docRect(el: HTMLElement, originTop: number) {
   return { x, y: y - originTop, w: el.offsetWidth, h: el.offsetHeight };
 }
 
-const wide = matchMedia('(min-width: 56.01rem)');
+const wide = matchMedia('(min-width: 48rem)');
 
-/**
- * Křivka přes #profil → #ukazka → #prace. Body tvaru jsou vlastní, v podílech šířky
- * a výšek sekcí (přepočítají se při změně velikosti a po přepnutí jazyka). Počítač:
- * široké oblouky od pravého okraje přes profil doleva, za kartou videa doprava a středem
- * mezi kartami prací k tlačítku „Všechny projekty“. Telefon: tři mírné zákruty.
- */
+/** Trasa křivky podle skutečného rozvržení (souřadnice vůči <main>). */
+function splineRoute(W: number, box: (selector: string) => ReturnType<typeof docRect>) {
+  const big = wide.matches;
+  const video = box('[data-reel]');
+  const caption = box('#ukazka .video-text');
+  const head = box('#prace .works-head');
+  const end = box('#prace .works-all .btn');
+  // řádky prací: dvojice vedle sebe je jeden
+  const rows: { top: number; bottom: number }[] = [];
+  for (const el of document.querySelectorAll<HTMLElement>('#prace .work')) {
+    const top = el.offsetTop;
+    const bottom = top + el.offsetHeight;
+    const last = rows[rows.length - 1];
+    if (last && Math.abs(last.top - top) < 2) last.bottom = Math.max(last.bottom, bottom);
+    else rows.push({ top, bottom });
+  }
+  const shift = box('#prace .work').y - rows[0].top;
+  // prázdný pruh vpravo vedle textů
+  const lane = big ? W * 0.94 : W - 22;
+  const pts = [
+    { x: W * 0.5, y: video.y + video.h * 0.4 },
+    { x: lane, y: video.y + video.h * 0.85 },
+    { x: lane, y: video.y + video.h },
+    { x: lane, y: caption.y + caption.h },
+    { x: W * 0.62, y: (caption.y + caption.h + head.y) / 2 },
+    { x: lane, y: head.y },
+    { x: lane, y: head.y + head.h },
+  ];
+  // v mezerách střídavě zprava doleva a zpět
+  rows.forEach((r, i) => {
+    const next = rows[i + 1];
+    if (!next) return;
+    const [from, to] = i % 2 ? [0.24, 0.6] : [0.76, 0.4];
+    pts.push({ x: W * from, y: r.bottom + shift }, { x: W * to, y: next.top + shift });
+  });
+  // konec vedle tlačítka „Další projekty“
+  const x = Math.min(W - 22, end.x + end.w + (big ? W * 0.08 : 32));
+  pts.push({ x: big ? W * 0.62 : W * 0.8, y: rows[rows.length - 1].bottom + shift }, { x, y: end.y + end.h / 2 });
+  return pts;
+}
+
 function splineEffect(el: HTMLElement): Effect {
   const main = el.parentElement as HTMLElement;
   const spline = createSpline(el);
   let origin = 0;
   let key = '';
-  const q = (s: string) => document.querySelector<HTMLElement>(s);
   return {
     el,
     near: false,
     layer: false,
     measure() {
-      const profil = q('#profil');
-      const reel = q('[data-reel]');
-      const prace = q('#prace');
-      const end = q('#prace .work-all') ?? prace;
-      if (!profil || !reel || !prace || !end) return;
       origin = docTop(main);
       const W = main.clientWidth;
-      const p = docRect(profil, origin);
-      const r = docRect(reel, origin);
-      const w = docRect(prace, origin);
-      const e = docRect(end, origin);
-      const k = [W, p.y, p.h, r.y, r.h, w.y, w.h, e.y, wide.matches].join();
-      if (k === key) return;
-      key = k;
-      const stroke = Math.min(14, Math.max(4, W * 0.01));
-      const m = stroke * 1.5;
-      const X = (f: number) => Math.min(W - m, Math.max(m, W * f));
-      const pts = wide.matches
-        ? [
-            { x: X(0.97), y: p.y + 8 },
-            { x: X(0.8), y: p.y + p.h * 0.32 },
-            { x: X(0.06), y: p.y + p.h * 0.86 },
-            { x: X(0.03), y: r.y + r.h * 0.18 },
-            { x: X(0.5), y: r.y + r.h * 0.55 },
-            { x: X(0.97), y: r.y + r.h * 0.95 },
-            { x: X(0.94), y: w.y + w.h * 0.14 },
-            { x: X(0.5), y: w.y + w.h * 0.42 },
-            { x: X(0.5), y: w.y + w.h * 0.74 },
-            { x: X(0.3), y: e.y + e.h * 0.5 },
-          ]
-        : [
-            { x: X(0.9), y: p.y + 8 },
-            { x: X(0.12), y: p.y + p.h * 0.55 },
-            { x: X(0.5), y: r.y + r.h * 0.5 },
-            { x: X(0.88), y: w.y + w.h * 0.28 },
-            { x: X(0.12), y: w.y + w.h * 0.64 },
-            { x: X(0.5), y: e.y - 16 },
-          ];
-      const text = [
-        ...document.querySelectorAll<HTMLElement>(
-          '#profil :is(h2, p, .btn), #ukazka :is(h2, p), #prace :is(h2, p, .label, .btn, .body)',
-        ),
-      ]
-        .filter((t) => t.getClientRects().length)
-        .map((t) => {
-          const b = docRect(t, origin);
-          return { x: b.x - 6, y: b.y - 6, w: b.w + 12, h: b.h + 12 };
-        });
+      const pts = splineRoute(W, (selector) => docRect(document.querySelector<HTMLElement>(selector)!, origin));
+      const now = JSON.stringify([W, pts]);
+      if (now === key) return;
+      key = now;
+      const text = [...document.querySelectorAll<HTMLElement>('#ukazka .video-text > *, #prace .works-head > *, #prace .works-all .btn')].map((t) =>
+        docRect(t, origin),
+      );
       el.hidden = false;
-      spline.build({ pts, width: W, stroke, text });
+      spline.build({ pts, width: W, stroke: Math.min(14, Math.max(4, W * 0.01)), text });
     },
     apply(y, vh, instant) {
       return spline.frame(y, vh, origin, instant);
@@ -202,7 +171,6 @@ function init() {
   if (!('IntersectionObserver' in window)) return;
   const effects: Effect[] = [
     ...[...document.querySelectorAll<HTMLElement>('[data-reel]')].map(reelEffect),
-    ...[...document.querySelectorAll<HTMLElement>('[data-marquee]')].map(marqueeEffect),
     ...[...document.querySelectorAll<HTMLElement>('[data-spline]')].map(splineEffect),
   ];
   if (!effects.length) return;

@@ -45,8 +45,4 @@ languages:
   - "angličtina B2 (maturita)"
 ---
 
-Od roku 2021 pracuju jako výpravčí u Správy železnic. Učí mě to přesnosti, klidu pod tlakem a vedení lidí.
-
-Předtím jsem dělal grafiku a video na volné noze a čtyři roky prodával elektroniku, takže vím, jak lidé vybírají a co je přesvědčí.
-
-Teď chci tvorbu na plný plyn.
+Od roku 2021 pracuju jako výpravčí u Správy železnic. Učí mě to přesnosti, klidu pod tlakem a vedení lidí. Teď chci tvorbu na plný plyn.

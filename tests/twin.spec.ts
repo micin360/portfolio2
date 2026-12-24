@@ -58,7 +58,7 @@ test.describe('dvojník v úvodu: statický render', () => {
       await page.waitForTimeout(150);
       const g = await page.locator(IMG).evaluate((i: HTMLImageElement) => {
         const r = i.getBoundingClientRect();
-        const f = document.querySelector('.hero-frame')!.getBoundingClientRect();
+        const f = document.querySelector('.hero')!.getBoundingClientRect();
         return {
           natural: i.naturalWidth,
           w: r.width,
