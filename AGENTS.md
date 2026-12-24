@@ -54,4 +54,7 @@ Všechny projekty majitele sdílejí jeden účet GitHubu s limitem 5000 dotazů
 
 ## Pull requesty
 
-PR otevírejte až s hotovou a ověřenou prací; slučuje majitel (sloučení = zveřejnění).
+PR otevřete hned na začátku jako draft (`gh pr create --draft`), ať je průběh vidět v aplikaci GitHub. Kontrola
+běží u PR po každém pushi, proto ji k témuž commitu nespouštějte ještě ručně a pushujte ucelené kroky. Až je vše
+hotové a kontrola zelená, doplňte popis a přepněte PR na připravený (`gh pr ready`). Draft se neslučuje;
+slučuje majitel (sloučení = zveřejnění).
