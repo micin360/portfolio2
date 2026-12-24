@@ -53,6 +53,10 @@ const cs = {
   'agents.noAi': 'Všechny 3D práce na tomhle webu jsou bez AI.',
   'agents.link': 'Jak vzniká EZDraft',
 
+  'samples.label': 'ukázky',
+  'samples.prev': 'Předchozí ukázka',
+  'samples.next': 'Další ukázka',
+
   'feature.label': 'Dovednosti',
   'feature.experience': 'Zkušenosti',
 
@@ -174,6 +178,10 @@ const en: Record<UiKey, string> = {
     'I design my own tools and AI agents program them. I set the direction, test the result and stop it when something is off. That is how EZDraft, a script editor for film and games, is being made.',
   'agents.noAi': 'All the 3D work on this website is made without AI.',
   'agents.link': 'How EZDraft is made',
+
+  'samples.label': 'samples',
+  'samples.prev': 'Previous sample',
+  'samples.next': 'Next sample',
 
   'feature.label': 'Skills',
   'feature.experience': 'Experience',

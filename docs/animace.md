@@ -194,6 +194,9 @@ na sebe bez mezer. Co se na nízké okno nevejde, obrazovku prodlouží. Pro ka�
 - **Klávesnice, posuvník, kotvy, Zpět, hledání na stránce:** nativně. Kotvy z hlavičky vedou na začátek obrazovky.
 - **`prefers-reduced-motion`:** žádné přichytávání, jen obyčejný posun.
 
+Pásy ukázek v „Co dělám“ se posouvají do strany nativně s vlastním `scroll-snap` (`SampleCarousel.astro`), nic se
+nepřehrává samo. Svislý tah a kolečko nad pásem patří stránce, vodorovný pohyb pásu (`data-lenis-prevent-horizontal`).
+
 Nová obrazovka = prvek s `class="screen"` a `data-stop`; skript, křivka i testy si ji najdou samy.
 
 Svižnost volného posunu kolečkem určuje `LERP` a dojezd na kotvu `ANCHOR_S` v `src/scripts/smooth-scroll.ts`.

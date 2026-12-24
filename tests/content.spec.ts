@@ -228,8 +228,8 @@ test.describe('texty úvodní stránky', () => {
 
   test('co dělám, příběh a podmínky spolupráce', async ({ page }) => {
     await page.goto('');
-    for (const s of await page.locator('#dovednosti .service').all()) expect(await s.locator('.service-work a').count()).toBeGreaterThan(0);
-    const hrefs = await page.locator('#dovednosti .service-work a').evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
+    for (const s of await page.locator('#dovednosti .service').all()) expect(await s.locator('.sample').count()).toBeGreaterThan(2);
+    const hrefs = await page.locator('#dovednosti .sample').evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
     for (const h of hrefs) expect(PUBLISHED).toContain(h.split('/').filter(Boolean).pop());
     await expect(page.locator('#profil .say')).toContainText('výpravčí u Správy železnic');
     await expect(page.locator('#profil .exp > li')).toHaveCount(3);
