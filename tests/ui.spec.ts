@@ -518,9 +518,12 @@ const LAYOUT_PROBE = () => {
       const name =
         el.tagName.toLowerCase() +
         (el.id ? '#' + el.id : '') +
-        (typeof el.className === 'string' && el.className
-          ? '.' + el.className.trim().split(/\s+/).filter((c) => !c.startsWith('astro-') && !['is-in', 'is-near', 'is-loaded'].includes(c)).slice(0, 2).join('.')
-          : '');
+        (typeof el.className === 'string' ? el.className : '')
+          .split(/\s+/)
+          .filter((c) => c && !c.startsWith('astro-') && !['is-in', 'is-near', 'is-loaded'].includes(c))
+          .slice(0, 2)
+          .map((c) => '.' + c)
+          .join('');
       return `${name} ${Math.round(r.x + scrollX)},${Math.round(r.y + scrollY)} ${Math.round(r.width)}×${Math.round(r.height)}`;
     });
   neutral.remove();
@@ -602,6 +605,10 @@ test.describe('myš a klávesnice (desktop)', () => {
       await page.waitForTimeout(300);
       await settle(page);
       expect(await layerOpacity(page, c), `${c.name}: hover myší nic nezvýraznil`).toBeGreaterThan(0);
+      // plocha práce sahá až do rohu okna: odjet ze stránky pod ukazatelem
+      if (await target.evaluate((el) => el.contains(document.elementFromPoint(2, 2)))) {
+        await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+      }
       await page.mouse.move(1, 1); // pryč z ovladače (roh okna)
       await page.mouse.move(2, 2);
       await page.waitForTimeout(300);

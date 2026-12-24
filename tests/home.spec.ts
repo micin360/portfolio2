@@ -99,11 +99,16 @@ for (const size of SIZES) {
               return b.left < box.left || b.right > box.right ? [`${el.innerText}: ${b.left} až ${b.right}`] : [];
             }),
             lines: big.flatMap((el) =>
-              [...el.querySelectorAll<HTMLElement>('.ln')].map((ln) => ({
-                text: ln.innerText.trim(),
-                em: ln.getBoundingClientRect().width / parseFloat(getComputedStyle(ln).fontSize),
-                stretch: getComputedStyle(ln).fontStretch,
-              })),
+              [...el.querySelectorAll<HTMLElement>('.ln')].map((ln) => {
+                // šířka samotného textu (na telefonu je .ln blok přes celou šířku nadpisu)
+                const range = document.createRange();
+                range.selectNodeContents(ln);
+                return {
+                  text: ln.innerText.trim(),
+                  em: range.getBoundingClientRect().width / parseFloat(getComputedStyle(ln).fontSize),
+                  stretch: getComputedStyle(ln).fontStretch,
+                };
+              }),
             ),
             cls: (window as any).__cls,
           };
@@ -273,19 +278,25 @@ for (const size of SIZES) {
   });
 }
 
-/** Podíl bodů pod textem, na kterých má písmo menší kontrast než `min`. Písmo se při měření schová. */
+/** Podíl bodů přímo pod textem (bez okrajů a kulatých rohů štítků), na kterých má písmo menší kontrast než `min`. Písmo se při měření schová. */
 async function badPixels(page: Page, selector: string, min: number) {
   const out: { name: string; bad: number; worst: number }[] = [];
   for (const el of await page.locator(selector).all()) {
     if (!(await el.isVisible())) continue;
     const info = await el.evaluate((e) => {
       const c = getComputedStyle(e).color.match(/[\d.]+/g)!.map(Number);
-      return { name: (e as HTMLElement).innerText.trim().replace(/\s+/g, ' ').slice(0, 40), hex: '#' + c.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('') };
+      const range = document.createRange();
+      range.selectNodeContents(e);
+      const [t, b] = [range.getBoundingClientRect(), e.getBoundingClientRect()];
+      const [x, y] = [Math.max(1, Math.ceil(t.left - b.left) + 1), Math.max(1, Math.ceil(t.top - b.top) + 1)];
+      const [r, d] = [Math.min(t.right, b.right) - b.left - 2, Math.min(t.bottom, b.bottom) - b.top - 2];
+      return {
+        area: { x, y, w: Math.floor(r - x), h: Math.floor(d - y) }, name: (e as HTMLElement).innerText.trim().replace(/\s+/g, ' ').slice(0, 40), hex: '#' + c.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('') };
     });
     await el.evaluate((e) => e.setAttribute('data-measured', ''));
     const png = (await el.screenshot({ scale: 'css' })).toString('base64');
     await el.evaluate((e) => e.removeAttribute('data-measured'));
-    const colors = await page.evaluate(async (data) => {
+    const colors = await page.evaluate(async ({ data, area }) => {
       const img = new Image();
       img.src = `data:image/png;base64,${data}`;
       await img.decode();
@@ -294,12 +305,12 @@ async function badPixels(page: Page, selector: string, min: number) {
       c.height = img.height;
       const ctx = c.getContext('2d')!;
       ctx.drawImage(img, 0, 0);
-      const d = ctx.getImageData(0, 0, c.width, c.height).data;
+      const d = ctx.getImageData(area.x, area.y, area.w, area.h).data;
       const step = 4 * Math.max(1, Math.floor(d.length / 4 / 6000));
       const list: string[] = [];
       for (let i = 0; i < d.length; i += step) list.push('#' + [d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join(''));
       return list;
-    }, png);
+    }, { data: png, area: info.area });
     const ratios = colors.map((c) => contrast(info.hex, c));
     out.push({ name: info.name, bad: ratios.filter((r) => r < min).length / ratios.length, worst: Math.min(...ratios) });
   }
@@ -345,6 +356,8 @@ test('celá plocha práce je odkaz, po klepnutí nic nezůstane zvýrazněné', 
   await page.waitForTimeout(1000);
   await page.evaluate(() => document.addEventListener('click', (e) => e.preventDefault(), { capture: true, once: true }));
   await pic.click({ force: true });
+  // plocha práce sahá do krajů okna: myš musí odjet nad jinou část stránky
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   await page.mouse.move(2, 2);
   await page.waitForTimeout(500);
   const left = await work.evaluate((w) => ({
