@@ -441,6 +441,7 @@ const missing = both('missingStep');
     .detail--side .about {
       grid-area: 2 / 1;
       grid-template: 'note' 'did' 'how' 'tools' / minmax(0, 1fr);
+      padding-top: 0;
       align-content: start;
     }
   }
@@ -477,6 +478,11 @@ const missing = both('missingStep');
   .shot {
     flex: none;
     width: 100%;
+  }
+
+  /* obrázek se při nabíhání usazuje z většího měřítka */
+  .shot > div {
+    overflow: hidden;
   }
 
   .shot img {

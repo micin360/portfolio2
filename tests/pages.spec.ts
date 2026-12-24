@@ -85,6 +85,10 @@ for (const size of SIZES) {
             };
             return {
               overflow: document.documentElement.scrollWidth - W,
+              wide: [...document.querySelectorAll<HTMLElement>('body *')]
+                .filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > W + 0.5)
+                .slice(0, 6)
+                .map((e) => `${e.nodeName}.${e.className} ${e.getBoundingClientRect().right.toFixed(1)}`),
               count: big.length,
               cut: big.flatMap((el) => {
                 const b = rangeOf(el);
@@ -100,7 +104,7 @@ for (const size of SIZES) {
               cls: (window as any).__cls as string[],
             };
           });
-          if (got.overflow > 0) problems.push(`${path}: přetéká o ${got.overflow} px`);
+          if (got.overflow > 0) problems.push(`${path}: přetéká o ${got.overflow} px (${got.wide.join('; ')})`);
           if (!got.count) problems.push(`${path}: chybí obří nadpis`);
           problems.push(...got.cut.map((c) => `${path}: uříznuté ${c}`), ...got.cls.map((c) => `${path}: posun ${c}`));
           for (const l of got.lines) {
@@ -162,7 +166,8 @@ for (const size of SIZES) {
           // obrázek vpravo až do kraje, postup vedle něj
           expect(Math.abs(g.cover.right - g.W), slug).toBeLessThanOrEqual(1);
           expect(g.about.right, slug).toBeLessThanOrEqual(g.cover.left + 1);
-          expect(g.process.top, `${slug}: postup není vedle obrázku`).toBeLessThan(g.cover.bottom);
+          // čtvercový obrázek je nižší než název s popisem: postup pak začíná těsně pod ním
+          expect(g.process.top, `${slug}: postup není u obrázku`).toBeLessThan(g.cover.bottom + 80);
         } else {
           expect(Math.abs(g.cover.width - Math.min(g.W, g.file.w * 2.3)), slug).toBeLessThanOrEqual(1.5);
           expect(g.about.top - g.cover.bottom, slug).toBeLessThanOrEqual(1);

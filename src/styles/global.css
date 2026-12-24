@@ -223,6 +223,8 @@ html[lang='en'] [data-l='cs'] {
   font-weight: 900;
   line-height: 0.95;
   letter-spacing: -0.02em;
+  /* šířky znaků bez zaokrouhlení na celé body, aby odpovídaly tabulce */
+  text-rendering: geometricPrecision;
   text-wrap: nowrap;
   white-space: nowrap;
 }

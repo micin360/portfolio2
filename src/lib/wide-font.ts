@@ -69,8 +69,8 @@ const ADVANCES: [number, string][] = [
 ];
 /** letter-spacing třídy .big */
 const TRACKING = -0.02;
-/** Rezerva na zaokrouhlení. */
-const SAFETY = 1.012;
+/** Rezerva na zaokrouhlení (u malých velikostí až 2 %). */
+const SAFETY = 1.024;
 
 const widths = new Map(ADVANCES.flatMap(([w, chars]) => [...chars].map((c) => [c, w] as const)));
 
