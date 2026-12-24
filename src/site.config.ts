@@ -47,4 +47,10 @@ export const site = {
   ],
   /** Tlačítko „Stáhnout CV“ (src/components/CvLink.astro). PDF tiskne scripts/build-cv.mjs v CI i při nasazení. */
   cv: true as boolean,
+
+  /**
+   * Označená místa pro chybějící mezikroky (`missingStep` v projektech) na detailu práce.
+   * false = nejsou ani v HTML a pole slouží jen jako seznam toho, co chybí.
+   */
+  missingSteps: false as boolean,
 };

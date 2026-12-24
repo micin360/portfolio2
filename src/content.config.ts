@@ -39,7 +39,7 @@ const projects = defineCollection({
     did: list(z.string()),
     /** „Jak“ – 2–4 srozumitelné věty. Technické detaily patří do těla souboru („Technický postup“). */
     how: optText,
-    /** Mezikrok, který ještě chybí: na detailu se ukáže jako označené zástupné místo („Sem přijde …“). */
+    /** Mezikrok, který ještě chybí: seznam pro majitele, na webu není (zapíná se `missingSteps` v src/site.config.ts). */
     missingStep: optText,
     /** Upřesnění, které musí být vidět (neoficiální koncept, bez spojení se značkou…). */
     note: optText,

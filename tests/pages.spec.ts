@@ -2,7 +2,8 @@
  * Vzhled vnitřních stránek (seznam prací, Lab, detail, EZDraft, 404) na 360, 390, 768, 1440 a 1920 px:
  *   - nic nepřeteče do stran, obří nadpisy jsou celé a kreslí se správným písmem, bez posunu
  *     rozvržení, konzole čistá
- *   - detail má barvu práce z úvodu, obrázek jde až do kraje a postup je hned za ním
+ *   - detail má barvu práce z úvodu, obrázek jde až do kraje a postup je hned za ním;
+ *     místa pro chybějící mezikroky se neukazují
  *   - výřezy karet ukazují to podstatné, texty mají kontrast
  *   - klávesnice, omezený pohyb
  */
@@ -143,7 +144,13 @@ for (const size of SIZES) {
             file: img && { name: img.src.split('/').pop()!, w: img.naturalWidth || Number(img.getAttribute('width')), h: Number(img.getAttribute('height')) },
             about: box('.about')!,
             process: box('.about h2')!,
-            missing: [...document.querySelectorAll<HTMLElement>('[data-missing-step]')].map((e) => e.innerText.trim()),
+            top: box('.top')!,
+            after: box('.media section, .next-card')!,
+            mediaTitle: box('.media-title'),
+            pairs: [...document.querySelectorAll<HTMLElement>('.shot--pair')]
+              .filter((e) => e.getClientRects().length)
+              .map((e) => e.getBoundingClientRect())
+              .map((b) => ({ left: b.left, right: b.right, top: b.top })),
           };
         });
         const c = color(slug);
@@ -151,8 +158,17 @@ for (const size of SIZES) {
         const n = color(g.nextHref.split('/').filter(Boolean).pop()!);
         expect(g.next, `${slug}: další práce`).toEqual([rgb(n.bg), rgb(n.ink)]);
         expect(Math.abs(g.nextBox.width - g.W), `${slug}: další práce`).toBeLessThanOrEqual(1);
-        expect(g.missing.length, slug).toBeLessThanOrEqual(1);
-        for (const m of g.missing) expect(m, slug).toMatch(/^Sem přijd(e|ou) /);
+        // za postupem hned další obrázky, videa nebo další práce: žádná díra
+        expect(Math.abs(g.after.top - g.top.bottom), `${slug}: díra za postupem`).toBeLessThanOrEqual(1);
+        if (g.mediaTitle && g.cover) expect(g.mediaTitle.top - g.cover.bottom, `${slug}: nadpis nalepený na obrázku`).toBeGreaterThanOrEqual(24);
+        // dvojice obrázků vždy celá a přes celou šířku
+        expect(g.pairs.length % 2, `${slug}: půlka dvojice`).toBe(0);
+        if (size.width >= 768)
+          for (let i = 0; i < g.pairs.length; i += 2) {
+            const [a, b] = [g.pairs[i], g.pairs[i + 1]];
+            expect(Math.abs(a.top - b.top), `${slug}: dvojice není vedle sebe`).toBeLessThanOrEqual(1);
+            expect(Math.abs(a.left) + Math.abs(b.right - g.W), `${slug}: dvojice není přes celou šířku`).toBeLessThanOrEqual(1);
+          }
         expect(g.cover !== null, slug).toBe(hasImage(slug));
         if (!g.cover || !g.file) continue;
         const ratio = g.cover.width / g.cover.height;
@@ -301,6 +317,16 @@ test('klávesnice: na kartu i další práci jeden krok, vždy vidět a s obryse
   const order = ['Zpět na práce', 'Technický postup', 'Přehrát video', 'Další projekt Digitální dvojník', 'Všechny práce'].map((n) => detail.indexOf(n));
   expect(order, detail.join(' | ')).not.toContain(-1);
   expect(order).toEqual([...order].sort((a, b) => a - b));
+});
+
+// zapíná se missingSteps v src/site.config.ts
+test('chybějící mezikroky nejsou na žádném detailu, ani skrytě v HTML', async ({ request }) => {
+  for (const path of SLUGS.flatMap((s) => [`projects/${s}/`, `en/projects/${s}/`])) {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(200);
+    const html = await res.text();
+    expect(html.match(/sem přijd(e|ou)|goes? here|data-missing-step/i)?.[0], path).toBeUndefined();
+  }
 });
 
 test('omezený pohyb: nic skryté ani posunuté', async ({ page }) => {

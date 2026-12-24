@@ -3,8 +3,8 @@
  * Detail projektu (/projects/<slug>/, /en/projects/<slug>/).
  * Celá stránka v barvě práce (src/lib/work-colors.ts), stejně jako na úvodní stránce:
  * obří název, hlavní obrázek od kraje ke kraji a hned za ním postup („Co jsem dělal“, „Jak“,
- * nástroje, technický postup v <details>), chybějící mezikrok jako označené místo, další
- * obrázky, videa („až po kliknutí“) a další práce přes celou šířku v její barvě.
+ * nástroje, technický postup v <details>), další obrázky, videa („až po kliknutí“)
+ * a další práce přes celou šířku v její barvě.
  * Obrázek na výšku nebo do čtverce stojí na počítači vpravo a postup vedle něj.
  * Nese obě jazykové verze (data-l).
  */
@@ -20,6 +20,7 @@ import type { Lang } from '../../i18n/ui';
 import { formatDate, localizePath, useTranslations, withBase } from '../../i18n/utils';
 import { LANGS, biAttrs, biPath, same, tt, type Bi } from '../../i18n/bi';
 import { getWork, projectSlug, type Project } from '../../lib/projects';
+import { site } from '../../site.config';
 import { workStyle } from '../../lib/work-colors';
 import { galleryOf, mainImage } from '../../lib/work-images';
 
@@ -70,11 +71,13 @@ const idx = pairs.findIndex((p) => projectSlug(p.cs) === slug);
 const next = pairs[(idx + 1) % pairs.length];
 const nextSlug = projectSlug(next.cs);
 const nextImage = await mainImage(next);
-const missing = both('missingStep');
+/** označené místo pro chybějící mezikrok: jen když je zapnuté v src/site.config.ts */
+const missing = site.missingSteps && shared.missingStep ? both('missingStep') : null;
+const hasMedia = versions.some((v) => v.gallery.length > 0 || v.d.videos.length > 0);
 ---
 
 <BaseLayout title={title} description={both('description')} urls={urls} image={shared.thumbnail} page="detail">
-  <article class:list={['detail', 'full-page', 'work-color', { 'detail--side': side }]} style={workStyle(slug)}>
+  <article class:list={['detail', 'full-page', 'work-color', { 'detail--side': side, 'detail--media': hasMedia || missing }]} style={workStyle(slug)}>
     <div class="top">
       <header class="head">
         <p class="back">
@@ -183,7 +186,7 @@ const missing = both('missingStep');
     </div>
 
     {
-      missing[lang] && (
+      missing && (
         <p class="missing" data-missing-step><span><T v={missing} /></span></p>
       )
     }
@@ -456,6 +459,11 @@ const missing = both('missingStep');
       grid-area: 3 / 2 / span 2;
       align-self: start;
       width: min(50cqw, var(--ratio) * 125svh);
+    }
+
+    /* další obrázky nezačínají nalepené na hlavním; další práce naopak navazuje přímo */
+    .detail--side.detail--media .cover {
+      margin-bottom: clamp(2rem, 5cqw, 5rem);
     }
 
     .detail--side .about {

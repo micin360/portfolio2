@@ -99,7 +99,7 @@ Slovník rozhraní: `src/i18n/ui.ts`.
 | `client` | jméno klienta; prázdné = štítek „Vlastní projekt“ |
 | `group` | `brands` (Značky a reklama) nebo `games` (Hry a real-time); u hlavních prací povinné |
 | `gallery` | další obrázky; když mají `caption`, ukážou se jako očíslovaný postup |
-| `missingStep` | mezikrok, který ještě chybí („Sem přijde model bez materiálů“); na detailu se ukáže jako označené místo. Až bude obrázek v `gallery`, řádek smažte |
+| `missingStep` | mezikrok, který ještě chybí („Sem přijde model bez materiálů“); jen seznam toho, co chybí, na webu se neukazuje. Označená místa na detailu zapíná `missingSteps` v `src/site.config.ts` (pak upravte i test v `tests/pages.spec.ts`). Až bude obrázek v `gallery`, řádek smažte |
 | `thumbnail` | hlavní obrázek; bez něj je z projektu řádek s textem (žádné zástupné obrázky) |
 | `thumbnailPosition` | výřez v kartě 4 : 3, např. `"50% 66%"` |
 | `draft` | `true` = projekt se nikde nesestaví ani neodkáže (stačí v jednom jazyce) |
