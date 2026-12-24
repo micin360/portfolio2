@@ -316,7 +316,8 @@ for (const size of SIZES) {
           const [hits, wrong, colors] = [new Set<string>(), new Set<string>(), new Set<string>()];
           const line: [number, number][] = [];
           let stroke = 0;
-          let prev = '';
+          // úsek na hraně ploch je ve stránce víckrát, pokaždé celý
+          const known = new Set<string>();
           // úseky čáry nad stránkou a v kontaktu (záře měkkého konce má v sobě kruh)
           const svgs = [...document.querySelectorAll<SVGSVGElement>('[data-spline] svg, [data-spline-end] svg:not(:has(circle))')];
           for (const svg of svgs) {
@@ -342,8 +343,8 @@ for (const size of SIZES) {
               const [x, y] = [nums[i], nums[i + 1]];
               for (const r of texts) if (x + stroke / 2 > r.left && x - stroke / 2 < r.right && y + stroke / 2 > r.top && y - stroke / 2 < r.bottom) hits.add(r.name);
             }
-            if (d !== prev) for (let i = line.length ? 2 : 0; i < nums.length; i += 2) line.push([nums[i], nums[i + 1]]);
-            prev = d;
+            if (!known.has(d)) for (let i = line.length ? 2 : 0; i < nums.length; i += 2) line.push([nums[i], nums[i + 1]]);
+            known.add(d);
           }
           let hole = 0;
           for (let i = 1; i < line.length; i++) hole = Math.max(hole, Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
@@ -364,7 +365,7 @@ for (const size of SIZES) {
           hide.textContent = '.site-header { visibility: hidden !important; }';
           document.head.append(hide);
           for (const a of areas) {
-            const p = line.find(([x, y]) => x > a.left + 20 && x < a.right - 20 && y > (a.top + a.bottom) / 2);
+            const p = line.find(([x, y]) => x > a.left + 20 && x < a.right - 20 && y > (a.top + a.bottom) / 2 && y < a.bottom - 20);
             if (!p) continue;
             const m = () => document.querySelector('main')!.getBoundingClientRect();
             scrollTo({ top: scrollY + m().top + p[1] - innerHeight / 2, behavior: 'instant' });
