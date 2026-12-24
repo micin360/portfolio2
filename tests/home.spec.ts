@@ -394,6 +394,7 @@ for (const size of SIZES) {
             hole,
             start: line[0][1],
             end: [(last[0] - contact.left) / (contact.right - contact.left), (last[1] - contact.top) / (contact.bottom - contact.top)],
+            title: (rel(document.querySelector('#kontakt h2')!.getBoundingClientRect()).top - contact.top) / (contact.bottom - contact.top),
             glow: document.querySelectorAll('[data-spline-end] svg:has(circle) path').length,
             glowOn,
             filters: [...document.querySelectorAll('[data-spline] *, [data-spline-end], [data-spline-end] *')].filter((e) => getComputedStyle(e).filter !== 'none' || e.tagName === 'filter').length,
@@ -414,8 +415,10 @@ for (const size of SIZES) {
         expect(got.start, 'začátek je za horním okrajem').toBeLessThan(0);
         expect(got.end[0]).toBeGreaterThan(0.4);
         expect(got.end[0]).toBeLessThan(0.9);
-        expect(got.end[1], 'konec je v horní polovině kontaktu').toBeGreaterThan(0.2);
+        expect(got.end[1], 'konec je v horní polovině kontaktu').toBeGreaterThan(0.17);
         expect(got.end[1]).toBeLessThan(0.5);
+        // končí nad nadpisem, nebo (když nad ním není místo) v obvyklé výšce za ním
+        expect(got.end[1] < got.title || Math.abs(got.end[1] - 0.36) < 0.01, `konec křivky ${got.end[1]}, nadpis ${got.title}`).toBe(true);
         expect(got.glow, 'měkký konec').toBeGreaterThan(5);
         expect(got.glowOn).toBe('1');
         expect(got.filters, 'rozostření nesmí být filter').toBe(0);

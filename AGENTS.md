@@ -27,7 +27,8 @@ v `README.md`; tvrdit jen to, co majitel potvrdil (všechno jsou zatím vlastní
 - Plynulý scroll (Lenis) jen pro myš; dotyk, klávesnice a čtečky zůstávají nativní.
 - Celý úvod je složený z obrazovek (`.screen`, `[data-stop]`: `100lvh`, obsah uvnitř `100svh`) a posun se na ně
   přichytává: na dotyku nativní `scroll-snap` (`HomePage.astro`), u myši `src/scripts/work-snap.ts`. Pro jeden
-  vstup nikdy obojí. Nový obsah úvodu musí ležet v prvku s `data-stop`, jinak k němu prst nedojede.
+  vstup nikdy obojí. Nový obsah úvodu musí ležet v prvku s `data-stop`, jinak k němu prst nedojede. Patička úvodu je
+  součástí obrazovky kontaktu, pod ní už nic není.
 - Výjimka jen s důvodem: `/* check:ui allow <hover|focus|safe-area>: důvod */`.
 - Nový ovladač → řádek v `CONTROLS` v `tests/ui.spec.ts`; nová sekce úvodní stránky → `src/lib/nav.ts`.
 
@@ -61,3 +62,5 @@ slučuje majitel (sloučení = zveřejnění).
 
 Jeden commit = jeden běh kontroly: spouští ji jen push do PR, nikdy ručně ani opakovaně bez změny kódu (výjimka: výpadek
 GitHubu), pomocníci ji nespouštějí, dokud běží, nepushuje se a navazující PR se pushne až po sloučení předchozího.
+Do commitů ani popisu PR nepatří značky, kterými GitHub přeskakuje běhy (`[skip ci]` a podobné): při sloučení se
+dostanou do popisu commitu na `main` a web se pak nenasadí.

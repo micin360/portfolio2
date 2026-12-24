@@ -7,7 +7,7 @@
  *   #agenti      krátký blok o řízení AI agentů (AgentsBlock.astro) s odkazem na /ezdraft/
  *   #dovednosti  „Co dělám“: čtyři oblasti, každá ve své barvě, s nástroji a pásem ukázek
  *   #profil      příběh a zkušenosti
- *   #kontakt     výzva s 3D scénou (místo `hero`), CV a podmínky spolupráce (#spoluprace)
+ *   #kontakt     výzva s 3D scénou (místo `hero`), CV, podmínky spolupráce (#spoluprace) a patička
  * Stránka je složená z obrazovek: každý prvek s [data-stop] má výšku displeje a posun se na něj
  * přichytí (docs/animace.md). Nový obsah patří do některé z nich.
  * Všechny texty v obou jazycích (data-l / T), přepíná se na místě.
@@ -18,6 +18,7 @@ import AgentsBlock from '../AgentsBlock.astro';
 import BigText from '../BigText.astro';
 import CvLink from '../CvLink.astro';
 import FocusLoop from '../FocusLoop.astro';
+import Footer from '../Footer.astro';
 import ModelSlot from '../ModelSlot.astro';
 import ProjectTags from '../ProjectTags.astro';
 import SampleCarousel from '../SampleCarousel.astro';
@@ -259,13 +260,15 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
       <div class="spline-end" data-spline-end data-probe-skip aria-hidden="true"></div>
     </div>
     <div class="contact-text">
-      <h2 id="contact-title" data-reveal><BigText v={tt('contact.title')} lines="one" /></h2>
+      <h2 id="contact-title" data-reveal><BigText v={tt('contact.title')} lines="one" rows={2} /></h2>
       <p class="contact-actions">
         <a class="btn btn--primary btn--large" href={`mailto:${site.email}`}>{site.email}</a>
         <CvLink lang={lang} />
       </p>
       <p class="contact-terms" id="spoluprace"><T k="contact.terms" /></p>
     </div>
+    <!-- patička patří do poslední obrazovky, aby posun nahoru nemusel kontakt přeskakovat -->
+    <Footer lang={lang} home />
   </section>
 </BaseLayout>
 
@@ -354,10 +357,6 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
     :global(.page-home [data-stop]) {
       scroll-snap-align: start;
       scroll-snap-stop: always;
-    }
-
-    :global(.page-home .site-footer) {
-      scroll-snap-align: end;
     }
   }
 
@@ -1080,9 +1079,14 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
     }
   }
 
-  /* ---------- kontakt ---------- */
+  /* ---------- kontakt ----------
+     Poslední obrazovka i s patičkou. Pod ní už nic není, proto nemá rezervu na adresní řádek (--_bar):
+     když je lišta prohlížeče vidět, stránka se o ni dá ještě posunout. */
   .contact {
+    /* přibližná výška patičky (ztmavení scény pod textem) */
+    --_foot: 4.5rem;
     display: grid;
+    grid-template: 1fr auto / minmax(0, 1fr);
     align-items: end;
     min-height: 100vh;
     min-height: 100lvh;
@@ -1100,7 +1104,12 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
     position: absolute;
     inset: 0;
     z-index: 2;
-    background: linear-gradient(to top, rgb(25 29 40 / 0.92), rgb(25 29 40 / 0.6) 45%, transparent 75%);
+    background: linear-gradient(
+      to top,
+      rgb(25 29 40 / 0.92) var(--_foot),
+      rgb(25 29 40 / 0.6) calc(45% + var(--_foot)),
+      transparent calc(75% + var(--_foot) / 2)
+    );
     pointer-events: none;
   }
 
@@ -1110,7 +1119,7 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
     display: grid;
     gap: clamp(1rem, 2.5svh, 1.5rem);
     margin-inline: var(--pad);
-    padding-block: min(8rem, 18svh) calc(var(--_low) + var(--_bar));
+    padding-block: clamp(0.5rem, (100svh - 24rem) * 0.1, var(--header-h)) clamp(0rem, (100svh - 24rem) * 0.1, 1rem);
     pointer-events: none;
   }
 
@@ -1132,5 +1141,44 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
     max-width: 62ch;
     font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
     line-height: 1.5;
+  }
+
+  .contact :global(.site-footer) {
+    position: relative;
+    z-index: 3;
+    padding-block: 0 clamp(0.25rem, 1.5svh, 1.25rem);
+  }
+
+  @media (max-width: 47.99rem) {
+    .contact {
+      --_foot: 8.5rem;
+    }
+  }
+
+  /* telefon naležato: nadpis na jednom řádku a text přes celou šířku, aby se vešla i patička */
+  @media (min-width: 30rem) and (max-height: 30rem) {
+    .contact {
+      --_foot: 4.5rem;
+    }
+
+    .contact h2 :global(.big) {
+      --em: var(--em1);
+      --lh: 0;
+    }
+
+    .contact h2 :global(:is(.row, .ln)) {
+      display: inline;
+    }
+
+    .contact-terms {
+      max-width: none;
+    }
+  }
+
+  /* s omezeným pohybem lišta stojí nahoře: nadpis pod ni nesmí zajet */
+  @media (prefers-reduced-motion: reduce) {
+    .contact-text {
+      padding-top: var(--header-h);
+    }
   }
 </style>

@@ -20,13 +20,12 @@ const stopsOf = (page: Page) =>
 /** Všechny obrazovky: začátek a poloha, ve které je vidět jejich konec (u vyšších než okno níž). */
 const screensOf = (page: Page) =>
   page.evaluate(() => {
-    const max = document.documentElement.scrollHeight - innerHeight;
     const all = [...document.querySelectorAll('[data-stop]')].map((el) => {
       const b = el.getBoundingClientRect();
       const top = el.id === 'uvod' ? 0 : Math.round(b.top + scrollY);
       return { name: el.id || (el.querySelector('h3') as HTMLElement).innerText.replace(/\s+/g, ' '), top, end: Math.max(top, Math.round(b.bottom + scrollY - innerHeight)) };
     });
-    return [...all.filter((s, i) => s.top !== all[i - 1]?.top), { name: 'patička', top: max, end: max }];
+    return all.filter((s, i) => s.top !== all[i - 1]?.top);
   });
 type Screen = Awaited<ReturnType<typeof screensOf>>[number];
 /** Projede stránku až na `to`; vrátí místa, kde se posun zastavil. */
@@ -51,6 +50,32 @@ const jump = async (page: Page, y: number) => {
   await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), y);
   return settledY(page);
 };
+/** Příběh → kontakt i s patičkou → dál už nic → příběh → kontakt; jeden pohyb = jeden krok. */
+async function storyAndContact(page: Page, down: () => Promise<number>, up: () => Promise<number>) {
+  const [story, contact] = (await screensOf(page)).slice(-2);
+  expect(contact.name).toBe('kontakt');
+  expect(contact.end - contact.top, 'kontakt s patičkou je vyšší než okno').toBeLessThanOrEqual(1);
+  near(await bottom(page), contact.top, 'pod kontaktem ještě něco je');
+  for (const round of [1, 2]) {
+    await jump(page, story.end);
+    near(await down(), contact.top, `${round}. dolů z příběhu`);
+    const seen = await page.evaluate(() => {
+      const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      const inside = [...document.querySelectorAll<HTMLElement>('#kontakt :is(h2, p, .btn), #paticka :is(a, p)')].filter((e) => {
+        const b = e.getBoundingClientRect();
+        return e.getClientRects().length && (b.top < -1 || b.bottom > innerHeight + 1 || b.left < -1 || b.right > innerWidth + 1);
+      });
+      return { gap: box('#paticka').top - box('#spoluprace').bottom, outside: inside.map((e) => e.innerText.slice(0, 30)) };
+    });
+    expect(seen.outside, 'v kontaktu není všechno vidět').toEqual([]);
+    expect(seen.gap, 'patička leží přes text kontaktu').toBeGreaterThanOrEqual(0);
+    near(await down(), contact.top, `${round}. dolů z kontaktu: patička neodskočí`);
+    const y = await up();
+    // příběh vyšší než okno se čte od konce
+    expect(y, `${round}. nahoru z patičky`).toBeGreaterThanOrEqual(story.top - 1.5);
+    expect(y, `${round}. nahoru z patičky`).toBeLessThanOrEqual(story.end + 1.5);
+  }
+}
 const near = (got: number, want: number, why: string) => expect(Math.abs(got - want), `${why}: ${got} místo ${want}`).toBeLessThanOrEqual(1.5);
 
 test.beforeEach(async ({ page }) => {
@@ -60,8 +85,8 @@ test.beforeEach(async ({ page }) => {
 test.describe('myš', () => {
   test.beforeEach(({}, info) => test.skip(phone(info.project.name), 'jen počítač'));
 
-  const open = async (page: Page) => {
-    await page.goto(HOME);
+  const open = async (page: Page, lang = '') => {
+    await page.goto(lang + HOME);
     await page.waitForLoadState('load');
     await page.waitForFunction(() => '__lenis' in window);
     const vp = page.viewportSize()!;
@@ -79,8 +104,8 @@ test.describe('myš', () => {
       await page.setViewportSize(size);
       await open(page);
       const screens = await screensOf(page);
-      // úvod, video, 7 řádků prací, agenti, 4 oblasti, příběh, kontakt, patička
-      expect(screens).toHaveLength(17);
+      // úvod, video, 7 řádků prací, agenti, 4 oblasti, příběh, kontakt s patičkou
+      expect(screens).toHaveLength(16);
       const end = await bottom(page);
       const down = await walk(() => wheel(page, 120), 0, end);
       expectOnScreens(down, screens);
@@ -91,10 +116,20 @@ test.describe('myš', () => {
       // obrazovka, která není vyšší než okno, je jediný krok
       const plain = screens.filter((s) => s.end - s.top < 8).length;
       const tall = screens.length - plain;
-      expect(plain, 'většina obrazovek se vejde celá').toBeGreaterThan(13);
-      if (!tall) expect([down.length, up.length]).toEqual([16, 16]);
+      expect(plain, 'většina obrazovek se vejde celá').toBeGreaterThan(12);
+      if (!tall) expect([down.length, up.length]).toEqual([15, 15]);
     });
   }
+
+  for (const lang of ['', 'en/'])
+    test(`příběh, kontakt a patička kolečkem tam a zpět (${lang || 'cs'})`, async ({ page }) => {
+      test.setTimeout(90_000);
+      for (const size of [{ width: 1440, height: 900 }, { width: 1366, height: 650 }, { width: 1024, height: 768 }]) {
+        await page.setViewportSize(size);
+        await open(page, lang);
+        await storyAndContact(page, () => wheel(page, 120), () => wheel(page, -120));
+      }
+    });
 
   test('setrvačnost touchpadu posune jen o jednu práci, nový pohyb hned o další', async ({ page }) => {
     await open(page);
@@ -167,7 +202,7 @@ test.describe('dotyk', () => {
       expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)).toBe('y mandatory');
       expect(await page.evaluate(() => '__lenis' in window), 'na dotyku nemá běžet Lenis').toBe(false);
       const screens = await screensOf(page);
-      expect(screens).toHaveLength(19);
+      expect(screens).toHaveLength(18);
       const flick = async (part: number) => {
         await swipe(page, cdp, size.height * part);
         return settledY(page);
@@ -178,8 +213,7 @@ test.describe('dotyk', () => {
       for (const s of screens.slice(1)) expect(down.some((y) => Math.abs(y - s.top) <= 1.5), `dolů: ${s.name} se přeskočila`).toBe(true);
       const up = await walk(() => flick(-0.45), end, 0);
       expectOnScreens(up, screens);
-      // z patičky je kontakt skoro celý vidět, běžný tah nahoru proto dojede rovnou na příběh
-      for (const s of screens.slice(0, -2)) expect(up.some((y) => y >= s.top - 1.5 && y <= s.end + 1.5), `nahoru: ${s.name} se přeskočila`).toBe(true);
+      for (const s of screens.slice(0, -1)) expect(up.some((y) => y >= s.top - 1.5 && y <= s.end + 1.5), `nahoru: ${s.name} se přeskočila`).toBe(true);
       // uvnitř vyšší obrazovky zůstane stránka tam, kde ji prst nechal
       const tall = screens.find((s) => s.name !== 'uvod' && s.end - s.top > 40);
       if (tall) {
@@ -192,6 +226,24 @@ test.describe('dotyk', () => {
       }
     });
   }
+
+  for (const lang of ['', 'en/'])
+    test(`příběh, kontakt a patička prstem tam a zpět (${lang || 'cs'})`, async ({ page }) => {
+      test.setTimeout(90_000);
+      const cdp = await page.context().newCDPSession(page);
+      await touchMedia(cdp);
+      for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 768, height: 1024 }]) {
+        await page.setViewportSize(size);
+        await page.goto(lang + HOME);
+        await page.waitForLoadState('load');
+        await page.evaluate(() => document.fonts.ready);
+        const flick = async (part: number) => {
+          await swipe(page, cdp, size.height * part);
+          return settledY(page);
+        };
+        await storyAndContact(page, () => flick(0.45), () => flick(-0.45));
+      }
+    });
 
   test('každý kus úvodní stránky leží v ploše, na které se dá zastavit', async ({ page }) => {
     const cdp = await page.context().newCDPSession(page);

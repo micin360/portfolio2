@@ -7,6 +7,7 @@
  *   lines="fit"  telefon až 3 řádky, od 48 rem nejvýš 2 (výchozí)
  *   lines="one"  od 48 rem jeden řádek
  *   lines="stack"  až 3 řádky na každé šířce (malé karty)
+ * `rows`: kolik řádků smí mít nadpis na telefonu (výchozí 3).
  * `peers`: nadpisy, se kterými má mít stejnou velikost (dvojice, seznam).
  */
 import { LANGS, type Bi } from '../i18n/bi';
@@ -15,13 +16,14 @@ import { bigLines } from '../lib/wide-font';
 interface Props {
   v: Bi;
   lines?: 'fit' | 'one' | 'stack';
+  rows?: 2 | 3;
   peers?: Bi[];
 }
-const { v, lines = 'fit', peers = [] } = Astro.props;
+const { v, lines = 'fit', rows = 3, peers = [] } = Astro.props;
 const same = [v, ...peers].every((x) => x.cs === x.en);
 const versions = LANGS.slice(0, same ? 1 : undefined).map((l) => {
-  const own = bigLines(v[l]);
-  const all = [own, ...peers.map((p) => bigLines(p[l]))];
+  const own = bigLines(v[l], rows);
+  const all = [own, ...peers.map((p) => bigLines(p[l], rows))];
   const max = (k: 'em1' | 'em2' | 'em3' | 'lh2' | 'lh3' | 'top') => Math.max(...all.map((b) => b[k]));
   const n = Math.max(...all.map((b) => b.rows.flat().length));
   return { l, rows: own.rows, style: `--em1:${max('em1')};--em2:${max('em2')};--em3:${max('em3')};--lh2:${max('lh2')};--lh3:${max('lh3')};--top:${max('top')};--n:${n}` };

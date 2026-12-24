@@ -173,7 +173,8 @@ for (const l of LANGS) {
     <main id="main" tabindex="-1">
       <slot />
     </main>
-    <Footer lang={lang} home={page === 'home'} />
+    {/* na úvodní stránce je patička součástí poslední obrazovky (HomePage.astro, #kontakt) */}
+    {page !== 'home' && <Footer lang={lang} />}
     <script is:inline>
       // obrázky img[data-img]: ukázat až po stažení a dekódování (global.css);
       // co už je načtené, hned. Inline, aby obrázky nezůstaly skryté bez modulů.

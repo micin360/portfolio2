@@ -68,7 +68,8 @@ Mění se jen v `src/scripts/spline-route.ts`; kreslení, barvy a měření str�
 - Oblouky mezi body jsou hladké (spojitá křivost) a nikdy nevyjedou mimo své konce.
 - Konstanty nahoře v souboru: `LEAN` (jak prudce smí do strany), `RADIUS` (nejmenší poloměr oblouku), `SWAY` (jak
   moc se vlní), `arcHeight` (výška jednoho oblouku), `EDGE` (jak blízko k okraji), `GAP` (mezera od textu).
-- Místo, kde končí v kontaktu, je `END` ve `scroll-fx.ts`.
+- Místo, kde končí v kontaktu, je `END` ve `scroll-fx.ts`. Když by padlo za nadpis, posune se nad něj (`END_ABOVE`); do strany smí uhnout
+  nejvýš o `slide`, aby poslední oblouk nebyl ostrý.
 - Tloušťka je `stroke` v `src/scripts/scroll-fx.ts`.
 
 ### Principy animace (Disney / *The Illusion of Life*, převedené na rozhraní)
@@ -183,7 +184,9 @@ má od načtení konečnou velikost i polohu a s posunem se nemění.
 
 Celá úvodní stránka je složená z obrazovek: úvod, video, práce, blok o AI agentech, čtyři položky „Co dělám“,
 příběh a kontakt. Každá má atribut `data-stop` a výšku displeje (`100lvh`, obsah v horních `100svh`), navazují
-na sebe bez mezer. Co se na nízké okno nevejde, obrazovku prodlouží. Pro každý vstup běží jediný mechanismus:
+na sebe bez mezer. Co se na nízké okno nevejde, obrazovku prodlouží. Poslední
+obrazovka je kontakt i s patičkou: samostatnou nízkou patičku by tah prstem nahoru přejel a kontakt přeskočil.
+Pro každý vstup běží jediný mechanismus:
 
 - **Prst:** nativní `scroll-snap` v CSS (`src/components/pages/HomePage.astro`), `mandatory`
   a `scroll-snap-stop: always`, takže jeden švih = další obrazovka. Uvnitř vyšší obrazovky se posouvá volně.
