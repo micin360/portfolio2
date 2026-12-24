@@ -302,7 +302,7 @@ for (const size of SIZES) {
             ...rel(w.getBoundingClientRect()),
           }));
           const contact = rel(document.querySelector('#kontakt')!.getBoundingClientRect());
-          const texts = [...document.querySelectorAll<HTMLElement>('main :is(p, .tag, .btn, .how-btn, .play, .screen-label, .exp span, .focus-lead)')]
+          const texts = [...document.querySelectorAll<HTMLElement>('main :is(p, .tag, .btn, .how-btn, .play, .step, .screen-label, .exp span, .focus-lead)')]
             .filter((el) => el.getClientRects().length && !el.closest('.visually-hidden'))
             .flatMap((el) => {
               const range = document.createRange();
@@ -310,6 +310,11 @@ for (const size of SIZES) {
               const rects = el.matches('p, span') ? [...range.getClientRects()] : [el.getBoundingClientRect()];
               return rects.map((r) => ({ name: el.innerText.trim().slice(0, 30), ...rel(r) }));
             });
+          // popisky ukázek se posouvají do strany: volný musí být celý jejich řádek
+          for (const c of document.querySelectorAll('[data-carousel]')) {
+            const rows = [...c.querySelectorAll('.name, .note')].filter((e) => e.getClientRects().length).map((e) => rel(e.getBoundingClientRect()));
+            texts.push({ name: 'popisky ukázek', ...rel(c.getBoundingClientRect()), top: Math.min(...rows.map((r) => r.top)), bottom: Math.max(...rows.map((r) => r.bottom)) });
+          }
           const twin = rel(document.querySelector('[data-twin-view]')!.getBoundingClientRect());
           const [tw, th] = [twin.right - twin.left, twin.bottom - twin.top];
           texts.push({ name: 'OBLIČEJ', left: twin.left + tw * head[0], top: twin.top + th * head[1], right: twin.left + tw * head[2], bottom: twin.top + th * head[3] });
@@ -542,7 +547,7 @@ test('kontrast na barevných plochách a v úvodu (měřeno z vykreslených bod�
       ['.work h3 .big', 3],
       ['.video-section .big, .service .big', 3],
       ['.work .say, .work .small, .work .tag, .work .how-btn', 4.5],
-      ['.video-text p, .service-info p, .screen-label', 4.5],
+      ['.video-text p, .service-tools, .service .name, .service .note, .screen-label', 4.5],
       ['#hero-name .big, .focus-lead, .focus-window', 3],
     ] as const) {
       for (const r of await badPixels(page, selector, min)) {
@@ -579,12 +584,12 @@ test('celá plocha práce je odkaz, po klepnutí nic nezůstane zvýrazněné', 
 
 test('klávesnice: ovladače v pořadí, na práci jeden, vždy vidět a s obrysem', async ({ page }, info) => {
   test.skip(isPhone(info.project.name), 'jen počítač');
-  test.setTimeout(120_000);
+  test.setTimeout(150_000);
   await page.setViewportSize(DESKTOPS[0]);
   await page.goto(OFF);
   await page.waitForLoadState('load');
   const seen: string[] = [];
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < 110; i++) {
     await page.keyboard.press('Tab');
     await page.waitForTimeout(60);
     const at = await page.evaluate(() => {

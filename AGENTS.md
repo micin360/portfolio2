@@ -58,3 +58,6 @@ PR otevřete hned na začátku jako draft (`gh pr create --draft`), ať je průb
 běží u PR po každém pushi, proto ji k témuž commitu nespouštějte ještě ručně a pushujte ucelené kroky. Až je vše
 hotové a kontrola zelená, doplňte popis a přepněte PR na připravený (`gh pr ready`). Draft se neslučuje;
 slučuje majitel (sloučení = zveřejnění).
+
+Jeden commit = jeden běh kontroly: spouští ji jen push do PR, nikdy ručně ani opakovaně bez změny kódu (výjimka: výpadek
+GitHubu), pomocníci ji nespouštějí, dokud běží, nepushuje se a navazující PR se pushne až po sloučení předchozího.

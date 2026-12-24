@@ -18,7 +18,7 @@ import { TWIN_HEAD } from '../lib/face';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** Čemu se křivka vyhne: věty, štítky, tlačítka a odkazy. Přes obří nadpisy (.big) a obrázky smí. */
-const TEXTS = 'p:not(.visually-hidden), .screen-label, .tag, .btn, .how-btn, .play, .focus-lead, .focus-window, .service-work a, .exp span';
+const TEXTS = 'p:not(.visually-hidden), .screen-label, .tag, .btn, .how-btn, .play, .focus-lead, .focus-window, .step, .exp span';
 /** Kde v 3D scéně kontaktu křivka končí (podíl šířky a výšky): v modré záři na pozadí scény. */
 const END = { x: 0.65, y: 0.36 };
 
@@ -51,6 +51,12 @@ function measure(main: HTMLElement, soft: HTMLElement): { layout: Layout; areas:
     if (el.matches('p')) range.selectNodeContents(el);
     const rects = el.matches('p') ? [...range.getClientRects()] : [el.getBoundingClientRect()];
     solids.push(rects.filter((r) => r.width > 1 && r.height > 1).map((r) => rel(r, lift)));
+  }
+  // popisky pod ukázkami se posouvají do strany, křivka proto vede vedle celého jejich řádku
+  for (const el of main.querySelectorAll('[data-carousel]')) {
+    const box = rel(el.getBoundingClientRect());
+    const captions = [...el.querySelectorAll('.caption')].map((c) => rel(c.getBoundingClientRect()));
+    solids.push([{ ...box, left: 0, top: Math.min(...captions.map((c) => c.top)), bottom: Math.max(...captions.map((c) => c.bottom)) }]);
   }
   // obličej dvojníka: v renderu, a když je na webu živý model, i v jeho záběru
   const twin = main.querySelector('[data-twin-view]');

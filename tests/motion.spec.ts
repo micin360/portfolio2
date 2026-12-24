@@ -38,6 +38,8 @@ interface RevealRec {
   bottom: number;
   height: number;
   vh: number;
+  /** o kolik px stránka popojela za poslední dva snímky */
+  step: number;
   sim: boolean;
   anims: AnimRec[];
 }
@@ -69,7 +71,11 @@ async function instrument(page: Page) {
       }
     }).observe({ type: 'layout-shift', buffered: true });
     let prev = 0;
+    // poloha stránky v posledních dvou snímcích: o kolik se posunula, než pozorovatel stihl prvek ohlásit
+    const ys = [0, 0];
     const loop = (t: number) => {
+      ys.shift();
+      ys.push(scrollY);
       if (sim.on && prev) sim.gaps.push(t - prev);
       prev = t;
       requestAnimationFrame(loop);
@@ -93,6 +99,7 @@ async function instrument(page: Page) {
             bottom: r.bottom,
             height: r.height,
             vh: innerHeight,
+            step: Math.max(0, scrollY - ys[0]),
             sim: sim.on,
             anims: [],
           };
@@ -265,10 +272,11 @@ test.describe('simulace nabíhání prvků (průchod stránkou, 4× pomalejší 
     const maxGroup = Math.max(1, ...groups.map((g) => g.length));
 
     // animace začíná dřív, než je prvek celý na obrazovce (ne až uprostřed)
-    const late = entering.filter((r) => r.top < r.vh * 0.6).map((r) => `#${r.i} top ${Math.round(r.top)}/${r.vh}`);
+    // (při přichycení ujede stránka na pomalém procesoru za snímek i stovky px, proto poloha o snímek dřív)
+    const late = entering.filter((r) => r.top + r.step < r.vh * 0.6).map((r) => `#${r.i} top ${Math.round(r.top)}/${r.vh}`);
     expect(late, 'animace začala až uprostřed obrazovky').toEqual([]);
     const tall = entering.filter((r) => r.height > r.vh * 0.15);
-    const tallLate = tall.filter((r) => r.bottom <= r.vh).map((r) => `#${r.i}`);
+    const tallLate = tall.filter((r) => r.bottom + r.step <= r.vh).map((r) => `#${r.i}`);
     expect(tallLate, 'velký prvek byl při startu animace už celý vidět').toEqual([]);
     const fullyVisible = entering.filter((r) => r.bottom <= r.vh).length;
 

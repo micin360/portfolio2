@@ -5,7 +5,7 @@
  *   #ukazka      zástupné místo pro showreel, zatím v něm hraje video ze site.reel
  *   #prace       vybrané práce, každá ve své barvě (src/lib/home.ts, src/lib/work-colors.ts)
  *   #agenti      krátký blok o řízení AI agentů (AgentsBlock.astro) s odkazem na /ezdraft/
- *   #dovednosti  „Co dělám“: čtyři oblasti, každá ve své barvě, s nástroji a prací
+ *   #dovednosti  „Co dělám“: čtyři oblasti, každá ve své barvě, s nástroji a pásem ukázek
  *   #profil      příběh a zkušenosti
  *   #kontakt     výzva s 3D scénou (místo `hero`), CV a podmínky spolupráce (#spoluprace)
  * Stránka je složená z obrazovek: každý prvek s [data-stop] má výšku displeje a posun se na něj
@@ -20,6 +20,7 @@ import CvLink from '../CvLink.astro';
 import FocusLoop from '../FocusLoop.astro';
 import ModelSlot from '../ModelSlot.astro';
 import ProjectTags from '../ProjectTags.astro';
+import SampleCarousel from '../SampleCarousel.astro';
 import T from '../T.astro';
 import Twin from '../Twin.astro';
 import VideoPoster from '../VideoPoster.astro';
@@ -28,6 +29,7 @@ import { withBase } from '../../i18n/utils';
 import { LANGS, biAttrs, biPath, same, tt, type Bi } from '../../i18n/bi';
 import { getProjectPairs, projectSlug, type ProjectPair } from '../../lib/projects';
 import { EXPERIENCE, HOME_WORKS, SERVICES, type HomeWork } from '../../lib/home';
+import { getServiceSamples } from '../../lib/service-samples';
 import { TWIN_RENDER } from '../../lib/twin';
 import { imageAlt } from '../../lib/work-images';
 import { WORK_COLORS, workStyle } from '../../lib/work-colors';
@@ -93,6 +95,8 @@ const works = HOME_WORKS.map((w, i) => {
 });
 
 const how = tt('work.how');
+const samples = await getServiceSamples();
+const samplesLabel = tt('samples.label');
 const reel = project(site.reel.project);
 const story = {} as Record<Lang, { title: string; Content: Awaited<ReturnType<typeof render>>['Content'] }>;
 for (const l of LANGS) {
@@ -203,16 +207,12 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
     <h2 class="screen-label" id="services-title" style={workStyle(SERVICES[0].color)}><T k="nav.skills" /></h2>
     <ol role="list">
       {
-        SERVICES.map((s) => (
+        SERVICES.map((s, i) => (
           <li class="service screen work-color" data-stop style={workStyle(s.color)}>
-            <h3 data-reveal><BigText v={s.title} peers={SERVICES.map((x) => x.title)} /></h3>
-            <div class="service-info screen-text" data-reveal>
-              <p>{s.tools}</p>
-              <p class="service-work">
-                {s.work.map((w) => (
-                  <a {...biAttrs(lang, { href: detail(w.slug) })}><T v={w.label ?? title(w.slug)} /></a>
-                ))}
-              </p>
+            <h3 data-reveal><BigText v={s.title} lines="one" peers={SERVICES.map((x) => x.title)} /></h3>
+            <p class="service-tools" data-reveal>{s.tools}</p>
+            <div class="service-samples">
+              <SampleCarousel lang={lang} samples={samples[i]} label={bi((l) => `${s.title[l]}: ${samplesLabel[l]}`)} />
             </div>
           </li>
         ))
@@ -1007,32 +1007,31 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
   }
 
   /* ---------- co dělám ----------
-     Každá oblast na celou obrazovku v barvách jedné ze svých prací. */
+     Každá oblast na celou obrazovku v barvách jedné z prací: název, nástroje a pás ukázek, který
+     dostane všechnu zbylou výšku. Vpravo od pásu zůstává volný pruh, kudy vedle popisků vede křivka. */
+  .service {
+    grid-template-rows: auto auto minmax(11rem, 1fr);
+    align-content: stretch;
+    gap: clamp(0.5rem, 1.8svh, 1.25rem);
+    padding-inline: 0;
+  }
+
   .service h3 {
-    --cap: min(22rem, 27svh);
+    --cap: min(12rem, 17svh);
+    padding-inline: var(--pad);
   }
 
-  .service-info {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.5rem 3rem;
-    font-size: clamp(1.125rem, 1rem + 0.7vw, 1.625rem);
+  .service-tools {
+    padding-inline: var(--pad) var(--_side);
+    font-size: clamp(1.0625rem, 1rem + 0.5vw, 1.5rem);
     font-weight: 500;
-    line-height: 1.4;
+    line-height: 1.35;
   }
 
-  .service-work {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 2rem;
-  }
-
-  .service-work a {
-    padding-block: 0.375rem;
-    color: var(--color-text);
-    text-underline-offset: 0.25em;
-    text-decoration-thickness: 1px;
+  .service-samples {
+    min-width: 0;
+    min-height: 0;
+    margin-right: var(--_side);
   }
 
   /* ---------- příběh ---------- */

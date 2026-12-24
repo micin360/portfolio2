@@ -33,8 +33,9 @@ Sekce v pořadí (`src/lib/nav.ts`, komponenta `src/components/pages/HomePage.as
    a obrázky jsou v `src/lib/home.ts`; `focus` je podstatná část obrázku, která se nikdy neuřízne.
 4. **`#agenti`** – krátký blok o řízení AI agentů s odkazem na `/ezdraft/` (`src/components/AgentsBlock.astro`,
    texty `agents.*` v `src/i18n/ui.ts`; není v navigaci).
-5. **`#dovednosti`** – „Co dělám“: čtyři oblasti, každá na celou obrazovku v barvách jedné ze svých prací, s nástroji
-   a pracemi, které ji dokládají (`src/lib/home.ts`).
+5. **`#dovednosti`** – „Co dělám“: čtyři oblasti, každá na celou obrazovku v barvách jedné z prací, s nástroji (`src/lib/home.ts`)
+   a pásem ukázek z Labu a projektů (`src/components/SampleCarousel.astro`). Které ukázky kam patří, jejich pořadí
+   a podstatná část obrázku jsou v `src/lib/service-samples.ts`; názvy a popisy se berou z textů projektů.
 6. **`#profil`** – příběh (`src/content/about/`) a zkušenosti (`src/lib/home.ts`).
 7. **`#kontakt`** – výzva s interaktivní 3D scénou (místo `hero`), e-mail, CV a podmínky spolupráce (`#spoluprace`).
 8. Patička – sítě (`src/content/site/contact.yml` + GitHub) a stránky, které v liště nejsou.
@@ -178,7 +179,7 @@ Ověřuje se na GitHubu (majitel nechce místní buildy ani snímky obrazovky):
   (check:ui, check:contrast, check:twin, astro check), `npm run build` s výpisem velikostí,
   Playwright testy (telefon s Androidem + desktop): `tests/ui.spec.ts` (stránka),
   `tests/home.spec.ts` (vzhled úvodní stránky na 360 až 1920 px i na šířku: práce na celou obrazovku, výřezy,
-  kontrast, video, křivka), `tests/headings.spec.ts` (řádky obřích nadpisů), `tests/snap.spec.ts` (přichytávání prstem a kolečkem),
+  kontrast, video, křivka), `tests/headings.spec.ts` (řádky obřích nadpisů), `tests/carousel.spec.ts` (pásy ukázek), `tests/snap.spec.ts` (přichytávání prstem a kolečkem),
   `tests/pages.spec.ts` (vzhled vnitřních stránek na stejných šířkách),
   `tests/content.spec.ts` (obsah: výběr prací, Lab, zakázaná slova, koncepty),
   `tests/motion.spec.ts` (pohyb), `tests/three.spec.ts` (3D), `tests/twin.spec.ts` a `tests/twin-model.spec.ts` (dvojník:

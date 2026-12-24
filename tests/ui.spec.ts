@@ -83,6 +83,8 @@ const CONTROLS: Control[] = [
   { name: 'odkaz na Lab', path: 'projects/', target: '[data-lab-link]', layer: { within: null, pseudo: '::before' } },
   { name: 'Technický postup', path: 'projects/pcg-foliage/', target: '.tech summary', layer: { within: null, pseudo: '::before' } },
   { name: 'tlačítko zkušebny dvojníka', path: 'lab/twin/', target: '[data-do="smile"]', layer: { within: null, pseudo: '::before' } },
+  { name: 'ukázka v pásu', path: '', target: '[data-carousel] .sample', layer: { within: '.frame', pseudo: '::after' } },
+  { name: 'další ukázka', path: '', target: '[data-carousel]:has([data-sample="snow-master-material"]) [data-carousel-next]', layer: { within: null, pseudo: '::before' }, desktopOnly: true },
   { name: 'odkaz na EZDraft v úvodu', path: '', target: '#agenti .btn', layer: { within: null, pseudo: '::before' } },
   { name: 'odkaz na GitHub (EZDraft)', path: 'ezdraft/', target: '[data-repo]', layer: { within: null, pseudo: '::before' } },
   { name: 'další projekt', path: 'projects/pcg-foliage/', target: '.next-card', layer: { within: null, pseudo: '::before' } },
@@ -711,7 +713,13 @@ test.describe('přepnutí jazyka na místě', () => {
     expect(new URL(page.url()).pathname).toBe(`${BASE}en/`);
 
     // zpět do češtiny
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    // prohlížeč může po načtení obnovit polohu až po skoku nahoru a lišta se nahoře teprve vrací
+    await expect(async () => {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+      await expect(page.locator('[data-lang-switch]')).toBeInViewport({ ratio: 1, timeout: 500 });
+    }).toPass({ timeout: 10_000 });
     await pressInPlace(page, '[data-lang-switch]', mobile);
     await expect(page.locator('html')).toHaveAttribute('lang', 'cs');
     expect(await page.evaluate(() => location.pathname)).toBe(BASE);
