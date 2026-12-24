@@ -389,6 +389,8 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
     inset: 0;
     z-index: 2;
     overflow: clip;
+    /* dočasně skrytá na přání majitele (2026-12-24); vrátí ji smazání tohoto řádku */
+    visibility: hidden;
     pointer-events: none;
     contain: strict;
   }
