@@ -158,7 +158,7 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
       {
         works.map((w, i) => (
           <li
-            class:list={['work', 'work-color', `work--${w.layout}`, { 'work--phone': w.phone, 'work--middle': w.middle, 'work--cutout': w.cutout, 'work--brighten': w.brighten }]}
+            class:list={['work', 'work-color', `work--${w.layout}`, { 'work--phone': w.phone, 'work--tall': (w.phone ?? w.img).h > (w.phone ?? w.img).w, 'work--middle': w.middle, 'work--cutout': w.cutout, 'work--brighten': w.brighten }]}
             data-work={w.slug}
             data-stop
             style={w.style}
@@ -862,6 +862,47 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
 
     .work--half .work-title :global(.big) {
       --cap: calc(26svh / var(--n));
+    }
+  }
+
+  /* telefon: obrázek na výšku vyplní celou kartu, název a text leží na něm (majitel, 2026-12-24).
+     Přechod v barvě práce je jen pod textem, aby šel přečíst. --cx: střed podstatné části. */
+  @media (max-width: 39.99rem) and (orientation: portrait) {
+    .work--tall {
+      --cx: calc(var(--sx) + var(--sw) / 2);
+      padding-bottom: 0;
+    }
+
+    .work--tall.work--phone {
+      --cx: calc(var(--p-sx) + var(--p-sw) / 2);
+    }
+
+    .work--tall .work-pic {
+      grid-area: 1 / 1 / 4 / 2;
+    }
+
+    .work--tall .work-pic img {
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: clamp(0%, (var(--cx) - 0.4) * 500%, 100%) 50%;
+      clip-path: none;
+    }
+
+    .work--tall .work-title {
+      grid-area: 1 / 1;
+      padding-bottom: 6svh;
+      background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 80%, transparent) 40%, transparent);
+    }
+
+    .work--tall .work-text {
+      z-index: 1;
+      grid-area: 3 / 1;
+      padding-top: 9svh;
+      padding-bottom: calc(var(--_low) + var(--_bar));
+      background: linear-gradient(to top, color-mix(in srgb, var(--bg) 90%, transparent) calc(100% - 11svh), transparent);
     }
   }
 
