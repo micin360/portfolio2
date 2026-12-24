@@ -16,6 +16,7 @@
  */
 import { test, expect, type Page, type CDPSession, type TestInfo } from '@playwright/test';
 import { appendFileSync } from 'node:fs';
+import { swipe } from './scroll';
 
 /** Stropy při 4× zpomaleném CPU v CI (s rezervou; cílem je hlídat trend a velké regrese). */
 const CAPS = { longestTaskMs: 450, longestFrameGapMs: 700 };
@@ -135,25 +136,13 @@ async function tokens(page: Page) {
 const atBottom = (page: Page) =>
   page.evaluate(() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2);
 
-/** Telefon: tah prstem nahoru (obsah jede nahoru = posun dolů). */
-async function swipe(cdp: CDPSession, x: number, y: number, distance: number) {
-  const point = (py: number) => [{ x: Math.round(x), y: Math.round(py), id: 1 }];
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(y) });
-  const steps = 10;
-  for (let i = 1; i <= steps; i++) {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(y - (distance * i) / steps) });
-    await new Promise((r) => setTimeout(r, 16));
-  }
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-}
-
 /** Projede stránku od začátku do konce po malých krocích (prst / kolečko). */
 async function travel(page: Page, cdp: CDPSession, mobile: boolean, onStep?: () => Promise<void>) {
   const vp = page.viewportSize()!;
   if (!mobile) await page.mouse.move(vp.width / 2, vp.height / 2);
   for (let i = 0; i < 400 && !(await atBottom(page)); i++) {
     if (mobile) {
-      await swipe(cdp, vp.width / 2, vp.height * 0.75, vp.height * 0.4);
+      await swipe(page, cdp, vp.height * 0.4);
       await page.waitForTimeout(220);
     } else {
       await page.mouse.wheel(0, 120);

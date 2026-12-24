@@ -993,10 +993,12 @@ async function splineState(page: Page) {
 async function splineAt(page: Page, y: number) {
   await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
   let prev = -1;
+  let same = 0;
   for (let i = 0; i < 40; i++) {
     await page.waitForTimeout(100);
     const p = (await splineState(page)).progress;
-    if (p === prev) return p;
+    same = p === prev ? same + 1 : 0;
+    if (same === 3) return p;
     prev = p;
   }
   return prev;

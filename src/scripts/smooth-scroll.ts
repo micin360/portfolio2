@@ -45,15 +45,14 @@ async function start() {
     const target = id ? document.getElementById(id) : null;
     if (!target) return;
     e.preventDefault();
-    const offset = -(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0);
+    // číslo, ne prvek: k prvku by Lenis scroll-padding přičetl ještě jednou
+    const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    const y = id === 'main' || id === 'uvod' ? 0 : target.getBoundingClientRect().top + window.scrollY - pad;
     history.pushState(history.state, '', a.hash);
     // fokus hned (bez posunu), jako u nativní kotvy; posun dojede plynule
     if (!target.matches('a, button, input, [tabindex]')) target.setAttribute('tabindex', '-1');
     target.focus({ preventScroll: true });
-    lenis.scrollTo(target, {
-      offset: id === 'main' || id === 'uvod' ? 0 : offset,
-      duration: ANCHOR_S,
-    });
+    lenis.scrollTo(y, { duration: ANCHOR_S });
   });
 }
 

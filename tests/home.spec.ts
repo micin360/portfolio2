@@ -167,7 +167,7 @@ for (const size of SIZES) {
           expect(Math.abs(g.panel.bottom - g.panel.top - g.H), `${name}: výška`).toBeLessThanOrEqual(1);
           const half = w.layout === 'half' && size.width >= 768 && size.height > 480;
           expect(Math.abs(g.panel.right - g.panel.left - (half ? g.W / 2 : g.W)), `${name}: šířka`).toBeLessThanOrEqual(1);
-          // podstatná část uvnitř rámečku, dost velká a bez textu
+          // podstatná část uvnitř rámečku a bez textu, obrázek dost velký
           const phoneFile = w.phone && g.file === w.phone.src.split('/').pop()!.replace('.webp', '');
           const s = (phoneFile && w.phoneFocus) || w.focus;
           const [iw, ih] = [g.image.right - g.image.left, g.image.bottom - g.image.top];
@@ -183,7 +183,12 @@ for (const size of SIZES) {
           expect(sub.right, `${name}: uříznuté vpravo`).toBeLessThanOrEqual(view.right + 1);
           expect(sub.top, `${name}: uříznuté nahoře`).toBeGreaterThanOrEqual(view.top - 1);
           expect(sub.bottom, `${name}: uříznuté dole`).toBeLessThanOrEqual(view.bottom + 1);
-          expect(Math.max((sub.right - sub.left) / (g.panel.right - g.panel.left), (sub.bottom - sub.top) / g.H), `${name}: obrázek je moc malý`).toBeGreaterThan(0.2);
+          const seen = {
+            w: (Math.min(g.image.right, view.right) - Math.max(g.image.left, view.left)) / (g.panel.right - g.panel.left),
+            h: (Math.min(g.image.bottom, view.bottom) - Math.max(g.image.top, view.top)) / g.H,
+          };
+          expect(seen.w, `${name}: obrázek je moc úzký`).toBeGreaterThan(0.3);
+          expect(seen.h, `${name}: obrázek je moc nízký`).toBeGreaterThan(0.25);
           const over = g.texts.filter((t) => !t.title && t.left < sub.right && t.right > sub.left && t.top < sub.bottom && t.bottom > sub.top);
           expect(over.map((t) => t.name), `${name}: text přes podstatnou část`).toEqual([]);
           // černé pruhy v souboru jsou mimo rámeček, nebo je schová maska

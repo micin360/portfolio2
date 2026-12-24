@@ -82,15 +82,20 @@ test.describe('myš', () => {
     await open(page);
     const stops = await stopsOf(page);
     await jump(page, stops[1]);
+    // události přímo ve stránce po 16 ms: skutečné rozestupy touchpadu, nezávislé na vytížení stroje
     const fling = async () => {
-      for (const d of [6, 18, 40, 62, 70, 64, 55, 47, 40, 33, 28, 23, 19, 16, 13, 10, 8, 6, 5, 4, 3, 3, 2, 2, 1, 1]) {
-        await page.mouse.wheel(0, d);
-        await page.waitForTimeout(30);
-      }
+      await page.evaluate(async () => {
+        const target = document.elementFromPoint(innerWidth / 2, innerHeight / 2)!;
+        for (let i = 0; i < 90; i++) {
+          const deltaY = i < 5 ? 10 + i * 14 : 66 * 0.95 ** (i - 4);
+          target.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
+          await new Promise((r) => setTimeout(r, 16));
+        }
+      });
       return settledY(page);
     };
     near(await fling(), stops[2], 'první švih');
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(300);
     near(await fling(), stops[3], 'druhý švih');
   });
 

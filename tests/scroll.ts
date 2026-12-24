@@ -22,23 +22,29 @@ export async function touchMedia(cdp: CDPSession) {
   });
 }
 
-/** Tah prstem svisle o `distance` px (kladné = obsah nahoru, posun dolů). `hold`: na konci prst zastaví, takže švih nedojíždí. */
+/** Tah prstem svisle o `distance` px (kladné = obsah nahoru, posun dolů). `hold`: na konci prst zastaví, takže švih nedojíždí.
+ * Čas událostí je pevný (po 16 ms), aby rychlost švihu nezávisela na vytížení stroje. */
 export async function swipe(page: Page, cdp: CDPSession, distance: number, hold = false) {
   const vp = page.viewportSize()!;
   const x = Math.round(vp.width / 2);
   const y = vp.height / 2 + distance / 2;
-  const point = (py: number) => [{ x, y: Math.round(py), id: 1 }];
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(y) });
+  let time = Date.now() / 1000;
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', py?: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: py === undefined ? [] : [{ x, y: Math.round(py), id: 1 }], timestamp: time });
+  await touch('touchStart', y);
   const steps = 10;
   for (let i = 1; i <= steps; i++) {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(y - (distance * i) / steps) });
     await page.waitForTimeout(16);
+    time += 0.016;
+    await touch('touchMove', y - (distance * i) / steps);
   }
   if (hold) {
     await page.waitForTimeout(250);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(y - distance) });
+    time += 0.25;
+    await touch('touchMove', y - distance - 1);
   }
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  time += 0.004;
+  await touch('touchEnd');
 }
 
 /** Počká, až se posun zastaví, a vrátí scrollY. */

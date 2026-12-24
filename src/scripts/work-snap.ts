@@ -19,7 +19,7 @@ const EASE = (t: number) => 1 - (1 - t) ** 4;
 const CATCH = 0.4;
 /** Pauza mezi událostmi kolečka, po které jde o nový pohyb (ms). */
 const PAUSE_MS = 140;
-/** Nejdelší doba od dojezdu, po kterou se zahazuje setrvačnost (ms). */
+/** Jak dlouho po dojezdu se zahodí všechno, co slábne nebo jen kolísá (ms); mezi pracemi i potom, dokud síla neroste. */
 const INERTIA_MS = 900;
 /** Menší pohyb (px) ještě není krok, jen chvění prstu na touchpadu. */
 const MIN_PX = 8;
@@ -62,11 +62,16 @@ export function createWorkSnap(getLenis: () => Lenis) {
 
   return ({ deltaX, deltaY, event }: Wheel) => {
     if (!stops.length || event.type !== 'wheel' || (event as WheelEvent).ctrlKey || Math.abs(deltaY) <= Math.abs(deltaX)) return true;
-    const now = performance.now();
+    // čas události, ne zpracování: zdržení stránky se nesmí tvářit jako pauza
+    const now = event.timeStamp;
     const size = Math.abs(deltaY);
     const paused = now - lastTime > PAUSE_MS;
     // setrvačnost slábne; stejně silná nebo silnější událost je další zub kolečka nebo nový pohyb
-    const fresh = paused || now - arrived > INERTIA_MS || (size >= 80 && size >= lastSize) || size > Math.max(40, lastSize * 1.3);
+    const y = getLenis().scroll;
+    const outside = y < stops[0] - 1 || y > stops[stops.length - 1] + 1;
+    const to = target(deltaY);
+    const late = now - arrived > INERTIA_MS && (outside || to === null || size > lastSize);
+    const fresh = paused || late || (size >= 80 && size >= lastSize) || size > Math.max(40, lastSize * 1.3);
     if (paused || Math.sign(deltaY) !== Math.sign(sum)) sum = 0;
     lastTime = now;
     lastSize = size;
@@ -76,10 +81,9 @@ export function createWorkSnap(getLenis: () => Lenis) {
       return false;
     };
     if (now < moving) return swallow();
-    const to = target(deltaY);
     // volný posun; po dojezdu na krajní práci ho setrvačnost ještě nespustí
     if (to === null) return fresh ? true : swallow();
-    sum += deltaY;
+    if (fresh) sum += deltaY;
     if (!fresh || Math.abs(sum) < MIN_PX) return swallow();
     sum = 0;
     moving = now + MOVE_S * 1000 + 200;
