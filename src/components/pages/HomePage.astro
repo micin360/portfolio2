@@ -27,9 +27,9 @@ import { LANGS, biAttrs, biPath, same, tt, type Bi } from '../../i18n/bi';
 import { getProjectPairs, projectSlug, type ProjectPair } from '../../lib/projects';
 import { EXPERIENCE, HOME_WORKS, SERVICES, type HomeWork } from '../../lib/home';
 import { TWIN_RENDER } from '../../lib/twin';
+import { imageAlt } from '../../lib/work-images';
 import { WORK_COLORS } from '../../lib/work-colors';
 import { site } from '../../site.config';
-import fontWide from '../../assets/fonts/roboto-flex-cs-wdth.woff2?url';
 
 interface Props {
   lang: Lang;
@@ -50,8 +50,7 @@ const detail = (slug: string) => biPath(`/projects/${slug}/`);
 const altOf = (w: HomeWork): Bi =>
   w.alt ??
   bi((l) => {
-    const d = project(w.slug)[l].data;
-    const alt = d.thumbnail === w.img.src ? d.thumbnailAlt : d.gallery.find((g) => g.src === w.img.src)?.alt;
+    const alt = imageAlt(project(w.slug)[l], w.img.src);
     if (!alt) throw new Error(`Úvodní stránka: ${w.slug} nemá popis obrázku ${w.img.src}`);
     return alt;
   });
@@ -98,7 +97,6 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
 <BaseLayout page="home">
   <!-- render v úvodu je největší prvek první obrazovky (LCP): stahovat přednostně -->
   <link slot="head" rel="preload" as="image" type="image/webp" href={withBase(TWIN_RENDER.src)} fetchpriority="high" />
-  <link slot="head" rel="preload" href={fontWide} as="font" type="font/woff2" crossorigin />
   <!-- křivka vykreslovaná s posunem (src/scripts/spline.ts přes scroll-fx.ts); čistě ozdobná,
        bez JS a s omezeným pohybem skrytá -->
   <div class="spline" data-spline data-probe-skip aria-hidden="true" hidden></div>
@@ -147,7 +145,7 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
       {
         works.map((w) => (
           <li
-            class:list={['work', `work--${w.layout}`, { 'work--middle': w.middle, 'work--cutout': w.cutout, 'work--brighten': w.brighten }]}
+            class:list={['work', 'work-color', `work--${w.layout}`, { 'work--middle': w.middle, 'work--cutout': w.cutout, 'work--brighten': w.brighten }]}
             data-work={w.slug}
             style={w.style}
           >
@@ -459,10 +457,6 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
     border-radius: 0;
   }
 
-  .video-full :global(.play) {
-    border-radius: var(--radius-btn);
-  }
-
   .video-text {
     --cap: 5.5rem;
     --side: calc(2 * var(--pad) + var(--lane));
@@ -489,8 +483,6 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
     display: flex;
     flex-direction: column;
     min-width: 0;
-    background: var(--bg);
-    color: var(--ink);
   }
 
   .work--full {
@@ -535,18 +527,6 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
     align-items: flex-start;
     gap: 0.875rem;
     padding: 1.25rem var(--pad) clamp(1.5rem, 3.5cqw, 3.5rem);
-  }
-
-  /* štítky v barvách práce */
-  .work :global(.tag) {
-    color: inherit;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 60%, transparent);
-  }
-
-  .work :global(.tag--accent) {
-    background: var(--ink);
-    box-shadow: none;
-    color: var(--bg);
   }
 
   .how {

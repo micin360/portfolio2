@@ -7,6 +7,7 @@ did:
   - "MetaHuman character"
   - "Hair binding"
 how: "I scanned myself with RealityScan and cleaned the scan up in Blender. In the MetaHuman editor I turned it into a character and added a custom hair binding. The result is a render, not a photograph."
+missingStep: "The scan before the cleanup goes here"
 order: 4
 group: games
 types: [unreal]

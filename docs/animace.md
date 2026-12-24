@@ -143,8 +143,8 @@ Síla efektů (dráhy, měřítka, odstup) je od PR #6 o 15 % větší než v PR
 Nabíhání: text (`data-reveal`) = opacity `--motion-small` + transform `--motion-enter`
 po dráze `--reveal-y`. Velký prvek (`data-reveal="lg"`) = opacity `--motion-enter`
 + transform `--motion-enter-lg` po dráze `--reveal-y-lg`. Obojí s křivkou `--ease-standard`.
-Náhled ve velké kartě se navíc jemně „usadí“ (`transform: scale(--reveal-scale → 1)`, 1,069 → 1, `--motion-hero`,
-uvnitř ořezu karty) – follow through: obrázek dobíhá o chvíli déle než karta.
+Obrázek ve velkém prvku se navíc jemně „usadí“ (`transform: scale(--reveal-scale → 1)`, 1,069 → 1, `--motion-hero`,
+uvnitř ořezu rámečku) – follow through: obrázek dobíhá o chvíli déle než rámeček.
 Spouští se s předstihem (6 % výšky pod spodním okrajem), `will-change` se nastaví zhruba
 půl obrazovky předem a zruší po doběhnutí.
 

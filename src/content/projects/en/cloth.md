@@ -6,6 +6,7 @@ did:
   - "Setting up forces and pins"
   - "Final renders"
 how: "The red strips are cloth set in motion by forces in the simulation. For the white cloth, an image decides where it stays pinned. That is why it bulges and wrinkles around the drawing of a cup."
+missingStep: "The cloth before the simulation goes here"
 order: 14
 group: brands
 types: [blender]

@@ -13,7 +13,6 @@ thumbnail: /images/projects/pyrofx-2.webp
 thumbnailSmall: /images/projects/pyrofx-2-thumb.webp
 thumbnailAlt: "Bílá zvlněná hmota, po které se šíří růžové pruhy"
 thumbnailPosition: "50% 100%"
-portrait: true
 gallery:
   - src: /images/projects/pyrofx-1.webp
     thumb: /images/projects/pyrofx-1-thumb.webp

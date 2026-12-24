@@ -63,6 +63,8 @@ const ADVANCES: [number, string][] = [
   [1.032, "M"],
   [1.058, "W"],
   [1.092, "m"],
+  // šipka v písmu není, kreslí ji systémové písmo: šířka s rezervou
+  [1.1, "→"],
   [1.239, "@"],
 ];
 /** letter-spacing třídy .big */

@@ -1,20 +1,27 @@
 ---
 /**
  * Detail projektu (/projects/<slug>/, /en/projects/<slug>/).
- * Krátká případová studie: název a jedna věta, náhled, „Co jsem dělal“, „Jak“, technický
- * postup v <details>, nástroje, videa („až po kliknutí“), galerie, na konci další projekt.
- * Nese obě jazykové verze (data-l), média jen jednou.
+ * Celá stránka v barvě práce (src/lib/work-colors.ts), stejně jako na úvodní stránce:
+ * obří název, hlavní obrázek od kraje ke kraji a hned za ním postup („Co jsem dělal“, „Jak“,
+ * nástroje, technický postup v <details>), chybějící mezikrok jako označené místo, další
+ * obrázky, videa („až po kliknutí“) a další práce přes celou šířku v její barvě.
+ * Obrázek na výšku nebo do čtverce stojí na počítači vpravo a postup vedle něj.
+ * Nese obě jazykové verze (data-l).
  */
 import { getEntry, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import BigText from '../BigText.astro';
 import Icon from '../Icon.astro';
 import ProjectTags from '../ProjectTags.astro';
 import T from '../T.astro';
 import VideoPoster from '../VideoPoster.astro';
+import WorkFrame from '../WorkFrame.astro';
 import type { Lang } from '../../i18n/ui';
 import { formatDate, localizePath, useTranslations, withBase } from '../../i18n/utils';
-import { LANGS, biAttrs, type Bi } from '../../i18n/bi';
+import { LANGS, biAttrs, biPath, same, tt, type Bi } from '../../i18n/bi';
 import { getWork, projectSlug, type Project } from '../../lib/projects';
+import { workStyle } from '../../lib/work-colors';
+import { galleryOf, mainImage } from '../../lib/work-images';
 
 interface Props {
   project: Project;
@@ -37,15 +44,20 @@ for (const l of LANGS) {
 const { main, lab } = await getWork();
 const inLab = lab.some((p) => projectSlug(p.cs) === slug);
 
+const image = await mainImage(entries);
+/** užší obrázek stojí na počítači vedle textu */
+const side = image !== null && image.ratio < 1.4;
+
 const versions = await Promise.all(
   LANGS.map(async (l) => {
     const entry = entries[l];
     const { Content } = await render(entry);
-    return { l, t: useTranslations(l), Content, d: entry.data, hasBody: Boolean(entry.body?.trim()) };
+    const gallery = await galleryOf(entry, image?.src ?? null);
+    return { l, t: useTranslations(l), Content, d: entry.data, gallery, hasBody: Boolean(entry.body?.trim()) };
   }),
 );
 
-const both = <K extends 'title' | 'description' | 'thumbnailAlt'>(key: K): Bi => ({
+const both = (key: 'title' | 'description' | 'missingStep'): Bi => ({
   cs: entries.cs.data[key] ?? '',
   en: entries.en.data[key] ?? '',
 });
@@ -57,154 +69,143 @@ const pairs = inLab ? lab : main;
 const idx = pairs.findIndex((p) => projectSlug(p.cs) === slug);
 const next = pairs[(idx + 1) % pairs.length];
 const nextSlug = projectSlug(next.cs);
-const nextThumb = next.cs.data.thumbnailSmall ?? next.cs.data.thumbnail;
+const nextImage = await mainImage(next);
+const missing = both('missingStep');
 ---
 
 <BaseLayout title={title} description={both('description')} urls={urls} image={shared.thumbnail} page="detail">
-  <article class="detail">
-    <header class="wrap head">
-      {
-        versions.map(({ l, t, d }) => (
-          <div data-l={l} class="head-inner">
-            <p class="back">
-              <a class="btn btn--ghost" href={inLab ? localizePath(l, '/lab/') : `${localizePath(l, '/')}#prace`}>
+  <article class:list={['detail', 'full-page', 'work-color', { 'detail--side': side }]} style={workStyle(slug)}>
+    <div class="top">
+      <header class="head">
+        <p class="back">
+          {
+            versions.map(({ l, t }) => (
+              <a class="btn btn--ghost" data-l={l} href={inLab ? localizePath(l, '/lab/') : `${localizePath(l, '/')}#prace`}>
                 <Icon name="arrowBack" />
                 {t(inLab ? 'project.backLab' : 'project.back')}
               </a>
-            </p>
-            <ProjectTags d={d} l={l} />
-            <h1>{d.title}</h1>
-            <p class="lead">{d.lead || d.description}</p>
-            {d.date && (
-              <p class="date muted">
-                <span class="visually-hidden">{t('project.date')}: </span>
-                <time datetime={d.date.toISOString().slice(0, 10)}>{formatDate(d.date, l)}</time>
-              </p>
-            )}
-          </div>
-        ))
+            ))
+          }
+        </p>
+        <h1 class="big-box"><BigText v={title} lines={side ? 'fit' : 'one'} /></h1>
+        {
+          versions.map(({ l, t, d }) => (
+            <div class="intro" data-l={l}>
+              <p class="lead">{d.lead || d.description}</p>
+              <div class="facts">
+                <ProjectTags d={d} l={l} />
+                {d.date && (
+                  <p>
+                    <span class="visually-hidden">{t('project.date')}: </span>
+                    <time datetime={d.date.toISOString().slice(0, 10)}>{formatDate(d.date, l)}</time>
+                  </p>
+                )}
+              </div>
+            </div>
+          ))
+        }
+      </header>
+
+      {
+        image && (
+          <figure class="cover" style={`--ratio:${image.ratio.toFixed(4)};--px:${image.w}px;--pos:${image.pos}`}>
+            <img
+              class:list={{ brighten: image.brighten }}
+              src={withBase(image.src)}
+              {...biAttrs(lang, { alt: image.alt })}
+              width={image.w}
+              height={image.h}
+              fetchpriority="high"
+              decoding="async"
+            />
+          </figure>
+        )
       }
-    </header>
 
-    {shared.thumbnail && (
-      <div class="wrap">
-        <figure class:list={['cover', { 'cover--portrait': shared.portrait }]}>
-          <img
-            src={withBase(shared.thumbnail)}
-            {...biAttrs(lang, { alt: both('thumbnailAlt') })}
-            width={shared.portrait ? 900 : 1600}
-            height={shared.portrait ? 1600 : 1000}
-            fetchpriority="high"
-            decoding="async"
-          />
-        </figure>
-      </div>
-    )}
-
-    {
-      versions.map(({ l, t, Content, d, hasBody }) => (
-        <div class="wrap layout" data-l={l}>
-          <div class="main">
+      {
+        versions.map(({ l, t, Content, d, hasBody }) => (
+          <div class="about" data-l={l}>
             {d.note && <p class="note">{d.note}</p>}
             {d.did.length > 0 && (
-              <section aria-labelledby={`did-title-${l}`}>
-                <h2 class="label" id={`did-title-${l}`}>{t('project.did')}</h2>
-                <ul class="did">
+              <section class="did-section" aria-labelledby={`did-title-${l}`}>
+                <h2 class="big-box" id={`did-title-${l}`}><BigText v={same(t('project.did'))} /></h2>
+                <ul class="did" role="list">
                   {d.did.map((x) => (
                     <li>{x}</li>
                   ))}
                 </ul>
               </section>
             )}
-            {d.how && (
-              <section aria-labelledby={`how-title-${l}`}>
-                <h2 class="label" id={`how-title-${l}`}>{t('project.how')}</h2>
-                <p class="how">{d.how}</p>
+            {(d.how || hasBody) && (
+              <section class="how-section" aria-labelledby={`how-title-${l}`}>
+                <h2 class="big-box" id={`how-title-${l}`}><BigText v={same(t('project.how'))} /></h2>
+                {d.how && <p class="how">{d.how}</p>}
+                {hasBody && (
+                  <details class="tech">
+                    <summary>{t('project.tech')}</summary>
+                    <div class="prose">
+                      <Content />
+                    </div>
+                  </details>
+                )}
               </section>
             )}
-            {hasBody && (
-              <details class="tech">
-                <summary>{t('project.tech')}</summary>
-                <div class="prose">
-                  <Content />
-                </div>
-              </details>
-            )}
+            <div class="tools-section">
+              {d.tools.length > 0 && (
+                <section aria-labelledby={`tools-title-${l}`}>
+                  <h2 class="small-title" id={`tools-title-${l}`}>{t('project.tools')}</h2>
+                  <ul class="tags" role="list">
+                    {d.tools.map((tool) => (
+                      <li class="tag">{tool}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {d.links.length > 0 && (
+                <section aria-labelledby={`links-title-${l}`}>
+                  <h2 class="small-title" id={`links-title-${l}`}>{t('project.links')}</h2>
+                  <ul class="links" role="list">
+                    {d.links.map((link) => (
+                      <li>
+                        <a href={link.url} rel="noopener">
+                          {link.label}
+                          <Icon name="openInNew" />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
           </div>
+        ))
+      }
+    </div>
 
-          <aside class="side">
-            {d.tools.length > 0 && (
-              <section aria-labelledby={`tools-title-${l}`}>
-                <h2 class="label" id={`tools-title-${l}`}>{t('project.tools')}</h2>
-                <ul class="tags" role="list">
-                  {d.tools.map((tool) => (
-                    <li class="tag">{tool}</li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            {d.links.length > 0 && (
-              <section aria-labelledby={`links-title-${l}`}>
-                <h2 class="label" id={`links-title-${l}`}>{t('project.links')}</h2>
-                <ul class="links" role="list">
-                  {d.links.map((link) => (
-                    <li>
-                      <a href={link.url} rel="noopener">
-                        {link.label}
-                        <Icon name="openInNew" />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </aside>
+    {
+      missing[lang] && (
+        <p class="missing" data-missing-step><span><T v={missing} /></span></p>
+      )
+    }
 
-          {d.videos.length > 0 && (
-            <section class="full" aria-labelledby={`video-title-${l}`}>
-              <h2 class="label" id={`video-title-${l}`}>{t(d.videos.length > 1 ? 'project.videos' : 'project.video')}</h2>
-              <div class="videos">
-                {d.videos.map((v) => (
-                  <figure class="video-fig">
-                    <VideoPoster
-                      lang={l}
-                      url={v.url}
-                      poster={shared.thumbnail}
-                      posterAlt={{ cs: d.thumbnailAlt, en: d.thumbnailAlt }}
-                      title={{
-                        cs: `${t('project.videoTitle')}: ${d.title}${v.label ? ` – ${v.label}` : ''}`,
-                        en: `${t('project.videoTitle')}: ${d.title}${v.label ? ` – ${v.label}` : ''}`,
-                      }}
-                      vertical={v.vertical}
-                    />
-                    {v.label && <figcaption class="muted">{v.label}</figcaption>}
-                  </figure>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {d.gallery.length > 0 && (
-            <section class="full" aria-labelledby={`gallery-title-${l}`}>
-              <h2 class="label" id={`gallery-title-${l}`}>{t(d.gallery.some((g) => g.caption) ? 'project.steps' : 'project.gallery')}</h2>
-              <ul class:list={['gallery', { 'gallery--steps': d.gallery.some((g) => g.caption) }]} role="list">
-                {d.gallery.map((img, i) => (
-                  <li>
-                    <a class="shot" href={withBase(img.src)}>
-                      <img
-                        src={withBase(img.thumb ?? img.src)}
-                        alt={img.alt}
-                        loading="lazy"
-                        decoding="async"
-                        data-img
-                        width="1200"
-                        height="750"
-                      />
-                    </a>
-                    {img.caption && (
-                      <p class="step">
+    {
+      versions.map(({ l, t, d, gallery }) => (
+        <div class="media" data-l={l}>
+          {gallery.length > 0 && (
+            <section aria-labelledby={`gallery-title-${l}`}>
+              <h2 class="media-title" id={`gallery-title-${l}`} data-reveal>
+                <BigText v={same(t(gallery.some((g) => g.caption) ? 'project.steps' : 'project.gallery'))} />
+              </h2>
+              <ul class:list={['gallery', { 'gallery--steps': gallery.some((g) => g.caption) }]} role="list">
+                {gallery.map((g, i) => (
+                  <li class={`shot shot--${g.layout}`} style={`--share:${g.share.toFixed(5)};--ratio:${(g.w / g.h).toFixed(4)};--px:${g.w}px`}>
+                    <div data-reveal="lg">
+                      <img src={withBase(g.src)} alt={g.alt} width={g.w} height={g.h} loading="lazy" decoding="async" data-img />
+                    </div>
+                    {g.caption && (
+                      <p class="step" data-reveal>
                         <span class="step-num">{i + 1}</span>
-                        {img.caption}
+                        <span>{g.caption}</span>
                       </p>
                     )}
                   </li>
@@ -212,31 +213,38 @@ const nextThumb = next.cs.data.thumbnailSmall ?? next.cs.data.thumbnail;
               </ul>
             </section>
           )}
+
+          {d.videos.length > 0 && (
+            <section aria-labelledby={`video-title-${l}`}>
+              <h2 class="media-title" id={`video-title-${l}`} data-reveal>
+                <BigText v={same(t(d.videos.length > 1 ? 'project.videos' : 'project.video'))} />
+              </h2>
+              {d.videos.map((v) => (
+                <figure class="video-fig">
+                  <VideoPoster
+                    lang={l}
+                    url={v.url}
+                    poster={image?.src ?? null}
+                    posterAlt={same(image?.alt[l] ?? '')}
+                    title={same(`${t('project.videoTitle')}: ${d.title}${v.label ? ` – ${v.label}` : ''}`)}
+                    vertical={v.vertical}
+                  />
+                  {v.label && <figcaption>{v.label}</figcaption>}
+                </figure>
+              ))}
+            </section>
+          )}
         </div>
       ))
     }
 
-    <nav class="wrap next" aria-labelledby="next-label">
-      <a class="next-card" {...biAttrs(lang, { href: { cs: localizePath('cs', `/projects/${nextSlug}/`), en: localizePath('en', `/projects/${nextSlug}/`) } })}>
+    <nav aria-labelledby="next-label">
+      <a class="next-card work-color" style={workStyle(nextSlug)} {...biAttrs(lang, { href: biPath(`/projects/${nextSlug}/`) })}>
         <span class="next-text">
-          <span class="label" id="next-label"><T k="project.next" /></span>
-          <span class="next-title"><T v={{ cs: next.cs.data.title, en: next.en.data.title }} /></span>
+          <span class="next-label" id="next-label"><T k="project.next" /> <Icon name="arrowForward" /></span>
+          <span class="next-title big-box"><BigText v={{ cs: next.cs.data.title, en: next.en.data.title }} /></span>
         </span>
-        {nextThumb && (
-          <span class="next-media">
-            <img
-              src={withBase(nextThumb)}
-              alt=""
-              width="800"
-              height="500"
-              loading="lazy"
-              decoding="async"
-              data-img
-              style={next.cs.data.thumbnailPosition ? `object-position: ${next.cs.data.thumbnailPosition}` : undefined}
-            />
-          </span>
-        )}
-        <span class="next-go" aria-hidden="true"><Icon name="arrowForward" /></span>
+        {nextImage && <WorkFrame image={nextImage} lang={lang} frame={4 / 3} sizes="(min-width: 48rem) 50vw, 100vw" decorative />}
       </a>
     </nav>
   </article>
@@ -244,123 +252,106 @@ const nextThumb = next.cs.data.thumbnailSmall ?? next.cs.data.thumbnail;
 
 <style>
   .head {
-    padding-top: calc(var(--header-h) + clamp(2rem, 6vw, 5rem));
-    padding-bottom: clamp(2rem, 4vw, 3.5rem);
-  }
-
-  .head-inner {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
+    display: grid;
+    gap: clamp(1.25rem, 2.5cqw, 2.25rem);
+    padding: clamp(1rem, 2cqw, 1.75rem) var(--pad) clamp(1.5rem, 3.5cqw, 3.5rem);
   }
 
   .back {
-    margin-bottom: clamp(1rem, 3vw, 2.5rem);
+    margin-bottom: clamp(0.5rem, 2cqw, 2rem);
   }
 
   h1 {
-    font-size: var(--fs-h1);
-    font-weight: 600;
-    line-height: 0.95;
-    letter-spacing: -0.05em;
-    max-width: 16ch;
+    --cap: 17rem;
   }
 
-  .lead {
-    max-width: 44ch;
-    color: var(--color-text-2);
-    font-size: clamp(1.125rem, 1.6vw, 1.5rem);
-    line-height: 1.4;
-  }
-
-  .cover {
-    aspect-ratio: 16 / 10;
-    border-radius: var(--radius-l);
-    overflow: hidden;
-    background: var(--color-surface);
-  }
-
-  .cover img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  /* obrázek na výšku: celý, bez ořezu (malý render se nezvětšuje přes celou šířku) */
-  .cover--portrait {
-    aspect-ratio: auto;
-    height: min(80svh, 52rem);
-  }
-
-  .cover--portrait img {
-    object-fit: contain;
-  }
-
-  .layout {
+  .intro,
+  .facts {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    gap: clamp(2.5rem, 5vw, 4rem) clamp(2rem, 6vw, 6rem);
-    padding-block: clamp(3rem, 7vw, 6rem);
-  }
-
-  @media (max-width: 52rem) {
-    .layout {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  .layout section {
-    display: flex;
-    flex-direction: column;
+    align-content: start;
     gap: 1.25rem;
   }
 
-  .full {
-    grid-column: 1 / -1;
+  .lead {
+    max-width: 34ch;
+    font-size: clamp(1.1875rem, 1rem + 0.7vw, 1.625rem);
+    font-weight: 500;
+    line-height: 1.35;
   }
 
-  .main {
-    display: flex;
-    flex-direction: column;
-    gap: clamp(2rem, 4vw, 3rem);
+  /* malý soubor se zvětší nejvýš 2,3×, zbytek šířky vyplní barva práce */
+  .cover img {
+    width: 100%;
+    max-width: calc(var(--px) * 2.3);
+    margin-inline: auto;
+    aspect-ratio: var(--ratio);
+    object-fit: cover;
+    object-position: var(--pos);
+  }
+
+  .brighten {
+    filter: brightness(1.75);
+  }
+
+  /* ---------- postup ---------- */
+  .about {
+    display: grid;
+    gap: clamp(2.5rem, 5cqw, 5rem) 6cqw;
+    padding: clamp(2rem, 5cqw, 5rem) var(--pad);
+  }
+
+  .about h2 {
+    --cap: 4rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .about .small-title {
+    font-size: var(--fs-h3);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.75rem;
   }
 
   .note {
     max-width: 62ch;
-    padding: 1rem 1.25rem;
-    border-radius: var(--radius-s);
-    background: var(--color-surface);
+    padding-left: 1.25rem;
+    border-left: 4px solid var(--ink);
+    font-size: 1.0625rem;
     line-height: 1.5;
   }
 
-  .did {
-    display: grid;
-    gap: 0.375rem;
-    padding-left: 1.25em;
-    font-size: clamp(1.0625rem, 1.2vw, 1.25rem);
-  }
-
-  .did li::marker {
-    color: var(--color-accent-text);
+  .did li {
+    padding-block: 0.625rem;
+    border-top: 1px solid var(--color-line);
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+    font-weight: 500;
+    line-height: 1.3;
   }
 
   .how {
-    max-width: 62ch;
-    font-size: clamp(1.0625rem, 1.2vw, 1.25rem);
-    line-height: 1.6;
+    max-width: 56ch;
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+    line-height: 1.5;
+  }
+
+  .tools-section {
+    display: grid;
+    align-content: start;
+    gap: 2rem;
   }
 
   /* technické detaily: rozbalí se až na kliknutí */
   .tech {
     max-width: 62ch;
+    margin-top: 1.75rem;
     border-block: 1px solid var(--color-line);
   }
 
   .tech summary {
     position: relative;
     padding: 1rem 0.5rem;
-    border-radius: var(--radius-s);
-    font-weight: 600;
+    font-size: 1.0625rem;
+    font-weight: 700;
     cursor: pointer;
   }
 
@@ -368,7 +359,6 @@ const nextThumb = next.cs.data.thumbnailSmall ?? next.cs.data.thumbnail;
     content: '';
     position: absolute;
     inset: 0;
-    border-radius: inherit;
     background: var(--color-text);
     opacity: 0;
     transition: opacity var(--motion-state) var(--ease-standard);
@@ -384,30 +374,13 @@ const nextThumb = next.cs.data.thumbnailSmall ?? next.cs.data.thumbnail;
     opacity: 0.14;
   }
 
-  .tech .prose {
-    padding: 0.5rem 0.5rem 1.5rem;
-    color: var(--color-text-2);
-    font-size: var(--fs-body);
-    overflow-wrap: anywhere;
-  }
-
   .prose {
     display: grid;
     gap: 1em;
-    max-width: 62ch;
-    font-size: clamp(1.0625rem, 1.2vw, 1.25rem);
+    padding: 0.5rem 0.5rem 1.5rem;
+    font-size: 1.0625rem;
     line-height: 1.6;
-  }
-
-  .side {
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
-  }
-
-  .links {
-    display: grid;
-    gap: 0.25rem;
+    overflow-wrap: anywhere;
   }
 
   .links a {
@@ -415,188 +388,208 @@ const nextThumb = next.cs.data.thumbnailSmall ?? next.cs.data.thumbnail;
     align-items: center;
     gap: 0.5rem;
     min-height: 2.75rem;
-    color: var(--color-primary);
-    text-decoration: none;
+    text-underline-offset: 0.25em;
+    text-decoration-thickness: 1px;
   }
 
   @media (hover: hover) {
     .links a:hover {
-      text-decoration: underline;
+      text-decoration-thickness: 2px;
     }
   }
 
-  .videos {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--gap);
+  @media (min-width: 48rem) {
+    .detail:not(.detail--side) .intro {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6cqw;
+    }
+
+    .detail:not(.detail--side) .about {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: auto auto 1fr;
+      grid-template-areas: 'note note' 'did how' 'tools how';
+    }
+
+    .note {
+      grid-area: note;
+    }
+
+    .did-section {
+      grid-area: did;
+    }
+
+    .how-section {
+      grid-area: how;
+    }
+
+    .tools-section {
+      grid-area: tools;
+    }
+
+    /* obrázek na výšku: vpravo až do kraje, vlevo název a hned pod ním postup */
+    .detail--side .top {
+      display: grid;
+      grid-template: auto 1fr / minmax(0, 1fr) auto;
+    }
+
+    .detail--side .cover {
+      grid-area: 1 / 2 / span 2;
+      align-self: start;
+      width: min(46cqw, var(--ratio) * 125svh);
+    }
+
+    .detail--side .about {
+      grid-area: 2 / 1;
+      grid-template: 'note' 'did' 'how' 'tools' / minmax(0, 1fr);
+      align-content: start;
+    }
   }
 
-  .video-fig {
-    flex: 1 1 28rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    border-radius: var(--radius-l);
+  /* ---------- chybějící mezikrok ---------- */
+  .missing {
+    display: grid;
+    place-items: center;
+    min-height: clamp(12rem, 32cqw, 26rem);
+    margin: 0 var(--pad) clamp(2.5rem, 5cqw, 5rem);
+    padding: 1.5rem;
+    border: 2px dashed var(--color-muted);
+    font-size: clamp(1.25rem, 1rem + 1.2vw, 2.25rem);
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
   }
 
-  .video-fig :global(.video) {
-    border-radius: var(--radius-l);
+  /* ---------- obrázky a videa ---------- */
+  .media section {
+    padding-bottom: clamp(3rem, 6cqw, 6rem);
   }
 
-  .video-fig :global(.video--tall) {
-    width: min(100%, 24rem);
-  }
-
-  .video-fig figcaption {
-    font-size: var(--fs-small);
+  .media-title {
+    --cap: 7rem;
+    margin: 0 var(--pad) clamp(1.25rem, 3cqw, 3rem);
   }
 
   .gallery {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-    gap: var(--gap);
+    display: flex;
+    flex-wrap: wrap;
   }
 
   .shot {
-    display: block;
-    aspect-ratio: 16 / 10;
-    border-radius: var(--radius-m);
-    overflow: hidden;
-    background: var(--color-surface);
+    flex: none;
+    width: 100%;
   }
 
   .shot img {
     width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: scale var(--motion-enter-lg) var(--ease-standard);
+    max-width: calc(var(--px) * 2.3);
+    margin-inline: auto;
   }
 
-  /* postup krok za krokem: větší obrázky bez ořezu, pod nimi číslo a popisek */
-  .gallery--steps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(1.75rem, 3vw, 2.5rem) var(--gap);
-  }
+  @media (min-width: 48rem) {
+    .shot--pair {
+      width: calc(100% * var(--share));
+    }
 
-  .gallery--steps .shot img {
-    object-fit: contain;
+    .shot--pair img {
+      max-width: none;
+    }
+
+    .shot--solo > div {
+      width: min(100%, var(--ratio) * 110svh);
+      margin-inline: auto;
+    }
   }
 
   .step {
     display: flex;
     align-items: baseline;
-    gap: 0.75rem;
-    margin-top: 0.75rem;
-    line-height: 1.4;
+    gap: 0.75em;
+    padding: 1rem var(--pad) clamp(2.5rem, 5cqw, 5rem);
+    font-size: clamp(1.1875rem, 1rem + 0.9vw, 1.875rem);
+    font-weight: 600;
+    line-height: 1.25;
   }
 
   .step-num {
-    color: var(--color-accent-text);
-    font-weight: 600;
+    font-weight: 900;
     font-variant-numeric: tabular-nums;
   }
 
-  @media (max-width: 48rem) {
-    .gallery--steps {
-      grid-template-columns: 1fr;
-    }
+  .gallery--steps .shot:last-child .step {
+    padding-bottom: 0;
   }
 
-  @media (hover: hover) {
-    .shot:hover img {
-      scale: 1.04;
-    }
+  .video-fig + .video-fig {
+    margin-top: clamp(2rem, 4cqw, 4rem);
   }
 
-  /* ---------- další projekt ---------- */
-  .next {
-    padding-bottom: clamp(3rem, 7vw, 6rem);
+  .video-fig :global(.video--tall) {
+    width: min(100%, 80svh * 9 / 16);
   }
 
+  .video-fig figcaption {
+    padding: 1rem var(--pad) 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  /* ---------- další práce ---------- */
   .next-card {
     position: relative;
     isolation: isolate;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
-    align-items: center;
-    gap: 1.5rem;
-    padding: clamp(1.25rem, 3vw, 2rem);
-    border-radius: var(--radius-l);
-    background: var(--color-surface);
     text-decoration: none;
-    overflow: hidden;
   }
 
   .next-card::before {
     content: '';
     position: absolute;
     inset: 0;
-    z-index: -1;
+    z-index: 1;
     background: var(--color-text);
     opacity: 0;
+    pointer-events: none;
     transition: opacity var(--motion-state) var(--ease-standard);
   }
 
   @media (hover: hover) {
     .next-card:hover::before {
-      opacity: 0.06;
-    }
-
-    .next-card:hover .next-media img {
-      scale: 1.05;
+      opacity: 0.08;
     }
   }
 
   .next-card:active::before {
-    opacity: 0.1;
+    opacity: 0.16;
+  }
+
+  .next-card:focus-visible {
+    outline-offset: -8px;
   }
 
   .next-text {
+    display: grid;
+    align-content: space-between;
+    gap: 1.5rem;
+    min-width: 0;
+    padding: clamp(1.5rem, 3.5cqw, 3.5rem) var(--pad);
+  }
+
+  .next-label {
     display: flex;
-    flex-direction: column;
-    gap: 1rem;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: clamp(1.1875rem, 1rem + 0.7vw, 1.625rem);
+    font-weight: 600;
   }
 
   .next-title {
-    font-size: var(--fs-h2);
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: -0.045em;
+    --cap: 8rem;
+    display: block;
   }
 
-  .next-media {
-    aspect-ratio: 16 / 10;
-    border-radius: var(--radius-m);
-    overflow: hidden;
-  }
-
-  .next-media img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: scale var(--motion-enter-lg) var(--ease-standard);
-  }
-
-  .next-go {
-    position: absolute;
-    right: clamp(1.25rem, 3vw, 2rem);
-    top: clamp(1.25rem, 3vw, 2rem);
-    display: grid;
-    place-items: center;
-    width: 3rem;
-    height: 3rem;
-    border-radius: 50%;
-    background: var(--color-text);
-    color: var(--color-bg);
-  }
-
-  @media (max-width: 40rem) {
-    .next-card {
-      grid-template-columns: 1fr;
-    }
-
-    .next-media {
-      order: -1;
+  @media (min-width: 48rem) {
+    .next-card:has(.work-frame) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 </style>

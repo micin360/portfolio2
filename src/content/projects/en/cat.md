@@ -7,6 +7,7 @@ did:
   - "Adapting the rays to the shape of the model"
   - "Three looks of one motif"
 how: "I modelled the cat from references. There is a plane in the middle of the model and I cast rays from it. Where they hit the model, they adapt to its shape. The result is three images: a stretching cat, a close-up of the head and a version made of dots on a blue background."
+missingStep: "The cat model without the rays goes here"
 order: 22
 group: brands
 types: [blender]

@@ -7,6 +7,7 @@ did:
   - "Set dressing"
   - "Final renders"
 how: "I created the character in MetaHuman and placed him in a night scene in Unreal Engine. The fire and smoke are Niagara effects. There are three shots: the man with a horse, the man with a torch and a close-up of his face."
+missingStep: "The scene without fire and smoke goes here"
 order: 3
 group: games
 types: [unreal]

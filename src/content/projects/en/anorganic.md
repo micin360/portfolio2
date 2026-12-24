@@ -13,5 +13,4 @@ tools: ["Blender"]
 thumbnail: /images/projects/anorganic-1.webp
 thumbnailSmall: /images/projects/anorganic-1-thumb.webp
 thumbnailAlt: "Abstract composition: a dark torus, purple rings, an iridescent sphere and a vertical translucent prism"
-portrait: true
 ---

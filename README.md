@@ -14,10 +14,10 @@ tohoto webu jsou vlastní a udržují se tady.
 | Adresa | Co je na ní |
 | --- | --- |
 | `/portfolio2/`, `/portfolio2/en/` | úvodní stránka (sekce níže) |
-| `/portfolio2/projects/` | 12 hlavních prací ve dvou skupinách a odkaz na Lab; přímé odkazy `/projects/#znacky` (Značky a reklama) a `/projects/#hry` (Hry a real-time) |
+| `/portfolio2/projects/` | 12 hlavních prací jako barevné plochy ve dvou skupinách a odkaz na Lab; přímé odkazy `/projects/#znacky` (Značky a reklama) a `/projects/#hry` (Hry a real-time) |
 | `/portfolio2/lab/` | cvičení, techniky a nástroje (vše, co není mezi hlavními pracemi) |
 | `/portfolio2/ezdraft/` | EZDraft: co umí, kam míří a jak ho Martin řídí s AI agenty; texty v `src/content/ezdraft/{cs,en}.yml` |
-| `/portfolio2/projects/<slug>/` | krátká případová studie (co to je, co jsem dělal, jak, technický postup, nástroje, videa, galerie) |
+| `/portfolio2/projects/<slug>/` | krátká případová studie v barvě práce: obří název, hlavní obrázek, hned za ním postup (co jsem dělal, jak, technický postup, nástroje), další obrázky, videa a další práce |
 
 Sekce úvodní stránky v pořadí (`src/lib/nav.ts`, komponenta `src/components/pages/HomePage.astro`):
 
@@ -35,6 +35,10 @@ Sekce úvodní stránky v pořadí (`src/lib/nav.ts`, komponenta `src/components
 6. **`#profil`** – příběh (`src/content/about/`) a zkušenosti (`src/lib/home.ts`).
 7. **`#kontakt`** – výzva s interaktivní 3D scénou (místo `hero`), e-mail, CV a podmínky spolupráce (`#spoluprace`).
 8. Patička – sítě (`src/content/site/contact.yml` + GitHub) a stránky, které v liště nejsou.
+
+Vnitřní stránky mají stejný vzhled jako úvod. Barva práce platí na úvodu, ve výpisech i na detailu
+(třída `.work-color` v `src/styles/global.css`). Hlavní obrázek detailu je stejný jako na úvodu, jinak
+`thumbnail`; výřezy karet a soubory s okraji řeší `CROPS` v `src/lib/work-images.ts`.
 
 Obří nadpisy (`src/components/BigText.astro`) mají velikost spočítanou z tabulky šířek písmen
 (`src/lib/wide-font.ts`), takže se vejdou na každý displej. Znak, který v tabulce chybí, zastaví sestavení:
@@ -95,9 +99,9 @@ Slovník rozhraní: `src/i18n/ui.ts`.
 | `client` | jméno klienta; prázdné = štítek „Vlastní projekt“ |
 | `group` | `brands` (Značky a reklama) nebo `games` (Hry a real-time); u hlavních prací povinné |
 | `gallery` | další obrázky; když mají `caption`, ukážou se jako očíslovaný postup |
-| `thumbnail` | hlavní obrázek; bez něj je z projektu textová karta (žádné zástupné obrázky) |
-| `thumbnailPosition` | výřez v kartě 16 : 10, např. `"50% 66%"` |
-| `portrait` | `true` = obrázek na výšku, na detailu se ukáže celý |
+| `missingStep` | mezikrok, který ještě chybí („Sem přijde model bez materiálů“); na detailu se ukáže jako označené místo. Až bude obrázek v `gallery`, řádek smažte |
+| `thumbnail` | hlavní obrázek; bez něj je z projektu řádek s textem (žádné zástupné obrázky) |
+| `thumbnailPosition` | výřez v kartě 4 : 3, např. `"50% 66%"` |
 | `draft` | `true` = projekt se nikde nesestaví ani neodkáže (stačí v jednom jazyce) |
 | tělo souboru | technické detaily, na webu v rozbalovacím „Technický postup“ |
 
@@ -111,8 +115,9 @@ Slovník rozhraní: `src/i18n/ui.ts`.
 4. Dokud je v souboru `draft: true`, projekt na webu není. Až bude hotový, řádek smažte.
 5. Má-li patřit mezi hlavní práce, přidejte název souboru do `work` v `src/site.config.ts`
    na požadované místo a zkontrolujte `group`. Na úvodní stránku se dostane přes
-   `HOME_WORKS` v `src/lib/home.ts` a potřebuje dvojici barev v `src/lib/work-colors.ts`.
-   Jinak se objeví na `/lab/`. Výběr hlídají `BRANDS`, `GAMES` a `HOME` v `tests/content.spec.ts`.
+   `HOME_WORKS` v `src/lib/home.ts`.
+   Jinak se objeví na `/lab/`. Každá práce s obrázkem potřebuje dvojici barev
+   v `src/lib/work-colors.ts`. Výběr hlídají `BRANDS`, `GAMES` a `HOME` v `tests/content.spec.ts`.
 
 ## Technologie a licence
 
@@ -168,6 +173,7 @@ Ověřuje se na GitHubu (majitel nechce místní buildy ani snímky obrazovky):
   (check:ui, check:contrast, check:twin, astro check), `npm run build` s výpisem velikostí,
   Playwright testy (telefon s Androidem + desktop): `tests/ui.spec.ts` (stránka),
   `tests/home.spec.ts` (vzhled úvodní stránky na 360 až 1920 px: nadpisy, výřezy, kontrast, křivka),
+  `tests/pages.spec.ts` (vzhled vnitřních stránek na stejných šířkách),
   `tests/content.spec.ts` (obsah: výběr prací, Lab, zakázaná slova, koncepty),
   `tests/motion.spec.ts` (pohyb), `tests/three.spec.ts` (3D), `tests/twin.spec.ts` a `tests/twin-model.spec.ts` (dvojník:
   render, živý model, kontrola souboru).

@@ -9,6 +9,7 @@ import { LANGS, tt, type Bi } from '../i18n/bi';
 // URL písma (s hashem od Vite) pro <link rel="preload">
 import fontLatin from '../assets/fonts/roboto-flex-latin-wght-normal.woff2?url';
 import fontLatinExt from '../assets/fonts/roboto-flex-latin-ext-wght-normal.woff2?url';
+import fontWide from '../assets/fonts/roboto-flex-cs-wdth.woff2?url';
 
 interface Props {
   /** Název stránky v obou jazycích (bez názvu webu). */
@@ -142,6 +143,7 @@ for (const l of LANGS) {
     <!-- písmo stahovat hned (ne až po zpracování CSS) – bez přeskočení písma -->
     <link rel="preload" href={fontLatin} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={fontLatinExt} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={fontWide} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href={withBase('/favicon.ico')} sizes="16x16 32x32 48x48" />
     <link rel="icon" type="image/png" href={withBase('/favicon-32.png')} sizes="32x32" />
     <link rel="icon" type="image/png" href={withBase('/icon-192.png')} sizes="192x192" />

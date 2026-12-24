@@ -5,6 +5,7 @@
  * Velikost omezuje `--cap`, místo, které má zůstat volné, `--side`.
  *   lines="fit"  telefon až 3 řádky, od 48 rem nejvýš 2 (výchozí)
  *   lines="one"  od 48 rem jeden řádek
+ *   lines="stack"  až 3 řádky na každé šířce (malé karty)
  * `peers`: nadpisy, se kterými má mít stejnou velikost (dvojice, seznam).
  */
 import { LANGS, type Bi } from '../i18n/bi';
@@ -12,7 +13,7 @@ import { bigLines } from '../lib/wide-font';
 
 interface Props {
   v: Bi;
-  lines?: 'fit' | 'one';
+  lines?: 'fit' | 'one' | 'stack';
   peers?: Bi[];
 }
 const { v, lines = 'fit', peers = [] } = Astro.props;

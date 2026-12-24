@@ -1,10 +1,11 @@
 ---
 /**
- * Hlavní projekty (/projects/, /en/projects/): velký nadpis s počtem, mřížka karet
+ * Hlavní projekty (/projects/, /en/projects/): obří nadpis s počtem, barevné plochy prací po dvou
  * (site.work) ve dvou skupinách (#znacky, #hry) a odkaz na Lab. Přepínač ukáže jednu skupinu
  * podle kotvy v adrese; bez JS jsou to odkazy na dvě nadepsané části. Obě jazykové verze v DOM, přepíná se na místě.
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import BigText from '../BigText.astro';
 import Icon from '../Icon.astro';
 import ProjectCard from '../ProjectCard.astro';
 import T from '../T.astro';
@@ -25,13 +26,13 @@ const pipeline = lab.filter((p) => p.cs.data.group === 'games');
 ---
 
 <BaseLayout title={tt('projects.title')} description={tt('projects.intro')} page="projects">
-  <section class="head wrap" aria-labelledby="projects-title">
-    <p class="label"><T k="nav.work" /></p>
+  <div class="full-page">
+  <section class="head pad" aria-labelledby="projects-title">
     <h1 id="projects-title">
-      <T k="projects.title" />
-      <sup class="count"><span class="visually-hidden"><T k="projects.count" />: </span>{pairs.length}</sup>
+      <BigText v={tt('projects.title')} lines="one" />
+      <span class="count"><span class="visually-hidden"><T k="projects.count" />: </span>{pairs.length}</span>
     </h1>
-    <p class="muted intro"><T k="projects.intro" /></p>
+    <p class="intro"><T k="projects.intro" /></p>
     <nav class="switch" {...biAttrs(lang, { 'aria-label': tt('projects.groups') })} data-work-switch>
       <a class="btn btn--ghost" {...biAttrs(lang, { href: biPath('/projects/') })} data-group="" aria-current="true">
         <T k="projects.all" />
@@ -80,8 +81,8 @@ const pipeline = lab.filter((p) => p.cs.data.group === 'games');
 
   {
     groups.map((g, gi) => (
-      <section class="wrap group" id={g.id} aria-labelledby={`${g.id}-title`}>
-        <h2 id={`${g.id}-title`}><T k={g.key} /></h2>
+      <section class="group" id={g.id} aria-labelledby={`${g.id}-title`}>
+        <h2 id={`${g.id}-title`} class="pad" data-reveal><BigText v={tt(g.key)} /></h2>
         <ul class="grid" role="list" data-project-list={g.id}>
           {g.items.map((pair, i) => (
             <li>
@@ -90,7 +91,7 @@ const pipeline = lab.filter((p) => p.cs.data.group === 'games');
           ))}
         </ul>
         {g.group === 'games' && (
-          <div class="pipeline" data-pipeline>
+          <div class="pipeline pad" data-pipeline>
             <h3><T k="projects.pipeline" /></h3>
             {LANGS.map((l) => (
               <ul role="list" data-l={l}>
@@ -110,55 +111,57 @@ const pipeline = lab.filter((p) => p.cs.data.group === 'games');
     ))
   }
 
-  <section class="wrap lab" aria-labelledby="projects-lab-title">
-    <div class="lab-text">
-      <p class="label"><T k="nav.lab" /></p>
-      <h2 id="projects-lab-title"><T k="projects.labTitle" /></h2>
-      <p class="muted"><T k="projects.labText" /></p>
-    </div>
-    <a class="btn btn--ghost" {...biAttrs(lang, { href: biPath('/lab/') })} data-lab-link>
+  <section class="lab pad" aria-labelledby="projects-lab-title">
+    <h2 id="projects-lab-title" data-reveal><BigText v={tt('projects.labTitle')} /></h2>
+    <p class="intro"><T k="projects.labText" /></p>
+    <a class="btn btn--ghost btn--large" {...biAttrs(lang, { href: biPath('/lab/') })} data-lab-link>
       <T k="projects.labLink" />
       <Icon name="arrowForward" />
     </a>
   </section>
+  </div>
 </BaseLayout>
 
 <style>
-  .head {
-    padding-top: calc(var(--header-h) + clamp(3rem, 8vw, 7rem));
-    padding-bottom: clamp(2.5rem, 5vw, 4.5rem);
+  .pad {
+    padding-inline: var(--pad);
   }
 
+  .head {
+    display: grid;
+    justify-items: start;
+    gap: 1.5rem;
+    padding-block: clamp(1.5rem, 4cqw, 4rem) clamp(3rem, 6cqw, 6rem);
+  }
+
+  /* počet vpravo nahoře u nadpisu, místo pro něj je v --side */
   h1 {
-    margin-top: 1rem;
-    font-size: var(--fs-display);
-    font-weight: 600;
-    line-height: 0.9;
-    letter-spacing: -0.055em;
+    --cap: 24rem;
+    --side: calc(2 * var(--pad) + 9cqw);
+    display: flex;
+    align-items: flex-start;
+    gap: 1cqw;
   }
 
   .count {
-    display: inline-block;
-    vertical-align: top;
-    margin-left: 0.15em;
-    font-size: 0.22em;
-    font-weight: 500;
-    letter-spacing: 0;
+    font-size: clamp(1.125rem, 4cqw, 5rem);
+    font-weight: 700;
     line-height: 1;
+    letter-spacing: 0;
     color: var(--color-accent-text);
   }
 
   .intro {
-    margin-top: 1.5rem;
-    max-width: 40ch;
-    font-size: clamp(1.125rem, 1.5vw, 1.375rem);
+    max-width: 34ch;
+    font-size: clamp(1.1875rem, 1rem + 0.7vw, 1.625rem);
+    font-weight: 500;
+    line-height: 1.35;
   }
 
   .switch {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    margin-top: 2rem;
   }
 
   .switch a[aria-current='true'] {
@@ -175,23 +178,35 @@ const pipeline = lab.filter((p) => p.cs.data.group === 'games');
   }
 
   .group {
-    padding-bottom: clamp(4rem, 9vw, 8rem);
+    padding-bottom: var(--sec);
   }
 
   .group > h2 {
-    margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
-    font-size: var(--fs-h2);
-    letter-spacing: -0.045em;
+    --cap: 8rem;
+    margin-bottom: clamp(1.5rem, 3cqw, 3rem);
+  }
+
+  /* plochy prací na sebe navazují, od kraje ke kraji */
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (min-width: 48rem) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   .pipeline {
     display: grid;
     gap: 1rem;
-    margin-top: clamp(2.5rem, 5vw, 4rem);
+    margin-top: clamp(2.5rem, 5cqw, 4rem);
   }
 
   .pipeline h3 {
     font-size: var(--fs-h3);
+    font-weight: 600;
   }
 
   .pipeline ul {
@@ -200,34 +215,14 @@ const pipeline = lab.filter((p) => p.cs.data.group === 'games');
     gap: 0.5rem;
   }
 
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(2.5rem, 5vw, 4.5rem) var(--gap);
-  }
-
-  @media (max-width: 48rem) {
-    .grid {
-      grid-template-columns: 1fr;
-    }
-  }
-
   .lab {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
-    gap: 1.5rem;
-    padding-bottom: clamp(4rem, 10vw, 9rem);
-  }
-
-  .lab-text {
     display: grid;
-    gap: 0.75rem;
-    max-width: 44rem;
+    justify-items: start;
+    gap: 1.5rem;
+    padding-bottom: var(--sec);
   }
 
   .lab h2 {
-    font-size: clamp(1.5rem, 3vw, 2.75rem);
+    --cap: 7rem;
   }
 </style>
