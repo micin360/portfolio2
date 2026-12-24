@@ -158,7 +158,7 @@ test.describe('smyčka „Dělám …“ v úvodu', () => {
               });
             }
             const words = [...b.querySelectorAll<HTMLElement>('.focus-word')];
-            const frame = document.querySelector('.hero-frame')!.getBoundingClientRect();
+            const frame = document.querySelector('.hero')!.getBoundingClientRect();
             const toggle = b.querySelector('[data-focus-toggle]')!.getBoundingClientRect();
             const box = b.getBoundingClientRect();
             const result = {

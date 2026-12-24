@@ -11,6 +11,8 @@
   --color-surface-high: #2a3345;
   /* pozadí renderu dvojníka v úvodu (změřeno ze souboru) */
   --color-render: #0a0a0f;
+  /* pozadí úvodu: barva pozadí renderu po zesvětlení (filter v HomePage.astro) */
+  --color-hero: #12121a;
   /* obrysy a dekorace (3:1), ne běžný text */
   --color-muted: #69788c;
   --color-text: #ffffff;
@@ -33,7 +35,10 @@
   --radius-m: clamp(1rem, 1.6vw, 1.5rem);
   --radius-l: clamp(1.25rem, 2.6vw, 2.5rem);
   --radius-full: 999px;
-  --header-h: 4.5rem;
+  --radius-btn: 0.375rem;
+  --header-h: 4rem;
+  /* rytmus sekcí úvodní stránky: telefon 64–96 px, počítač 96–160 px */
+  --sec: clamp(4rem, 2.5rem + 6.7vw, 10rem);
   --max-w: 100rem;
 
   /* ---------- pohyb – jediné místo pro doby, křivky a dráhy (docs/animace.md) ----------
@@ -52,9 +57,9 @@
   --motion-small: 300ms;
   /* nabíhání textu; průhlednost velkých prvků (M3 long2) */
   --motion-enter: 500ms;
-  /* nabíhání velkých prvků (karty, obrázky, panel menu) (M3 extra-long1) */
+  /* nabíhání velkých prvků (karty, obrázky) (M3 extra-long1) */
   --motion-enter-lg: 700ms;
-  /* nejdelší dráha: jméno v úvodu vyjíždí zpoza masky (M3 extra-long3) */
+  /* nejdelší dráha: střídání slov „Dělám …“, dobíhání náhledu v kartě (M3 extra-long3) */
   --motion-hero: 900ms;
   /* ---------- síla (amplituda) efektů – PR #6: vše × 1,15 oproti PR #5 ---------- */
   /* odstup mezi sousedními prvky, které nabíhají spolu (nejvýš 4 kroky); 60 ms × 1,15 */
@@ -68,10 +73,8 @@
      (čte src/scripts/scroll-fx.ts při startu a změně velikosti) */
   --reel-scale-start: 0.816;
   --reel-scale-start-narrow: 0.839;
-  /* běžící pás: posun v px na 1 px posunu stránky (0,35 × 1,15) */
-  --marquee-speed: 0.4025;
-  /* křivka při posunu: krytí ztlumené části pod textem (kontrast textu, check:contrast) */
-  --spline-dim: 0.22;
+  /* křivka při posunu: krytí pod textem (0 = vůbec není vidět; její trasa vede mimo texty) */
+  --spline-dim: 0;
 
   --focus-ring: 3px solid var(--color-primary);
 

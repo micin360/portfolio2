@@ -4,7 +4,8 @@
  * texty jsou ve slovníku (`agents.*` v src/i18n/ui.ts), stačí ji vložit na jiné místo.
  */
 import type { Lang } from '../i18n/ui';
-import { biAttrs, biPath } from '../i18n/bi';
+import { biAttrs, biPath, tt } from '../i18n/bi';
+import BigText from './BigText.astro';
 import Icon from './Icon.astro';
 import T from './T.astro';
 
@@ -17,52 +18,49 @@ const { lang, id = 'agenti' } = Astro.props;
 ---
 
 <section id={id} class="agents" aria-labelledby={`${id}-title`}>
-  <div class="wrap">
-    <div class="card">
-      <h2 id={`${id}-title`} data-reveal><T k="agents.title" /></h2>
-      <div class="text" data-reveal>
-        <p><T k="agents.text" /></p>
-        <p class="muted"><T k="agents.noAi" /></p>
-        <a class="btn btn--ghost" {...biAttrs(lang, { href: biPath('/ezdraft/') })}>
-          <T k="agents.link" />
-          <Icon name="arrowForward" />
-        </a>
-      </div>
+  <h2 id={`${id}-title`} data-reveal><BigText v={tt('agents.title')} /></h2>
+  <div class="text" data-reveal>
+    <p><T k="agents.text" /></p>
+    <div>
+      <p class="muted"><T k="agents.noAi" /></p>
+      <a class="btn btn--ghost" {...biAttrs(lang, { href: biPath('/ezdraft/') })}>
+        <T k="agents.link" />
+        <Icon name="arrowForward" />
+      </a>
     </div>
   </div>
 </section>
 
 <style>
-  .card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-    align-items: start;
-    gap: 1.5rem clamp(2rem, 5vw, 5rem);
-    padding: clamp(1.5rem, 4vw, 3.5rem);
-    border-radius: var(--radius-l);
-    background: var(--color-surface);
-  }
-
-  @media (max-width: 52rem) {
-    .card {
-      grid-template-columns: minmax(0, 1fr);
-    }
+  .agents {
+    padding: clamp(1.5rem, 4cqw, 4rem) var(--pad) 0;
+    border-top: 1px solid var(--color-line);
   }
 
   h2 {
-    font-size: clamp(1.75rem, 3.4vw, 3.25rem);
-    letter-spacing: -0.04em;
+    --cap: 9rem;
   }
 
   .text {
     display: grid;
-    justify-items: start;
     gap: 1rem;
-    font-size: clamp(1.0625rem, 1.3vw, 1.25rem);
+    margin-top: clamp(1.25rem, 3cqw, 3rem);
+    font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.375rem);
     line-height: 1.5;
   }
 
+  .text > p {
+    max-width: 38ch;
+  }
+
   .btn {
-    margin-top: 0.5rem;
+    margin-top: 1.25rem;
+  }
+
+  @media (min-width: 48rem) {
+    .text {
+      grid-template-columns: 1fr 1fr;
+      gap: 6cqw;
+    }
   }
 </style>

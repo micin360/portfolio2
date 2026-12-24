@@ -1,5 +1,5 @@
 /**
- * Odhalení obsahu při vstupu do viewportu ([data-reveal], odstavce .words).
+ * Odhalení obsahu při vstupu do viewportu ([data-reveal]).
  *
  * Skrývá se až po přidání třídy html.motion tady – bez JS nebo než skript
  * doběhne, je všechno vidět. Co je při spuštění už ve viewportu (nebo nad ním),
@@ -31,7 +31,7 @@ const toMs = (v: string) => {
 };
 
 function init() {
-  const els = [...document.querySelectorAll<HTMLElement>('[data-reveal], .words')];
+  const els = [...document.querySelectorAll<HTMLElement>('[data-reveal]')];
   if (!els.length || reduce.matches || !('IntersectionObserver' in window)) return;
 
   // nejdřív všechno přečíst, pak zapisovat (žádné střídání čtení/zápisu rozvržení)

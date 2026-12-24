@@ -8,7 +8,7 @@ export const site = {
   email: 'm.luskac.95@gmail.com',
   github: 'https://github.com/micin360',
   repo: 'https://github.com/micin360/portfolio2',
-  /** Video v kartě „Ukázka“ (načte se z YouTube až po kliknutí). */
+  /** Video na místě pro showreel (načte se z YouTube až po kliknutí). */
   reel: {
     url: 'https://youtu.be/o-Oj_g36Y68',
     poster: '/images/projects/custom-cloth-solver-1.webp',
@@ -32,17 +32,6 @@ export const site = {
     'metahuman-marvelous-substance',
     'metahuman-niagara-set-dressing',
     'pcg-foliage',
-    'metahuman-likeness',
-  ],
-  /** Práce na úvodní stránce v tomto pořadí (střídavě značky a hry). */
-  home: [
-    'cosmetic-bottles',
-    'metahuman-marvelous-substance',
-    'cat',
-    'metahuman-niagara-set-dressing',
-    'custom-cloth-solver',
-    'pcg-foliage',
-    'button-device',
     'metahuman-likeness',
   ],
   /**

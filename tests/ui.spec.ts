@@ -6,9 +6,10 @@
  *   4. posun rozvržení při načtení (CLS 0) a rozvržení nečeká na skripty
  *   5. zvýraznění, které po klepnutí „visí“; hover myší a fokus z klávesnice
  *   6. přepnutí jazyka na místě (bez načtení stránky)
- *   7. menu, video „až po kliknutí“, klávesnice; zvětšení karty videa, vstupní animace,
+ *   7. lišta, video „až po kliknutí“; zvětšení karty videa, vstupní animace,
  *      obrázky, plánování 3D míst a ?3d=off
  *   8. detail projektu a návrat, výpis projektů, interní odkazy
+ * Vzhled úvodní stránky (barvy prací, výřezy, nadpisy, šířky) je v tests/home.spec.ts,
  * 3D scény mají vlastní testy v tests/three.spec.ts.
  *
  * Nový ovladač = nový řádek v CONTROLS níže. Nová sekce = src/lib/nav.ts + SECTIONS níže.
@@ -39,18 +40,16 @@ interface Control {
 
 const CONTROLS: Control[] = [
   { name: 'přepínač jazyka', path: '', target: '[data-lang-switch]', layer: { within: null, pseudo: '::before' } },
-  { name: 'jméno v liště', path: '', target: '.brand', layer: { within: null, pseudo: '::before' } },
-  { name: 'tlačítko Menu', path: '', target: '.menu-btn', layer: { within: null, pseudo: '::before' } },
-  { name: 'Napište mi', path: '', target: '.talk', layer: { within: null, pseudo: '::before' }, desktopOnly: true },
-  { name: 'tlačítko (obrysové)', path: '', target: '#profil .btn--ghost', layer: { within: null, pseudo: '::before' } },
-  { name: 'tlačítko (plné)', path: '', target: '.work-all .btn--primary', layer: { within: null, pseudo: '::before' } },
+  { name: 'jméno v liště', path: '', target: '.brand', layer: { within: null, pseudo: '::before' }, desktopOnly: true },
+  { name: 'odkaz v liště', path: '', target: '.site-header .nav-link', layer: { within: null, pseudo: '::before' } },
+  { name: 'tlačítko (obrysové)', path: '', target: '.works-all .btn--ghost', layer: { within: null, pseudo: '::before' } },
+  { name: 'tlačítko (plné)', path: '', target: '#kontakt .btn--primary', layer: { within: null, pseudo: '::before' } },
   {
-    name: 'karta projektu',
+    name: 'práce na úvodní stránce',
     path: '',
-    target: '.work-grid .project-card',
-    layer: { within: null, pseudo: '::after' },
-    focus: '.title a:visible',
-    ring: { within: '.title a:visible', pseudo: '::before' },
+    target: '.work .how',
+    layer: { within: '.how-btn', pseudo: '::before' },
+    ring: { within: '.how-btn' },
   },
   {
     name: 'karta projektu (výpis)',
@@ -89,7 +88,7 @@ const CONTROLS: Control[] = [
 ];
 
 /** Sekce úvodní stránky v pořadí (stejně jako src/lib/nav.ts). */
-const SECTIONS = ['uvod', 'profil', 'ukazka', 'prace', 'agenti', 'dovednosti', 'kontakt'];
+const SECTIONS = ['uvod', 'ukazka', 'prace', 'agenti', 'dovednosti', 'profil', 'kontakt'];
 /** Místa pro 3D model na úvodní stránce (v pořadí) a sekce, ve kterých jsou. */
 const SLOTS = { feature: 'dovednosti', hero: 'kontakt' } as const;
 
@@ -229,8 +228,8 @@ async function fixedBoxes(page: Page) {
       header: r(document.querySelector('.site-header')),
       brand: r(document.querySelector('.brand')),
       lang: r(document.querySelector('[data-lang-switch]')),
-      menu: r(document.querySelector('.menu-btn')),
-      hero: r(document.querySelector('.hero-frame')),
+      links: [...document.querySelectorAll('.nav-link')].map(r),
+      hero: r(document.querySelector('.hero')),
     };
   });
 }
@@ -322,14 +321,14 @@ test.describe('sekce úvodní stránky', () => {
       expect(labelled, `#${id} bez aria-labelledby`).toBeTruthy();
       await expect(page.locator(`[id="${labelled}"]`).first()).toBeAttached();
     }
-    // pevné pořadí obsahu: jméno a „Dělám …“, profil, video, karty, dovednosti, výzva, patička
+    // jméno a „Dělám …“, video, práce, co dělám, příběh, kontakt, patička
     await expect(page.locator('#uvod h1')).toHaveText(/Martin\s*Luskač/);
     await expect(page.locator('[data-focus-text]')).toHaveText(CS_FOCUS, { useInnerText: true });
-    await expect(page.locator('#profil .statement:visible')).toHaveCount(1);
     await expect(page.locator('#ukazka .video-poster')).toHaveCount(1);
-    await expect(page.locator('#prace .project-card')).toHaveCount(8);
+    await expect(page.locator('#prace .work')).toHaveCount(9);
     await expect(page.locator('#prace a[href="/portfolio2/projects/"]').first()).toBeAttached();
-    expect(await page.locator('#dovednosti .skill:visible').count()).toBeGreaterThan(0);
+    await expect(page.locator('#dovednosti .service')).toHaveCount(4);
+    await expect(page.locator('#profil h2')).toHaveText('Řídím vlaky. A stavím světy.', { useInnerText: true });
     await expect(page.locator('#kontakt a[href^="mailto:"]').first()).toBeVisible();
     await expect(page.locator('footer#paticka')).toHaveCount(1);
   });
@@ -346,7 +345,7 @@ test.describe('sekce úvodní stránky', () => {
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => document.documentElement.classList.contains('motion'))).toBe(false);
     const hidden = await page.evaluate(() =>
-      [...document.querySelectorAll('[data-reveal], .words .w')]
+      [...document.querySelectorAll('[data-reveal]')]
         .filter((e) => e.getClientRects().length && Number(getComputedStyle(e).opacity) < 1)
         .map((e) => e.className),
     );
@@ -371,14 +370,14 @@ test.describe('sekce úvodní stránky', () => {
 test.describe('bez JavaScriptu', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('texty jsou vidět, 3D místa ukazují fallback, menu vede na patičku', async ({ page }) => {
+  test('texty jsou vidět, 3D místa ukazují fallback, lišta vede na sekce', async ({ page }) => {
     await page.goto('');
     // nástup úvodu je čistě CSS animace (s JS i bez něj) – nechat doběhnout
     await page.waitForTimeout(1600);
     await expect(page.locator('#uvod .focus-word').first()).toBeVisible();
-    await expect(page.locator('#profil .statement:visible')).toBeVisible();
+    await expect(page.locator('#prace .work .how').first()).toBeVisible();
     const hidden = await page.evaluate(() =>
-      [...document.querySelectorAll('[data-reveal], .words .w, h1, h2, p')]
+      [...document.querySelectorAll('[data-reveal], h1, h2, p')]
         .filter((e) => e.getClientRects().length && Number(getComputedStyle(e).opacity) < 1)
         .map((e) => e.tagName + '.' + e.className),
     );
@@ -386,9 +385,10 @@ test.describe('bez JavaScriptu', () => {
     for (const slot of Object.keys(SLOTS)) {
       await expect(page.locator(`[data-model-slot="${slot}"] .model-fallback`)).toBeVisible();
     }
-    await expect(page.locator('.menu-btn')).toHaveAttribute('href', '#paticka-nav');
-    await page.locator('.menu-btn').click();
-    await expect(page).toHaveURL(/#paticka-nav$/);
+    await page.locator('.site-header a[href="#profil"]').click();
+    await expect(page).toHaveURL(/#profil$/);
+    await expect(page.locator('#profil h2')).toBeInViewport();
+    await expect(page.locator('.site-header')).toBeInViewport();
     // video bez JS = odkaz na YouTube
     await expect(page.locator('#ukazka .video-poster')).toHaveAttribute('href', /^https:\/\/(www\.)?youtu/);
   });
@@ -423,11 +423,10 @@ test.describe('lišta nezávisí na safe-area insetu', () => {
         const cdp = await page.context().newCDPSession(page);
         const before = await fixedBoxes(page);
         expect(before.header, 'lišta chybí').not.toBeNull();
-        // dotykové plochy v liště aspoň 48 × 48 px
-        for (const b of [before.brand, before.lang, before.menu]) {
-          expect(b![2]).toBeGreaterThanOrEqual(48);
-          expect(b![3]).toBeGreaterThanOrEqual(48);
-        }
+        // dotykové plochy v liště aspoň 48 px vysoké, jazyk i široký
+        expect(before.lang![2]).toBeGreaterThanOrEqual(48);
+        expect(before.links).toHaveLength(4);
+        for (const b of [before.lang, ...before.links]) expect(b![3]).toBeGreaterThanOrEqual(48);
         await cdp.send('Emulation.setSafeAreaInsetsOverride', {
           insets: { top: 24, bottom: 34, left: 0, right: 16 },
         });
@@ -501,7 +500,7 @@ test.describe('posun rozvržení při načtení (CLS 0)', () => {
  * Na pomalém telefonu se stránka vykreslí dřív, než doběhnou modulové skripty.
  * Rozvržení bez nich (jen s inline skriptem v <head>) musí být stejné jako po
  * jejich doběhnutí – jinak se prvek „objeví až skriptem“ a stránka poskočí.
- * Vynechává se obsah 3D míst (canvas vkládá skript, absolutně) a běžící pás.
+ * Vynechává se obsah 3D míst (canvas vkládá skript, absolutně) a křivka.
  */
 const LAYOUT_PROBE = () => {
   // transformace (vstupní animace, zvětšení karty videa) rozvržení nemění a do CLS
@@ -519,9 +518,12 @@ const LAYOUT_PROBE = () => {
       const name =
         el.tagName.toLowerCase() +
         (el.id ? '#' + el.id : '') +
-        (typeof el.className === 'string' && el.className
-          ? '.' + el.className.trim().split(/\s+/).filter((c) => !c.startsWith('astro-') && !['is-in', 'is-near', 'is-loaded'].includes(c)).slice(0, 2).join('.')
-          : '');
+        (typeof el.className === 'string' ? el.className : '')
+          .split(/\s+/)
+          .filter((c) => c && !c.startsWith('astro-') && !['is-in', 'is-near', 'is-loaded'].includes(c))
+          .slice(0, 2)
+          .map((c) => '.' + c)
+          .join('');
       return `${name} ${Math.round(r.x + scrollX)},${Math.round(r.y + scrollY)} ${Math.round(r.width)}×${Math.round(r.height)}`;
     });
   neutral.remove();
@@ -603,6 +605,10 @@ test.describe('myš a klávesnice (desktop)', () => {
       await page.waitForTimeout(300);
       await settle(page);
       expect(await layerOpacity(page, c), `${c.name}: hover myší nic nezvýraznil`).toBeGreaterThan(0);
+      // plocha práce sahá až do rohu okna: odjet ze stránky pod ukazatelem
+      if (await target.evaluate((el) => el.contains(document.elementFromPoint(2, 2)))) {
+        await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+      }
       await page.mouse.move(1, 1); // pryč z ovladače (roh okna)
       await page.mouse.move(2, 2);
       await page.waitForTimeout(300);
@@ -655,7 +661,10 @@ test.describe('přepnutí jazyka na místě', () => {
       (window as any).__sameDocument = true;
       document.getElementById('prace')!.scrollIntoView({ behavior: 'instant' });
     });
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(150);
+    // lišta se vrátí při posunu nahoru
+    await page.evaluate(() => window.scrollBy({ top: -40, behavior: 'instant' }));
+    await page.waitForTimeout(450);
     const before = await page.evaluate(() => ({
       top: document.getElementById('prace')!.getBoundingClientRect().top,
       history: history.length,
@@ -674,8 +683,7 @@ test.describe('přepnutí jazyka na místě', () => {
       descEn: document.documentElement.dataset.descEn,
       switchLabel: document.querySelector('[data-lang-switch]')!.getAttribute('aria-label'),
       checked: document.querySelector('[data-lang-switch]')!.getAttribute('aria-checked'),
-      menu: (document.querySelector('.menu-btn') as HTMLElement).innerText.trim(),
-      firstCard: (document.querySelector('#prace .project-card .title a:not([hidden])') as HTMLElement | null)?.closest('[data-l]')?.getAttribute('data-l'),
+      nav: (document.querySelector('.nav-link') as HTMLElement).innerText.trim(),
     }));
     expect(after.same, 'přepnutí načetlo novou stránku').toBe(true);
     expect(after.path).toBe(`${BASE}en/`);
@@ -684,16 +692,16 @@ test.describe('přepnutí jazyka na místě', () => {
     expect(after.desc).toBe(after.descEn);
     expect(after.checked).toBe('true');
     expect(after.switchLabel).toMatch(/Language/);
-    expect(after.menu).toBe('Menu');
+    expect(after.nav).toBe('Work');
     await expect
       .poll(async () => Math.abs((await page.evaluate(() => document.getElementById('prace')!.getBoundingClientRect().top)) - before.top), {
         message: 'sekce Práce se při přepnutí posunula',
         timeout: 2000,
       })
       .toBeLessThanOrEqual(2);
-    // viditelné texty karet jsou anglické
-    await expect(page.locator('#prace .project-card [data-l="en"]').first()).toBeVisible();
-    await expect(page.locator('#prace .project-card [data-l="cs"]').first()).toBeHidden();
+    // viditelné texty prací jsou anglické
+    await expect(page.locator('#prace .work [data-l="en"]').first()).toBeVisible();
+    await expect(page.locator('#prace .work [data-l="cs"]').first()).toBeHidden();
 
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -736,45 +744,57 @@ test.describe('přepnutí jazyka na místě', () => {
 });
 
 /* ------------------------------------------------------------------ */
-/* 7. Menu, video, klávesnice                                          */
+/* 7. Lišta a video                                                    */
 /* ------------------------------------------------------------------ */
 
-test.describe('menu', () => {
-  test('otevře se, Esc zavře a fokus se vrátí na tlačítko', async ({ page }) => {
-    await page.goto('');
-    await page.waitForLoadState('load');
-    await page.keyboard.press('Shift');
-    await page.locator('.menu-btn').focus();
-    await page.keyboard.press('Enter');
-    const dialog = page.locator('dialog#menu');
-    await expect(dialog).toHaveAttribute('open', '');
-    await expect(page.locator('.menu-btn')).toHaveAttribute('aria-expanded', 'true');
-    // fokus je uvnitř menu
-    expect(await page.evaluate(() => !!document.activeElement?.closest('dialog#menu'))).toBe(true);
-    await expect(dialog.locator('.menu-link')).toHaveCount(6);
-    await page.keyboard.press('Escape');
-    await expect(dialog).not.toHaveAttribute('open', '');
-    await expect(page.locator('.menu-btn')).toBeFocused();
-    await expect(page.locator('.menu-btn')).toHaveAttribute('aria-expanded', 'false');
+test.describe('lišta', () => {
+  const bottom = (page: Page) => page.locator('.site-header').evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
+  const to = (page: Page, y: number) => page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+
+  test('při posunu dolů odjede, nahoru se vrátí a fokus z klávesnice ji ukáže', async ({ page }) => {
+    for (const path of ['', DETAIL]) {
+      await page.goto(path);
+      await page.waitForLoadState('load');
+      expect(await bottom(page)).toBe(64);
+      await to(page, 900);
+      await expect.poll(() => bottom(page)).toBeLessThanOrEqual(0);
+      await to(page, 700);
+      await expect.poll(() => bottom(page)).toBe(64);
+      await to(page, 1000);
+      await expect.poll(() => bottom(page)).toBeLessThanOrEqual(0);
+      await page.keyboard.press('Shift');
+      await page.locator('.site-header .nav-link').first().focus();
+      await expect.poll(() => bottom(page)).toBe(64);
+    }
   });
 
-  test('odkaz v menu zavře menu a dojede na sekci', async ({ page }, info) => {
-    const mobile = isMobile(info.project.name);
+  test('s omezeným pohybem stojí', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('');
     await page.waitForLoadState('load');
-    await pressInPlace(page, '.menu-btn', mobile);
-    const dialog = page.locator('dialog#menu');
-    await expect(dialog).toHaveAttribute('open', '');
-    await dialog.locator('.menu-link[href="#kontakt"]').click();
-    await expect(dialog).not.toHaveAttribute('open', '');
+    await to(page, 1500);
+    await page.waitForTimeout(400);
+    expect(await bottom(page)).toBe(64);
+  });
+
+  test('odkaz dojede na sekci', async ({ page }) => {
+    await page.goto('');
+    await page.waitForLoadState('load');
+    await page.locator('.site-header a[href="#kontakt"]').click();
     await expect
-      .poll(() => page.evaluate(() => document.getElementById('kontakt')!.getBoundingClientRect().top), { timeout: 5000 })
+      .poll(() => page.evaluate(() => document.getElementById('kontakt')!.getBoundingClientRect().top), { timeout: 8000 })
       .toBeLessThan(200);
   });
 
-  test('na detailu vedou odkazy menu na sekce úvodní stránky', async ({ page }) => {
-    await page.goto(DETAIL);
-    await expect(page.locator('dialog#menu .menu-link').first()).toHaveAttribute('href', `${BASE}#uvod`);
+  test('na ostatních stránkách vedou odkazy na sekce úvodní stránky', async ({ page }) => {
+    for (const l of LANGS) {
+      await page.goto(l + DETAIL);
+      const hrefs = await page.locator('.site-header .nav-link').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+      expect(hrefs).toEqual(['prace', 'dovednosti', 'profil', 'kontakt'].map((id) => `${BASE}${l}#${id}`));
+      await expect(page.locator('.site-header .brand')).toHaveAttribute('href', BASE + l);
+      // mimo úvod je e-mail v patičce
+      await expect(page.locator('#paticka a[href^="mailto:"]')).toHaveCount(1);
+    }
   });
 });
 
@@ -790,7 +810,7 @@ test.describe('video až po kliknutí', () => {
     await scrollThrough(page);
     expect(external, 'YouTube se načetlo bez kliknutí').toEqual([]);
     await expect(page.locator('#ukazka iframe')).toHaveCount(0);
-    const card = page.locator('#ukazka .reel-card');
+    const card = page.locator('#ukazka .video-full');
     // výška rozvržení (offsetHeight) – měřítko karty se mění s posunem
     const height = () => card.evaluate((el) => (el as HTMLElement).offsetHeight);
     const before = await height();
@@ -810,7 +830,7 @@ test.describe('video až po kliknutí', () => {
 /** Poloha karty videa v dokumentu (bez transformace) a výška viewportu. */
 async function reelGeometry(page: Page) {
   return page.evaluate(() => {
-    const card = document.querySelector('#ukazka .reel-card') as HTMLElement;
+    const card = document.querySelector('#ukazka .video-full') as HTMLElement;
     let top = 0;
     for (let n: HTMLElement | null = card; n; n = n.offsetParent as HTMLElement | null) top += n.offsetTop;
     return { top, vh: window.innerHeight };
@@ -823,7 +843,7 @@ async function reelScaleAt(page: Page, y: number) {
     window.scrollTo({ top, behavior: 'instant' });
     await new Promise((r) => setTimeout(r, 80));
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const v = getComputedStyle(document.querySelector('#ukazka .reel-card')!).scale;
+    const v = getComputedStyle(document.querySelector('#ukazka .video-full')!).scale;
     return v === 'none' ? 1 : Number(v.split(' ')[0]);
   }, y);
 }
@@ -841,7 +861,7 @@ test.describe('karta videa se při posunu zvětší', () => {
     await page.waitForLoadState('load');
     await page.waitForTimeout(300);
     const { top, vh } = await reelGeometry(page);
-    const layoutBefore = await page.locator('#ukazka .reel-card').evaluate((el) => (el as HTMLElement).offsetWidth);
+    const layoutBefore = await page.locator('#ukazka .video-full').evaluate((el) => (el as HTMLElement).offsetWidth);
 
     const start = await reelScaleAt(page, top - vh + 4);
     const mid = await reelScaleAt(page, top - vh + vh * 0.35);
@@ -856,7 +876,7 @@ test.describe('karta videa se při posunu zvětší', () => {
     expect(await reelScaleAt(page, top - vh + 4)).toBeLessThan(0.9);
 
     // rozvržení se nemění (šířka karty stejná), žádný posun rozvržení
-    expect(await page.locator('#ukazka .reel-card').evaluate((el) => (el as HTMLElement).offsetWidth)).toBe(layoutBefore);
+    expect(await page.locator('#ukazka .video-full').evaluate((el) => (el as HTMLElement).offsetWidth)).toBe(layoutBefore);
     if (isMobile(info.project.name)) {
       // telefon: karta dojede na plnou šířku obrazovky
       const vw = await page.evaluate(() => document.documentElement.clientWidth);
@@ -886,7 +906,7 @@ test.describe('vstupní animace a obrázky', () => {
     await expect(page.locator('html')).not.toHaveClass(/motion-init/);
     const props = await page.evaluate(() => {
       const out = new Set<string>();
-      for (const el of document.querySelectorAll('[data-reveal], .words, .words .w')) {
+      for (const el of document.querySelectorAll('[data-reveal]')) {
         getComputedStyle(el).transitionProperty.split(',').forEach((p) => out.add(p.trim()));
       }
       return [...out].sort();
@@ -899,7 +919,7 @@ test.describe('vstupní animace a obrázky', () => {
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
     await page.waitForTimeout(2500);
     const state = await page.evaluate(() => {
-      const els = [...document.querySelectorAll<HTMLElement>('[data-reveal], .words')].filter((e) => e.getClientRects().length);
+      const els = [...document.querySelectorAll<HTMLElement>('[data-reveal]')].filter((e) => e.getClientRects().length);
       return {
         notIn: els.filter((e) => !e.classList.contains('is-in')).length,
         willChange: els.filter((e) => getComputedStyle(e).willChange !== 'auto').map((e) => e.className),
@@ -907,13 +927,6 @@ test.describe('vstupní animace a obrázky', () => {
     });
     expect(state.notIn, 'po projetí zůstalo něco skryté').toBe(0);
     expect(state.willChange, 'will-change zůstalo po doběhnutí animace').toEqual([]);
-  });
-
-  test('odstavec profilu je rozdělený na pár úseků, ne na desítky slov', async ({ page }) => {
-    await page.goto('');
-    const n = await page.locator('#profil .statement:visible .w').count();
-    expect(n).toBeGreaterThan(1);
-    expect(n).toBeLessThanOrEqual(16);
   });
 
   test('obrázky: pevné rozměry, async dekódování, po načtení vidět', async ({ page }) => {
@@ -931,7 +944,7 @@ test.describe('vstupní animace a obrázky', () => {
       expect(i.dec, `${i.src}: chybí decoding="async"`).toBe('async');
     }
     await scrollThrough(page);
-    await page.locator('#prace .project-card').last().scrollIntoViewIfNeeded();
+    await page.locator('#prace .work').last().scrollIntoViewIfNeeded();
     await expect
       .poll(() =>
         page.evaluate(() =>
@@ -995,14 +1008,14 @@ async function splineState(page: Page) {
     };
     const s = document.querySelector<HTMLElement>('[data-spline]')!;
     const main = document.querySelector<HTMLElement>('main')!;
-    const profil = document.querySelector<HTMLElement>('#profil')!;
-    const end = document.querySelector<HTMLElement>('#prace .work-all')!;
+    const video = document.querySelector<HTMLElement>('[data-reel]')!;
+    const end = document.querySelector<HTMLElement>('#prace .works-all .btn')!;
     return {
       hidden: s.hidden,
       progress: Number(s.dataset.progress ?? 'NaN'),
       from: Number(s.dataset.from ?? 'NaN'),
       to: Number(s.dataset.to ?? 'NaN'),
-      profilTop: top(profil) - top(main),
+      start: top(video) - top(main) + video.offsetHeight * 0.4,
       endTop: top(end) - top(main),
       endBottom: top(end) - top(main) + end.offsetHeight,
       chunks: s.querySelectorAll('svg').length,
@@ -1024,10 +1037,10 @@ async function splineAt(page: Page, y: number) {
   return prev;
 }
 
-/** Křivka sedí na sekce: začíná u #profil a končí u tlačítka „Všechny projekty“. */
+/** Křivka sedí na sekce: začíná za videem a končí u tlačítka „Další projekty“. */
 function expectFits(s: Awaited<ReturnType<typeof splineState>>, label: string) {
-  expect(Math.abs(s.from - (s.profilTop + 8)), `${label}: začátek křivky není u #profil`).toBeLessThanOrEqual(2);
-  expect(s.to, `${label}: konec křivky nad tlačítkem`).toBeGreaterThanOrEqual(s.endTop - 20);
+  expect(Math.abs(s.from - s.start), `${label}: začátek křivky není za videem`).toBeLessThanOrEqual(2);
+  expect(s.to, `${label}: konec křivky nad tlačítkem`).toBeGreaterThanOrEqual(s.endTop);
   expect(s.to, `${label}: konec křivky pod tlačítkem`).toBeLessThanOrEqual(s.endBottom);
   expect(s.chunks, `${label}: křivka není rozdělená na úseky`).toBeGreaterThan(3);
 }
@@ -1238,10 +1251,10 @@ test.describe('3D bez probliknutí fallbacku', () => {
 /* ------------------------------------------------------------------ */
 
 test.describe('detail projektu', () => {
-  test('z karty na detail a zpět na #prace, jazyk na místě', async ({ page }, info) => {
+  test('z práce na detail a zpět na #prace, jazyk na místě', async ({ page }, info) => {
     const mobile = isMobile(info.project.name);
     await page.goto('');
-    await page.locator('#prace .project-card .title a:visible').first().click();
+    await page.locator('#prace .how').first().click();
     await page.waitForURL(`**${BASE}projects/**`);
     await expect(page.locator('h1:visible')).toHaveCount(1);
     const back = page.locator('.back a:visible');

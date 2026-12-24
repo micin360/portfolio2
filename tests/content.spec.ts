@@ -1,10 +1,10 @@
 /**
  * Obsah webu:
- *   - 12 hlavních prací ve dvou skupinách (#znacky, #hry), 8 na úvodní stránce, zbytek na /lab/
+ *   - 12 hlavních prací ve dvou skupinách (#znacky, #hry), 9 na úvodní stránce, zbytek na /lab/
  *   - případové studie (co jsem dělal, jak, technický postup v <details>, vlastní projekt)
  *   - nikde zakázaná slova, starý titul ani zástupné obrázky
  *   - koncepty (draft: true) se nesestaví ani neodkazují, /lab/3d/ se neodkazuje
- *   - úvod drží text dole pod tváří, výzva v kontaktu je v klidové zóně 3D scény, etiketa lahvičky je v kartě celá
+ *   - vzhled úvodní stránky je v tests/home.spec.ts
  *   - blok o AI agentech, stránka EZDraft a mapa webu jsou v tests/ezdraft.spec.ts
  *   - tlačítko CV jen se site.cv === true
  */
@@ -28,16 +28,17 @@ const BRANDS = [
 ];
 const GAMES = ['metahuman-marvelous-substance', 'metahuman-niagara-set-dressing', 'pcg-foliage', 'metahuman-likeness'];
 const WORK = [...BRANDS, ...GAMES];
-/** Úvodní stránka: střídavě značky a hry. */
+/** Úvodní stránka: celoobrazovkové práce se střídají s dvojicemi (src/lib/home.ts). */
 const HOME = [
   'cosmetic-bottles',
   'metahuman-marvelous-substance',
+  'button-device',
+  'car-body-detail',
   'cat',
   'metahuman-niagara-set-dressing',
-  'custom-cloth-solver',
-  'pcg-foliage',
-  'button-device',
   'metahuman-likeness',
+  'cloth',
+  'pcg-foliage',
 ];
 const TEXT_CARDS = ['blender-unreal-tool', 'ezdraft', 'ezmidistem'];
 
@@ -63,9 +64,10 @@ const slugs = (page: Page, list: string) =>
     .evaluateAll((as) => as.map((a) => a.getAttribute('href')!.split('/').filter(Boolean).pop()));
 
 test.describe('výběr prací', () => {
-  test('úvodní stránka má 8 prací, /projects/ všech 12 ve dvou skupinách', async ({ page }) => {
+  test('úvodní stránka má 9 prací, /projects/ všech 12 ve dvou skupinách', async ({ page }) => {
     await page.goto('');
-    expect(await slugs(page, '#prace')).toEqual(HOME);
+    const home = await page.locator('#prace .work a').evaluateAll((as) => as.map((a) => a.getAttribute('href')!.split('/').filter(Boolean).pop()));
+    expect(home).toEqual(HOME);
     for (const l of ['', 'en/']) {
       await page.goto(`${l}projects/`);
       expect(await slugs(page, '#znacky [data-project-list]')).toEqual(BRANDS);
@@ -168,107 +170,71 @@ test.describe('výběr prací', () => {
   });
 });
 
-test.describe('úvod', () => {
-  test('dostupnost a odkaz na práce; text zůstává dole a nekryje tvář', async ({ page }, info) => {
-    await page.goto('');
-    await expect(page.locator('.hero-availability')).toHaveText(
-      'Volný pro agentury, grafická i herní studia · Jižní Morava / Brno · nejraději na dálku',
-      { useInnerText: true },
-    );
-    await expect(page.locator('.hero-work')).toHaveAttribute('href', '#prace');
-    for (const l of ['', 'en/']) {
+test.describe('texty úvodní stránky', () => {
+  test('každá práce: věta, štítky jako na kartě, odkaz s názvem práce a označení neoficiálních studií', async ({ page }) => {
+    for (const [l, how] of [['', 'Jak vznikla práce'], ['en/', 'How it was made']] as const) {
+      await page.goto(`${l}projects/`);
+      const cards = new Map(
+        await page.locator('[data-project-list] .project-card').evaluateAll((els) =>
+          els.map((e) => {
+            const link = [...e.querySelectorAll<HTMLAnchorElement>('.title a')].find((a) => a.getClientRects().length)!;
+            const tags = [...e.querySelectorAll<HTMLElement>('.tag')].filter((t) => t.getClientRects().length);
+            return [link.getAttribute('href')!, { title: link.innerText, tags: tags.map((t) => t.innerText) }] as const;
+          }),
+        ),
+      );
       await page.goto(l);
-      // nástup jména (transform) nechat doběhnout
-      await page.waitForTimeout(1600);
-      const g = await page.evaluate(() => {
-        const r = (s: string) => document.querySelector(s)!.getBoundingClientRect();
-        const f = r('.hero-frame');
-        const rel = (b: DOMRect) => ({
-          top: (b.top - f.top) / f.height,
-          right: (b.right - f.left) / f.width,
-          bottom: (b.bottom - f.top) / f.height,
-        });
-        // tvář v renderu: podíl obrázku (změřeno ze souboru): ucho 0,18, u brady čelist 0,28; na telefonu končí nad textem
-        const img = r('[data-twin] img');
-        const chin = img.top + img.height * 0.93;
-        const covers = (selector: string, from: number) =>
-          [...document.querySelectorAll(selector)].some((e) => {
-            const range = document.createRange();
-            range.selectNodeContents(e);
-            // tlačítko: jeho plocha, ne skrytý popisek pro čtečky uvnitř
-            const t = (e.matches('button') ? e : range).getBoundingClientRect();
-            return t.width > 0 && t.right > img.left + img.width * from && t.top < chin - 8;
-          });
-        const a = r('.hero-work');
-        const s = r('.hero-scroll');
-        return {
-          name: rel(r('.hero-name')),
-          meta: rel(r('.hero-meta')),
-          faceCovered: covers('.hero-name .line > span', 0.18) || covers('.focus-window', 0.28) || covers('.focus-toggle', 0.28),
-          overlap: a.left < s.right && a.right > s.left && a.top < s.bottom && a.bottom > s.top,
-        };
-      });
-      expect(g.name.top, `${l || 'cs'}: jméno je moc vysoko`).toBeGreaterThan(0.43);
-      expect(g.faceCovered, `${l || 'cs'}: jméno nebo „Dělám …“ kryje tvář`).toBe(false);
-      expect(g.meta.bottom, 'text přetekl rám').toBeLessThan(1);
-      if (info.project.name === 'desktop') expect(g.meta.right, 'dostupnost je moc vpravo').toBeLessThan(0.65);
-      expect(g.overlap, 'odkaz na práce se kryje s „Posuňte dolů“').toBe(false);
+      const works = await page.locator('#prace .work').evaluateAll((els) =>
+        els.map((e) => {
+          const seen = (s: string) => [...e.querySelectorAll<HTMLElement>(s)].filter((x) => x.getClientRects().length).map((x) => x.innerText.trim());
+          return {
+            links: [...e.querySelectorAll('a')].map((a) => [a.getAttribute('href')!, a.getAttribute('aria-label')!, a.innerText.trim()]),
+            title: seen('h3').join().replace(/\s+/g, ' '),
+            say: seen('.say').join(),
+            note: seen('.work-text .small').join(),
+            tags: seen('.tag'),
+            accent: seen('.tag--accent'),
+          };
+        }),
+      );
+      expect(works).toHaveLength(HOME.length);
+      for (const w of works) {
+        expect(w.links, 'jen jeden odkaz na práci').toHaveLength(1);
+        const [href, label, text] = w.links[0];
+        const card = cards.get(href)!;
+        expect(w.title).toBe(card.title);
+        expect(text).toBe(how);
+        expect(label).toBe(`${how}: ${card.title}`);
+        expect(w.tags).toEqual(card.tags);
+        expect(w.accent).toEqual([card.tags[0]]);
+        expect(w.say.length).toBeGreaterThan(20);
+      }
+      const notes = Object.fromEntries(works.map((w) => [w.links[0][0].split('/').filter(Boolean).pop(), w.note]));
+      expect(notes['cosmetic-bottles']).toMatch(l ? /unofficial concept.*CHVRCHES/ : /neoficiální koncept.*CHVRCHES/);
+      expect(notes['button-device']).toMatch(l ? /unofficial study with no connection to the Teenage Engineering/ : /Neoficiální studie, bez spojení se značkou Teenage Engineering/);
+      expect(notes['car-body-detail']).toMatch(l ? /unofficial study with no connection to the Porsche/ : /Neoficiální studie, bez spojení se značkou Porsche/);
     }
   });
 
-  test('kontakt: výzva zůstává v klidové zóně 3D scény', async ({ page }, info) => {
-    const desktop = info.project.name === 'desktop';
-    for (const l of ['', 'en/']) {
-      await page.goto(l);
-      await page.locator('#contact-title').scrollIntoViewIfNeeded();
-      const g = await page.evaluate(() => {
-        const r = (s: string) => document.querySelector(s)!.getBoundingClientRect();
-        const c = r('.contact-card');
-        const x = r('.contact-content');
-        const title = r('#contact-title');
-        const cta = r('.contact-actions');
-        return {
-          top: (title.top - c.top) / c.height,
-          right: (x.right - c.left) / c.width,
-          ctaGap: r('.marquee').top - cta.bottom,
-          height: c.height / innerHeight,
-        };
-      });
-      // tělesa vynechávají v < 0,14 a u < 0,3 (hero.ts, inCalmZone s rezervou 0,1)
-      expect(g.top, `${l || 'cs'}: nadpis je nad klidovou zónou`).toBeGreaterThan(desktop ? 0.43 : 0.4);
-      if (desktop) expect(g.right, 'text je vpravo mimo klidovou zónu').toBeLessThan(0.67);
-      expect(g.ctaGap, 'tlačítka se kryjí s běžícím pásem').toBeGreaterThan(8);
-      expect(g.height, 'scéna má mít stejnou výšku jako dřív v úvodu').toBeGreaterThan(0.95);
-    }
-  });
-
-  test('příběh bez portrétu: nadpis vlevo a text vpravo vyplní sloupec, na telefonu pod sebou', async ({ page }, info) => {
+  test('místo pro showreel se neomlouvá, staré kotvy zůstaly', async ({ page }) => {
     await page.goto('');
-    await expect(page.locator('.gaze, [data-gaze]')).toHaveCount(0);
-    const g = await page.evaluate(() => {
-      const r = (s: string) => document.querySelector(s)!.getBoundingClientRect();
-      const [body, title, text] = ['.profile-body', '.story-title', '.story-text'].map(r);
-      return { left: title.left - body.left, right: body.right - text.right, beside: text.left >= title.right, topDiff: Math.abs(text.top - title.top) };
-    });
-    expect(Math.abs(g.left)).toBeLessThan(1);
-    expect(Math.abs(g.right), 'vpravo od příběhu je díra').toBeLessThan(1);
-    expect(g.beside).toBe(info.project.name === 'desktop');
-    if (info.project.name === 'desktop') expect(g.topDiff).toBeLessThan(40);
+    await expect(page.locator('#ukazka h2')).toHaveText('Tady bude showreel', { useInnerText: true });
+    await expect(page.locator('#ukazka .say a')).toHaveAttribute('href', `${BASE}projects/custom-cloth-solver/`);
+    await expect(page.locator('main')).not.toContainText(/menším rozlišení|nahradí je/);
+    for (const id of ['uvod', 'profil', 'ukazka', 'prace', 'agenti', 'dovednosti', 'kontakt', 'spoluprace', 'paticka', 'paticka-nav']) {
+      await expect(page.locator(`[id="${id}"]`), id).toHaveCount(1);
+    }
   });
 
-  test('příběh, spolupráce a dovednosti s doloženými pracemi', async ({ page }) => {
+  test('co dělám, příběh a podmínky spolupráce', async ({ page }) => {
     await page.goto('');
-    await expect(page.locator('#profil .story-title')).toHaveText('Řídím vlaky. A stavím světy.', { useInnerText: true });
-    await expect(page.locator('#profil .story .prose:visible')).toContainText('výpravčí u Správy železnic');
-    await expect(page.locator('#kontakt .coop-list > div')).toHaveCount(3);
-    await expect(page.locator('#dovednosti .skill:visible')).toHaveCount(4);
-    // každá dovednost odkazuje aspoň na jednu existující práci
-    for (const skill of await page.locator('#dovednosti .skill:visible').all()) {
-      expect(await skill.locator('.proof a').count()).toBeGreaterThan(0);
-    }
-    const hrefs = await page.locator('#dovednosti .proof a:visible').evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
+    for (const s of await page.locator('#dovednosti .service').all()) expect(await s.locator('.service-work a').count()).toBeGreaterThan(0);
+    const hrefs = await page.locator('#dovednosti .service-work a').evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
     for (const h of hrefs) expect(PUBLISHED).toContain(h.split('/').filter(Boolean).pop());
-    await expect(page.locator('#dovednosti .exp:visible > li')).toHaveCount(3);
+    await expect(page.locator('#profil .say')).toContainText('výpravčí u Správy železnic');
+    await expect(page.locator('#profil .exp > li')).toHaveCount(3);
+    await expect(page.locator('#kontakt #spoluprace')).toContainText('dvouměsíční výpovědní lhůtě');
+    await expect(page.locator('#kontakt a[href^="mailto:"]')).toHaveText(site.email);
   });
 
   test('tlačítko CV odpovídá nastavení site.cv', async ({ page }) => {
@@ -278,23 +244,10 @@ test.describe('úvod', () => {
     if (site.cv) await expect(cv).toHaveAttribute('href', `${BASE}cv/martin-luskac-cv.pdf`);
   });
 
-  test('první karta: vidět je celá etiketa FACE SERUM', async ({ page }) => {
-    await page.goto('');
-    const img = page.locator('#prace .project-card img').first();
-    await expect(img).toHaveAttribute('src', /cosmetic-bottles-1\.webp$/);
-    await img.scrollIntoViewIfNeeded();
-    await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeGreaterThan(0);
-    // výřez obrázku v rámečku (object-fit: cover) v podílu výšky originálu
-    const view = await img.evaluate((i: HTMLImageElement) => {
-      const scale = Math.max(i.clientWidth / i.naturalWidth, i.clientHeight / i.naturalHeight);
-      const y = parseFloat(getComputedStyle(i).objectPosition.split(' ')[1]) / 100;
-      const h = i.naturalHeight * scale;
-      const from = ((h - i.clientHeight) * y) / h;
-      return { from, to: from + i.clientHeight / h };
-    });
-    // etiketa je v originálu 770 px vysokém mezi 360 a 568 px
-    expect(view.from).toBeLessThan(360 / 770);
-    expect(view.to).toBeGreaterThan(568 / 770);
+  test('návrhy A až C vedou zpátky na web, hlavní web na ně neodkazuje', async ({ request }) => {
+    for (const v of ['a', 'b', 'c']) expect(await (await request.get(`navrhy/${v}/`)).text()).toContain('<a href="../../">Web</a>');
+    expect(await (await request.get('navrhy/')).text()).toContain('<a href="../"');
+    expect(await (await request.get('./')).text()).not.toContain('navrhy');
   });
 });
 
@@ -379,7 +332,7 @@ test.describe('co na webu nesmí být', () => {
     // když žádný skrytý není, seznam je prázdný a hlídají se jen ostatní pravidla
     const hidden = DRAFTS.flatMap((s) => [s, ...['cs', 'en'].map((l) => source(l, s).match(/^title: "?(.+?)"?$/m)![1])]).map((t) => t.toLowerCase());
     const found: string[] = [];
-    for (const path of ['sitemap.xml', 'cv/', 'en/cv/', 'navrhy/', 'navrhy/a/', 'navrhy/b/', 'navrhy/c/', 'navrhy/d/']) {
+    for (const path of ['sitemap.xml', 'cv/', 'en/cv/', 'navrhy/', 'navrhy/a/', 'navrhy/b/', 'navrhy/c/']) {
       const res = await request.get(path);
       expect(res.status(), path).toBe(200);
       const text = (await res.text()).toLowerCase();

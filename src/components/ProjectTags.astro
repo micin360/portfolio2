@@ -1,0 +1,21 @@
+---
+/** Štítky projektu v jednom jazyce: hlavní nástroj (zvýrazněný), typ práce a původ. */
+import type { Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/utils';
+import type { Project } from '../lib/projects';
+
+interface Props {
+  d: Project['data'];
+  l: Lang;
+  /** jen hlavní nástroj (malé karty v Labu) */
+  short?: boolean;
+}
+const { d, l, short = false } = Astro.props;
+const t = useTranslations(l);
+---
+
+<ul class="tags" role="list" aria-label={t('project.type')}>
+  {d.types.map((x) => <li class="tag tag--accent">{t(`type.${x}`)}</li>)}
+  {!short && d.disciplines.map((x) => <li class="tag">{t(`discipline.${x}`)}</li>)}
+  {!short && <li class="tag" data-origin>{d.client ? `${t('project.client')}: ${d.client}` : t('project.own')}</li>}
+</ul>

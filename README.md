@@ -21,26 +21,29 @@ tohoto webu jsou vlastní a udržují se tady.
 
 Sekce úvodní stránky v pořadí (`src/lib/nav.ts`, komponenta `src/components/pages/HomePage.astro`):
 
-1. **`#uvod`** – celoobrazovkový zaoblený rám se statickým renderem digitálního dvojníka (`src/components/Twin.astro`,
-   obrázek `public/images/twin-render.webp`), jméno, „Dělám …“ se slovy, která se stále dokola střídají (`src/components/FocusLoop.astro`),
-   dostupnost a odkaz na práce.
-2. **`#profil`** – velký typografický odstavec (profil), po úsecích se rozsvítí při posunu,
-   a příběh (nadpis vlevo, text vpravo).
-3. **`#ukazka`** – velká zaoblená karta s videem (Bota z bublin), při posunu se zvětší;
+1. **`#uvod`** – digitální dvojník od kraje ke kraji (`src/components/Twin.astro`, obrázek `public/images/twin-render.webp`),
+   „Dělám …“ se slovy, která se stále dokola střídají (`src/components/FocusLoop.astro`), dvě tlačítka a obří jméno.
+2. **`#ukazka`** – místo pro showreel, zatím s videem Bota z bublin; při posunu se zvětší na plnou šířku,
    YouTube se načte až po kliknutí.
-4. **`#prace`** – 8 prací jako velké karty, střídavě značky a hry + odkaz na všechny projekty
-   (výběr a pořadí v `src/site.config.ts` → `home`; všechny hlavní práce jsou ve `work`).
-5. **`#agenti`** – krátký blok o řízení AI agentů s odkazem na `/ezdraft/` (`src/components/AgentsBlock.astro`,
-   texty `agents.*` v `src/i18n/ui.ts`; není v menu).
-6. **`#dovednosti`** – 3D objekt (místo `feature`) a dovednosti podle toho, co klient dostane,
-   s odkazy na práce, které je dokládají; pod nimi zkušenosti.
-7. **`#kontakt`** – spolupráce (forma, místo, nástup) a velká výzva ke kontaktu s interaktivní 3D scénou (místo `hero`, dřív v úvodu) a běžícím pásem.
-8. Patička – e-mail, stránky, sítě (`src/content/site/contact.yml` + GitHub).
+3. **`#prace`** – 9 prací. Hlavní zaberou celou obrazovku, mezi nimi jsou dvojice. Každá práce má vlastní
+   barvu plochy a písma (`src/lib/work-colors.ts`, kontrast hlídá `check:contrast`), jednu větu, štítky
+   (`src/components/ProjectTags.astro`) a odkaz „Jak vznikla práce“ na detail. Výběr, pořadí, věty
+   a výřezy obrázků jsou v `src/lib/home.ts`.
+4. **`#agenti`** – krátký blok o řízení AI agentů s odkazem na `/ezdraft/` (`src/components/AgentsBlock.astro`,
+   texty `agents.*` v `src/i18n/ui.ts`; není v navigaci).
+5. **`#dovednosti`** – „Co dělám“: 3D objekt (místo `feature`), oblasti, nástroje a práce, které je dokládají (`src/lib/home.ts`).
+6. **`#profil`** – příběh (`src/content/about/`) a zkušenosti (`src/lib/home.ts`).
+7. **`#kontakt`** – výzva s interaktivní 3D scénou (místo `hero`), e-mail, CV a podmínky spolupráce (`#spoluprace`).
+8. Patička – sítě (`src/content/site/contact.yml` + GitHub) a stránky, které v liště nejsou.
+
+Obří nadpisy (`src/components/BigText.astro`) mají velikost spočítanou z tabulky šířek písmen
+(`src/lib/wide-font.ts`), takže se vejdou na každý displej. Znak, který v tabulce chybí, zastaví sestavení:
+je potřeba ho přidat do souboru písma `src/assets/fonts/roboto-flex-cs-wdth.woff2` i do tabulky.
 
 Mapa webu `/portfolio2/sitemap.xml` vzniká při sestavení (`src/pages/sitemap.xml.ts`), nová stránka = řádek v `PAGES`.
 
-Lišta: jméno (na úvod), přepínač CZ/EN, „Napište mi“ (e-mail), Menu (celoobrazovkové
-menu v `<dialog>`; bez JS odkaz na navigaci v patičce).
+Hlavička: jméno (na úvod), čtyři odkazy (Práce, Co dělám, Příběh, Kontakt) a přepínač jazyka. Na telefonu jméno
+odpadá. Při posunu dolů se schová, při posunu nahoru vrátí (`src/scripts/header.ts`).
 
 ## 3D modely
 
@@ -74,8 +77,8 @@ Slovník rozhraní: `src/i18n/ui.ts`.
 
 - projekty: `src/content/projects/{cs,en}/<slug>.md` (stejný název souboru v obou jazycích),
   obrázky v `public/images/projects/`
-- profil, příběh, zkušenosti, dovednosti: `src/content/about/{cs,en}.md`
-- sítě: `src/content/site/contact.yml`; e-mail, GitHub, video v ukázce a výběr prací: `src/site.config.ts`
+- příběh: `src/content/about/{cs,en}.md`; věty u prací na úvodu, „Co dělám“ a zkušenosti: `src/lib/home.ts`
+- sítě: `src/content/site/contact.yml`; e-mail, GitHub, video v ukázce a seznam hlavních prací: `src/site.config.ts`
 - CV: stránky `/cv/` a `/en/cv/` (`src/pages/cv/_Cv.astro`, `noindex`) berou většinu textů z obsahu webu;
   PDF `/cv/martin-luskac-cv.pdf` a `-en.pdf` z nich vytiskne `npm run build:cv` v CI i při nasazení
   (do gitu se neukládají). Tlačítko „Stáhnout CV“ se vypíná v `src/site.config.ts` (`cv`)
@@ -107,7 +110,8 @@ Slovník rozhraní: `src/i18n/ui.ts`.
    a doplňte `thumbnail`, `thumbnailSmall`, `thumbnailAlt`, případně `gallery` a `videos`.
 4. Dokud je v souboru `draft: true`, projekt na webu není. Až bude hotový, řádek smažte.
 5. Má-li patřit mezi hlavní práce, přidejte název souboru do `work` v `src/site.config.ts`
-   na požadované místo a zkontrolujte `group`. Na úvodní stránku se dostane přes `home`.
+   na požadované místo a zkontrolujte `group`. Na úvodní stránku se dostane přes
+   `HOME_WORKS` v `src/lib/home.ts` a potřebuje dvojici barev v `src/lib/work-colors.ts`.
    Jinak se objeví na `/lab/`. Výběr hlídají `BRANDS`, `GAMES` a `HOME` v `tests/content.spec.ts`.
 
 ## Technologie a licence
@@ -128,9 +132,8 @@ Pohyb (jen opacity a transform, nic nemění rozvržení; pravidla a tokeny v
 
 - odhalení při vstupu do viewportu – `src/scripts/motion.ts` (IntersectionObserver s předstihem,
   krátké odstupňování prvků, které vjedou naráz, `will-change` jen kolem animace);
-- zvětšení karty videa a běžící pás v kontaktu podle polohy stránky – `src/scripts/scroll-fx.ts`
-  (pasivní posluchač posunu + requestAnimationFrame, jen transform; na telefonu karta dojede
-  na plnou šířku; pás se sám nehýbe, jede jen s posunem – WCAG 2.2.2). CSS
+- zvětšení videa a křivka vykreslovaná s posunem – `src/scripts/scroll-fx.ts`, `src/scripts/spline.ts`
+  (pasivní posluchač posunu + requestAnimationFrame, video jen přes transform). CSS
   `animation-timeline: view()` se nepoužívá: minifikátor ho sloučí do zkratky `animation`,
   kterou Chrome zahodí;
 - obrázky `img[data-img]` se ukážou až po dekódování (inline skript v `BaseLayout.astro`);
@@ -142,7 +145,7 @@ Pohyb (jen opacity a transform, nic nemění rozvržení; pravidla a tokeny v
   a při fokusu z klávesnice; má tlačítko pro pozastavení;
 - plynulý posun jen pro myš (`src/scripts/smooth-scroll.ts`).
 
-`prefers-reduced-motion` vypne animace i plynulý posun (karta videa rovnou v plné velikosti,
+`prefers-reduced-motion` vypne animace i plynulý posun (video rovnou v plné velikosti, křivka se neukazuje, hlavička stojí,
 v úvodu stojí první slovo).
 Na dotyku nemají pevné prvky `backdrop-filter` (rozmazání by se při posunu počítalo v každém snímku).
 
@@ -164,6 +167,7 @@ Ověřuje se na GitHubu (majitel nechce místní buildy ani snímky obrazovky):
 - **CI** (`.github/workflows/ci.yml`, u každého PR): `npm ci`, `npm run check`
   (check:ui, check:contrast, check:twin, astro check), `npm run build` s výpisem velikostí,
   Playwright testy (telefon s Androidem + desktop): `tests/ui.spec.ts` (stránka),
+  `tests/home.spec.ts` (vzhled úvodní stránky na 360 až 1920 px: nadpisy, výřezy, kontrast, křivka),
   `tests/content.spec.ts` (obsah: výběr prací, Lab, zakázaná slova, koncepty),
   `tests/motion.spec.ts` (pohyb), `tests/three.spec.ts` (3D), `tests/twin.spec.ts` a `tests/twin-model.spec.ts` (dvojník:
   render, živý model, kontrola souboru).

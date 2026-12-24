@@ -47,10 +47,25 @@ for (const line of ['primary', 'accent']) {
   for (const fg of ['text', 'text-2']) pairs.push([fg, `spline-${line}`, TEXT]);
 }
 
-// Úvod: texty a zaměření („Dělám …“) na pozadí renderu dvojníka i na nejsvětlejším místě
-// krku pod textem (#63381b, změřeno z twin-render.webp).
-colors['render-skin'] = '#63381b';
-pairs.push(['primary', 'render', TEXT], ['text-2', 'render', TEXT], ['text', 'render-skin', TEXT], ['primary', 'render-skin', LARGE], ['text-2', 'render-skin', UI]);
+// Úvod: texty a zaměření („Dělám …“) na pozadí zesvětleného renderu dvojníka; jméno zasahuje
+// i přes krk (#63381b v twin-render.webp × 1,75 = brightness v HomePage.astro). Skutečné
+// vykreslení hlídá test „kontrast na barevných plochách“ v tests/home.spec.ts.
+colors['hero-skin'] = '#ad622f';
+pairs.push(['primary', 'hero', TEXT], ['text', 'hero', TEXT], ['text-2', 'hero', TEXT], ['text', 'hero-skin', LARGE]);
+
+// Barvy prací (src/lib/work-colors.ts): písmo na ploše a obráceně na tlačítku a štítku.
+const works = readFileSync(fileURLToPath(new URL('../src/lib/work-colors.ts', import.meta.url)), 'utf8');
+const workColors = [...works.matchAll(/'?([\w-]+)'?: \{ bg: '(#[0-9a-f]{6})', ink: '(#[0-9a-f]{6})' \}/gi)];
+if (workColors.length !== [...works.matchAll(/\{ bg: /g)].length || !workColors.length) {
+  console.error('✗ work-colors.ts: barvy zapisujte jako { bg: \'#rrggbb\', ink: \'#rrggbb\' }');
+  process.exit(1);
+}
+for (const [, slug, bg, ink] of workColors) {
+  colors[`${slug}-bg`] = bg;
+  colors[`${slug}-ink`] = ink;
+  pairs.push([`${slug}-ink`, `${slug}-bg`, TEXT]);
+}
+
 // Kontakt: bílý text nad nejsilnějším místem modré záře (statický fallback v ModelSlot.astro
 // 0,28; záře 3D scény je slabší, 0,2).
 colors['scene-glow'] = mix(colors.primary, colors.surface, 0.28);

@@ -76,7 +76,7 @@ async function instrument(page: Page) {
     requestAnimationFrame(loop);
 
     document.addEventListener('DOMContentLoaded', () => {
-      const els = [...document.querySelectorAll<HTMLElement>('[data-reveal], .words')];
+      const els = [...document.querySelectorAll<HTMLElement>('[data-reveal]')];
       const seen = new WeakSet<Element>();
       const mo = new MutationObserver((muts) => {
         for (const m of muts) {
@@ -189,7 +189,7 @@ async function open(page: Page, info: TestInfo, reduced: boolean) {
 
 /** Konečný stav všech nabíhajících prvků (viditelného jazyka). */
 const finalState = () =>
-  [...document.querySelectorAll<HTMLElement>('[data-reveal], .words, .words .w')]
+  [...document.querySelectorAll<HTMLElement>('[data-reveal]')]
     .filter((e) => e.getClientRects().length)
     .map((e) => {
       const cs = getComputedStyle(e);
@@ -311,7 +311,7 @@ test.describe('simulace nabíhání prvků (průchod stránkou, 4× pomalejší 
     });
     await page.waitForTimeout(2500);
     const notIn = await page.evaluate(() =>
-      [...document.querySelectorAll('[data-reveal], .words')].filter((e) => e.getClientRects().length && !e.classList.contains('is-in')).length,
+      [...document.querySelectorAll('[data-reveal]')].filter((e) => e.getClientRects().length && !e.classList.contains('is-in')).length,
     );
     expect(notIn, 'po rychlém projetí zůstalo něco skryté').toBe(0);
     expect(await page.evaluate(finalState), 'prvek nedoběhl do konečného stavu').toEqual([]);
@@ -325,7 +325,7 @@ test.describe('simulace nabíhání prvků (průchod stránkou, 4× pomalejší 
     await travel(page, cdp, mobile, async () => {
       const p = await page.evaluate(() => {
         const out: string[] = [];
-        for (const e of document.querySelectorAll<HTMLElement>('[data-reveal], .words, .words .w, [data-reel], [data-marquee]')) {
+        for (const e of document.querySelectorAll<HTMLElement>('[data-reveal], [data-reel]')) {
           if (!e.getClientRects().length) continue;
           const cs = getComputedStyle(e);
           if (cs.opacity !== '1') out.push(`${e.className}: opacity ${cs.opacity}`);
