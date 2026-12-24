@@ -704,6 +704,14 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
     overflow: clip;
   }
 
+  /* práce se ukazují celé, bez ořezu (majitel, 2026-12-24): podstatná část je celý obrázek bez pruhů v souboru */
+  .work-pic {
+    --sx: var(--cut, 0);
+    --sy: 0;
+    --sw: calc(1 - 2 * var(--cut, 0));
+    --sh: 1;
+  }
+
   .work-pic img,
   .video-full :global(.video-poster img) {
     --_h: min(
@@ -749,10 +757,6 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
   @media (max-width: 39.99rem) {
     .work--phone .work-pic {
       --r: var(--p-r);
-      --sx: var(--p-sx);
-      --sy: var(--p-sy);
-      --sw: var(--p-sw);
-      --sh: var(--p-sh);
     }
   }
 
@@ -885,22 +889,6 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
       --by: calc(var(--lap, 0) * 1cqw);
       grid-area: 2 / 1;
       margin-top: calc(var(--lap, 0) * -1cqw);
-      margin-bottom: calc(-1 * var(--_bar));
-    }
-
-    .work--full .work-pic::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(
-        to right,
-        color-mix(in srgb, var(--bg) 90%, transparent) calc(var(--_tw) - 4cqw),
-        transparent calc(var(--_tw) + 9cqw)
-      );
-    }
-
-    .work--full.work--cutout .work-pic::after {
-      display: none;
     }
 
     .work--full .work-text {
@@ -928,7 +916,6 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
 
     .work--half .work-pic {
       grid-area: 2 / 2;
-      margin-bottom: calc(-1 * var(--_bar));
     }
 
     .work--half .work-text {
@@ -969,7 +956,6 @@ const sentences = [0, 1].map((i) => bi((l) => story[l].title.split(/(?<=\.)\s+/)
 
     .work-pic {
       grid-area: 2 / 2;
-      margin-bottom: calc(-1 * var(--_bar));
     }
 
     .work-text {
