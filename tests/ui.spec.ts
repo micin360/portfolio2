@@ -713,9 +713,13 @@ test.describe('přepnutí jazyka na místě', () => {
     expect(new URL(page.url()).pathname).toBe(`${BASE}en/`);
 
     // zpět do češtiny
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    // lišta se nahoře teprve vrací
-    await expect(page.locator('[data-lang-switch]')).toBeInViewport({ ratio: 1 });
+    // prohlížeč může po načtení obnovit polohu až po skoku nahoru a lišta se nahoře teprve vrací
+    await expect(async () => {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+      await expect(page.locator('[data-lang-switch]')).toBeInViewport({ ratio: 1, timeout: 500 });
+    }).toPass({ timeout: 10_000 });
     await pressInPlace(page, '[data-lang-switch]', mobile);
     await expect(page.locator('html')).toHaveAttribute('lang', 'cs');
     expect(await page.evaluate(() => location.pathname)).toBe(BASE);

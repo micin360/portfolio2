@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# nový push zruší starý běh téhož PR (jinak větve)
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
