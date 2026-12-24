@@ -45,8 +45,8 @@ export interface Layout {
   stroke: number;
   /** čemu se křivka vyhne: prvek = jeho řádky (nebo celý obdélník) */
   solids: Rect[][];
-  /** kde křivka končí */
-  end: Pt;
+  /** kde křivka končí; do strany se smí konec posunout o `slide` px, když by poslední oblouk vyšel ostrý */
+  end: Pt & { slide: number };
 }
 
 /** Bod trasy: sklon a zakřivení (dx/dy, d²x/dy²), kterými jím křivka projde. */
@@ -146,6 +146,9 @@ export function routePoints(layout: Layout): Knot[] {
   const spanOf = (band: Band | undefined, x: number) => (!band ? 0 : band.free.findIndex(([a, b]) => x >= a - 0.01 && x <= b + 0.01));
   const grid = Array.from({ length: 17 }, (_, i) => edge + ((W - 2 * edge) * i) / 16);
 
+  /** kde smí křivka skončit; dál od `end.x` je dražší */
+  const ends = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((k) => Math.round(clamp(end.x + end.slide * k, edge, W - edge) * 2) / 2);
+
   // nejlevnější cesta přes hranice pásů; stav = bod a směr, kterým se do něj přišlo
   interface Node {
     x: number;
@@ -158,13 +161,16 @@ export function routePoints(layout: Layout): Knot[] {
     const next = list[i + 1];
     const h = band.bottom - band.top;
     const own = [band, next].flatMap((b) => (b ? b.free.flatMap(([a, c]) => [a, c, (a + c) / 2]) : []));
-    const all = [...new Set([...grid, ...own].map((x) => Math.round(x * 2) / 2))].concat(own);
+    const all = [...new Set([...grid, ...own, ...(i === list.length - 2 ? ends : [])].map((x) => Math.round(x * 2) / 2))].concat(own);
     const both = all.filter((x) => spanOf(band, x) >= 0 && spanOf(next, x) >= 0);
-    const xs = !next ? [clamp(end.x, edge, W - edge)] : both.length ? both : own.filter((x) => spanOf(next, x) >= 0);
+    const last = ends.filter((x) => spanOf(band, x) >= 0);
+    const inner = both.length ? both : own.filter((x) => spanOf(next, x) >= 0);
+    const xs = next ? inner : last.length ? last : [clamp(end.x, edge, W - edge)];
     const from = nodes.map((n) => spanOf(band, n.x));
     const found = (strict: boolean) => {
       const out: Node[] = [];
       for (const x of xs) {
+        const away = next ? 0 : 3 * ((x - end.x) / (end.slide || 1)) ** 2;
         const span = spanOf(band, x);
         const free = band.free[Math.max(0, span)];
         const best: (Node | undefined)[] = [];
@@ -173,7 +179,7 @@ export function routePoints(layout: Layout): Knot[] {
           const dx = x - n.x;
           const still = Math.abs(dx) < 1;
           const dir = still ? n.dir : Math.sign(dx);
-          const cost = n.cost + price(dx, h, free, x, !still && dir === n.dir, W, arc);
+          const cost = n.cost + price(dx, h, free, x, !still && dir === n.dir, W, arc) + away;
           const old = best[dir + 1];
           if (!old) best[dir + 1] = { x, cost, dir, prev: n };
           else if (cost < old.cost) Object.assign(old, { cost, prev: n });

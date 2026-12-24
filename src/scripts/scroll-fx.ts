@@ -19,8 +19,9 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** Čemu se křivka vyhne: věty, štítky, tlačítka a odkazy. Přes obří nadpisy (.big) a obrázky smí. */
 const TEXTS = 'p:not(.visually-hidden), .screen-label, .tag, .btn, .how-btn, .play, .focus-lead, .focus-window, .step, .exp span';
-/** Kde v 3D scéně kontaktu křivka končí (podíl šířky a výšky): v modré záři na pozadí scény. */
-const END = { x: 0.65, y: 0.36 };
+/** Kde v 3D scéně kontaktu křivka končí (podíl šířky a výšky): v modré záři na pozadí scény.
+ * `slide`: o kolik smí uhnout do strany, aby poslední oblouk nebyl ostrý. */
+const END = { x: 0.65, y: 0.36, slide: 0.2 };
 /** Když by konec padl za nadpis kontaktu, posune se nad něj (o `gap` px), ale ne výš než `top`. */
 const END_ABOVE = { gap: 24, top: 0.18 };
 
@@ -96,7 +97,7 @@ function measure(main: HTMLElement, soft: HTMLElement): { layout: Layout; areas:
       width: W,
       stroke: Math.min(14, Math.max(4, W * 0.01)),
       solids,
-      end: { x: W * END.x, y: end.top + endH * endY },
+      end: { x: W * END.x, slide: W * END.slide, y: end.top + endH * endY },
     },
     areas,
   };

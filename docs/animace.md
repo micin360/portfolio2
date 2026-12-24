@@ -68,7 +68,8 @@ Mění se jen v `src/scripts/spline-route.ts`; kreslení, barvy a měření str�
 - Oblouky mezi body jsou hladké (spojitá křivost) a nikdy nevyjedou mimo své konce.
 - Konstanty nahoře v souboru: `LEAN` (jak prudce smí do strany), `RADIUS` (nejmenší poloměr oblouku), `SWAY` (jak
   moc se vlní), `arcHeight` (výška jednoho oblouku), `EDGE` (jak blízko k okraji), `GAP` (mezera od textu).
-- Místo, kde končí v kontaktu, je `END` ve `scroll-fx.ts`. Když by padlo za nadpis, posune se nad něj (`END_ABOVE`).
+- Místo, kde končí v kontaktu, je `END` ve `scroll-fx.ts`. Když by padlo za nadpis, posune se nad něj (`END_ABOVE`); do strany smí uhnout
+  nejvýš o `slide`, aby poslední oblouk nebyl ostrý.
 - Tloušťka je `stroke` v `src/scripts/scroll-fx.ts`.
 
 ### Principy animace (Disney / *The Illusion of Life*, převedené na rozhraní)
